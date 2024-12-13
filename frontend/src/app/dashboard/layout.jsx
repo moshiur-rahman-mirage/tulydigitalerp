@@ -1,13 +1,11 @@
 "use client";
 import SideNav from "@/app/ui/dashboard/sidenav";
-import Navbar from "../ui/navbar/navbar";
 import Breadcrumbs from "../ui/breadcrumb/breadcrumb";
-import { AuthProvider } from "../utils/authProvider";
 import withPrivateRoute from "../utils/privateRoute";
 
 function Layout({ children }) {
   return (
-    <AuthProvider>
+   
     <div className="flex h-screen flex-col">
       <div className="w-full">
         {/* <Navbar /> */}
@@ -29,7 +27,7 @@ function Layout({ children }) {
         </div>
       </div>
     </div>
-    </AuthProvider>
+    
   );
 }
 

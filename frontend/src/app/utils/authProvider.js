@@ -16,14 +16,19 @@ export const AuthProvider = ({ children }) => {
         zorg: null,
     });
 
+    const [isLoading, setIsLoading] = useState(true);
+
     // Fetch data from localStorage on initial load
     useEffect(() => {
         const storedToken = localStorage.getItem("token");
         const storedZid = localStorage.getItem("zid");
         const storedXwh = localStorage.getItem("xwh");
         const storedXname = localStorage.getItem("xname");
-        const storedXroles = localStorage.getItem("xroles");
+        let storedXroles = localStorage.getItem("xroles");
         const storedZorg = localStorage.getItem("zorg");
+
+        // Parse `xroles` if it exists
+
 
         if (storedToken && storedZid && storedXwh && storedXname && storedXroles && storedZorg) {
             setAuthData({
@@ -35,10 +40,23 @@ export const AuthProvider = ({ children }) => {
                 zorg: storedZorg,
             });
         }
+
+        setIsLoading(false); // Mark loading as complete
     }, []);
 
+    // Sync `authData` to localStorage whenever it changes
+    useEffect(() => {
+        if (authData.token) {
+            localStorage.setItem("token", authData.token);
+            localStorage.setItem("zid", authData.zid);
+            localStorage.setItem("xwh", authData.xwh);
+            localStorage.setItem("xname", authData.xname);
+            localStorage.setItem("xroles", authData.xroles);
+            localStorage.setItem("zorg", authData.zorg);
+        }
+    }, [authData]);
+
     const login = (data) => {
-       console.log(data)
         setAuthData({
             token: data.token,
             zid: data.zid,
@@ -47,14 +65,6 @@ export const AuthProvider = ({ children }) => {
             xroles: data.xroles,
             zorg: data.zorg,
         });
-
-        // Store in localStorage for persistence across sessions
-        localStorage.setItem("token", data.token);
-        localStorage.setItem("zid", data.zid);
-        localStorage.setItem("xwh", data.xwh);
-        localStorage.setItem("xname", data.xname);
-        localStorage.setItem("xroles", JSON.stringify(data.xroles));
-        localStorage.setItem("zorg", data.zorg);
     };
 
     const logout = () => {
@@ -67,7 +77,6 @@ export const AuthProvider = ({ children }) => {
             zorg: null,
         });
 
-        // Remove from localStorage to clear the session
         localStorage.removeItem("token");
         localStorage.removeItem("zid");
         localStorage.removeItem("xwh");
@@ -75,6 +84,10 @@ export const AuthProvider = ({ children }) => {
         localStorage.removeItem("xroles");
         localStorage.removeItem("zorg");
     };
+
+    if (isLoading) {
+        return <div>Loading...</div>; // Show a loading spinner or fallback
+    }
 
     return (
         <AuthContext.Provider value={{ authData, login, logout }}>

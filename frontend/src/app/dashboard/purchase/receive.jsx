@@ -1,4 +1,5 @@
-import { useState } from "react";
+"use client";
+import React, { useState, useRef } from "react";
 import {
   Box,
   Button,
@@ -8,63 +9,185 @@ import {
   IconButton,
   Grid,
 } from "@mui/material";
-import {
-  Add as AddIcon,
-  Delete as DeleteIcon,
-  Close as CloseIcon,
-} from "@mui/icons-material";
-import { MdAddCircleOutline,MdDeleteForever  } from "react-icons/md";
+import { Close as CloseIcon } from "@mui/icons-material";
+import { MdAddCircleOutline, MdDeleteForever } from "react-icons/md";
+import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
+import SupWithDropdown from "@/app/ui/components/SupWithDropdown";
+import ItemWithDropdown from "@/app/ui/components/ItemWithDropdown";
+import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
+import { handleSearch } from "@/app/utils/handleSearch";
 
 export default function ProductReceiveForm({ onClose }) {
+  const [supDropdownOpen, setSupDropdownOpen] = useState("");
+  const [itemDropdownOpen, setItemDropdownOpen] = useState("");
   const [formData, setFormData] = useState({
     heading: {
-      receiveNo: "",
-      supplierId: "",
-      supplierName: "",
-      store: "",
-      date: "",
-      challanNo: "",
+      xgrnnum: "",
+      xcus: "",
+      xcusdesc: "",
+      xwh: "",
+      xdate: "",
+      xref: "",
+      xrem: "",
     },
-    products: [{ productId: "", quantity: 0, rate: 0 }],
+    products: [{ xitem: "", xqtygrn: 0, xrate: 0 }],
   });
 
-  const handleHeadingChange = (key, value) => {
+  const [errors, setErrors] = useState({});
+  const zid = localStorage.getItem("zid");
+  const supplierRef = useRef(null);
+  const itemRef = useRef(null);
+  const [searchResults, setSearchResults] = useState([]);
+  const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0 });
+  const supConfig = [
+    { header: "Supplier ID", field: "xcus" },
+    { header: "Name", field: "xorg" },
+    { header: "Address", field: "xmadd" },
+  ];
+
+  const itemConfig = [
+    { header: "Item Code", field: "xitem" },
+    { header: "Name", field: "xdesc" },
+    { header: "Unit", field: "xunit" },
+  ];
+
+  const handleInputChange = (e, section, field) => {
+    const { name, value } = e.target;
+    setFormData((prevData) => ({
+      ...prevData,
+      [section]: {
+        ...prevData[section],
+        [field]: value,
+      },
+    }));
+  };
+  const handleChange = (e) => {
+    // console.log(e.target)
+    const { name, value } = e.target;
     setFormData((prev) => {
-      const updated = { ...prev.heading, [key]: value };
-      if (key === "supplierId") {
-        updated.supplierName = value ? `Supplier ${value}` : ""; // Simulating supplier name fetch
+      if (prev[name] !== value) {
+        return { ...prev, [name]: value };
       }
-      return { ...prev, heading: updated };
+      return prev;
     });
   };
-
-  const handleProductChange = (index, key, value) => {
-    const updatedProducts = [...formData.products];
-    updatedProducts[index][key] = value;
-    setFormData((prev) => ({ ...prev, products: updatedProducts }));
-  };
-
-  const handleAddProduct = () => {
+  const handleResultClick = (result) => {
     setFormData((prev) => ({
       ...prev,
-      products: [...prev.products, { productId: "", quantity: 0, rate: 0 }],
+      ...result,
+      zid,
+    }));
+    setSupDropdownOpen(false);
+  };
+  const handleDropdownSelect = (fieldName, value) => {
+    setFormData((prevState) => ({
+      ...prevState,
+      [fieldName]: value,
+    }));
+  };
+  const handleProductChange = (index, e, field) => {
+    const { value } = e.target;
+    const updatedProducts = [...formData.products];
+    updatedProducts[index][field] = value;
+    setFormData((prevData) => ({
+      ...prevData,
+      products: updatedProducts,
     }));
   };
 
-  const handleRemoveProduct = (index) => {
-    console.log("Index to remove:", index); // Debugging: Ensure correct index is passed
-    console.log("Current products:", formData.products); // Debugging: Check current state
-  
-    const updatedProducts = formData.products.filter((_, i) => i !== index);
-    console.log("Updated products:", updatedProducts); // Debugging: Verify filtering logic
-  
-    setFormData((prev) => ({ ...prev, products: updatedProducts }));
+  const handleProductAdd = () => {
+    setFormData((prevData) => ({
+      ...prevData,
+      products: [...prevData.products, { xitem: "", xqtygrn: 0, xrate: 0 }],
+    }));
   };
 
-  const handleSubmit = (e) => {
+  const handleProductRemove = (index) => {
+    const updatedProducts = formData.products.filter((_, idx) => idx !== index);
+    setFormData((prevData) => ({
+      ...prevData,
+      products: updatedProducts,
+    }));
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log("Form Data:", formData);
-    // TODO: Implement form submission logic
+
+    const validationErrors = validateForm();
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      return;
+    }
+
+    const payload = {
+      zid,
+      heading: formData.heading,
+      products: formData.products.map((product) => ({
+        xitem: product.xitem,
+        xqtygrn: product.xqtygrn,
+        xrate: product.xrate,
+      })),
+    };
+
+    try {
+      console.log("Submitting Form Data:", payload);
+
+      const response = await fetch("/api/submit-product-receive", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Error: ${response.statusText}`);
+      }
+
+      const result = await response.json();
+      console.log("API Response:", result);
+
+      // Handle success
+      alert("Form submitted successfully!");
+      setFormData({
+        heading: {
+          xgrnnum: "",
+          xcus: "",
+          xcusdesc: "",
+          xwh: "",
+          xdate: "",
+          xref: "",
+          xrem: "",
+        },
+        products: [{ xitem: "", xqtygrn: 0, xrate: 0 }],
+      });
+      setErrors({});
+    } catch (error) {
+      console.error("Error during form submission:", error);
+      alert("Failed to submit the form. Please try again.");
+    }
+  };
+
+  const validateForm = () => {
+    const errors = {};
+    const { heading, products } = formData;
+
+    // Heading Validation
+    if (!heading.xcus) errors.xcus = "Supplier ID is required";
+    if (!heading.xdate) errors.xdate = "Date is required";
+    if (!heading.xwh) errors.xwh = "Store is required";
+
+    // Product Validation
+    products.forEach((product, index) => {
+      if (!product.xitem)
+        errors[`product[${index}].xitem`] = "Product ID is required";
+      if (product.xqtygrn <= 0)
+        errors[`product[${index}].xqtygrn`] = "Quantity must be greater than 0";
+      if (product.xrate < 0)
+        errors[`product[${index}].xrate`] = "Rate must be non-negative";
+    });
+
+    return errors;
   };
 
   return (
@@ -78,8 +201,10 @@ export default function ProductReceiveForm({ onClose }) {
           width: 800,
           bgcolor: "background.paper",
           boxShadow: 24,
+          maxHeight: "90vh",
           p: 4,
           borderRadius: 2,
+          overflowY: "auto",
         }}
       >
         <IconButton
@@ -88,21 +213,22 @@ export default function ProductReceiveForm({ onClose }) {
         >
           <CloseIcon />
         </IconButton>
+
         <form onSubmit={handleSubmit}>
-          {/* Heading Section */}
           <Typography variant="h6" mb={2}>
-            Heading Section
+            Product Receive
           </Typography>
           <Grid container spacing={2} mb={4}>
             <Grid item xs={6}>
               <TextField
                 label="Receive No"
-                value={formData.heading.receiveNo}
+                name="heading.xgrnnum"
+                value={formData.heading.xgrnnum}
                 fullWidth
                 size="small"
-                onChange={(e) =>
-                  handleHeadingChange("receiveNo", e.target.value)
-                }
+                onChange={(e) => handleInputChange(e, "heading", "xgrnnum")}
+                error={Boolean(errors.xgrnnum)}
+                helperText={errors.xgrnnum}
                 disabled
               />
             </Grid>
@@ -110,142 +236,174 @@ export default function ProductReceiveForm({ onClose }) {
               <TextField
                 label="Date"
                 type="date"
-                value={formData.heading.date}
+                name="heading.xdate"
+                value={formData.heading.xdate}
                 fullWidth
                 size="small"
                 InputLabelProps={{ shrink: true }}
-                onChange={(e) => handleHeadingChange("date", e.target.value)}
-              />
-            </Grid>
-            <Grid item xs={6}>
-              <TextField
-                label="Supplier ID"
-                value={formData.heading.supplierId}
-                fullWidth
-                size="small"
-                onChange={(e) =>
-                  handleHeadingChange("supplierId", e.target.value)
-                }
-              />
-              {formData.heading.supplierName && (
-                <Typography variant="body2" color="textSecondary" mt={1}>
-                  {formData.heading.supplierName}
-                </Typography>
-              )}
-            </Grid>
-            <Grid item xs={6}>
-              <TextField
-                label="Store"
-                value={formData.heading.store}
-                fullWidth
-                size="small"
-                onChange={(e) => handleHeadingChange("store", e.target.value)}
+                onChange={(e) => handleInputChange(e, "heading", "xdate")}
+                error={Boolean(errors.xdate)}
+                helperText={errors.xdate}
               />
             </Grid>
 
             <Grid item xs={6}>
+              <DynamicDropdown
+                isOpen={supDropdownOpen}
+                onClose={() => setSupDropdownOpen(false)}
+                triggerRef={supplierRef}
+                data={searchResults}
+                headers={supConfig.map((config) => config.header)}
+                onSelect={handleResultClick}
+                dropdownWidth={800}
+                dropdownHeight={400}
+              />
+              {/* Supplier ID Field */}
+              <TextField
+                ref={supplierRef}
+                id="xcus"
+                name="Supplier"
+                label="Supplier Code"
+                size="small"
+                value={formData.heading.xcus || ""}
+                variant="outlined"
+                fullWidth
+                onChange={(e) => {
+                  handleChange(e);
+                  const query = e.target.value;
+                  const apiSearchUrl = `api/cacus/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xmobile`;
+                  handleSearch(
+                    e.target.value,
+                    apiSearchUrl,
+                    supConfig,
+                    setSearchResults,
+                    setSupDropdownOpen,
+                    supplierRef,
+                    setDropdownPosition,
+                    { zid }
+                  );
+                }}
+              />
+            </Grid>
+            <Grid item xs={6}>
+              <XcodesDropdown
+                id="xwh"
+                name="xwh"
+                label="Branch"
+                type="Branch"
+                onSelect={(value) => handleDropdownSelect("xwh", value)}
+                value={formData.heading.xwh}
+              />
+            </Grid>
+            <Grid item xs={6}>
               <TextField
                 label="Challan No"
-                value={formData.heading.challanNo}
+                name="heading.xref"
+                value={formData.heading.xref}
                 fullWidth
                 size="small"
-                onChange={(e) =>
-                  handleHeadingChange("challanNo", e.target.value)
-                }
+                onChange={(e) => handleInputChange(e, "heading", "xref")}
               />
             </Grid>
             <Grid item xs={6}>
               <TextField
                 label="Remarks"
-                value={formData.heading.remarks}
+                name="heading.xrem"
+                value={formData.heading.xrem}
                 fullWidth
                 size="small"
-                onChange={(e) => handleHeadingChange("remarks", e.target.value)}
+                onChange={(e) => handleInputChange(e, "heading", "xrem")}
               />
             </Grid>
           </Grid>
 
-          {/* Product Section */}
           <Typography variant="h6" mb={2}>
             Product Section
           </Typography>
           {formData.products.map((product, index) => (
             <Grid container spacing={2} alignItems="center" mb={2} key={index}>
               <Grid item xs={4}>
+                <DynamicDropdown
+                  isOpen={itemDropdownOpen}
+                  onClose={() => setItemDropdownOpen(false)}
+                  triggerRef={itemRef}
+                  data={searchResults}
+                  headers={itemConfig.map((config) => config.header)}
+                  onSelect={handleResultClick}
+                  dropdownWidth={800}
+                  dropdownHeight={400}
+                />
+
                 <TextField
-                  label="Product ID"
-                  value={product.productId}
-                  fullWidth
+                  ref={itemRef}
+                  id="xitem"
+                  name="Item"
+                  label="Item Code"
                   size="small"
-                  onChange={(e) =>
-                    handleProductChange(index, "productId", e.target.value)
-                  }
+                  value={formData.xitem || ""}
+                  variant="outlined"
+                  fullWidth
+                  onChange={(e) => {
+                    handleChange(e);
+                    const query = e.target.value;
+                    const apiSearchUrl = `api/products/${zid}/search?searchText=${query}&searchFields=xitem,xdesc,xunit`;
+                    handleSearch(
+                      e.target.value,
+                      apiSearchUrl,
+                      itemConfig,
+                      setSearchResults,
+                      setItemDropdownOpen,
+                      itemRef,
+                      setDropdownPosition,
+                      { zid }
+                    );
+                  }}
                 />
               </Grid>
               <Grid item xs={3}>
                 <TextField
                   label="Quantity"
                   type="number"
-                  value={product.quantity}
+                  name={`products[${index}].xqtygrn`}
+                  value={product.xqtygrn}
                   fullWidth
                   size="small"
-                  onChange={(e) =>
-                    handleProductChange(index, "quantity", e.target.value)
-                  }
+                  onChange={(e) => handleProductChange(index, e, "xqtygrn")}
+                  error={Boolean(errors[`product[${index}].xqtygrn`])}
+                  helperText={errors[`product[${index}].xqtygrn`]}
                 />
               </Grid>
               <Grid item xs={3}>
                 <TextField
                   label="Rate"
                   type="number"
-                  value={product.rate}
+                  name={`products[${index}].xrate`}
+                  value={product.xrate}
                   fullWidth
                   size="small"
-                  onChange={(e) =>
-                    handleProductChange(index, "rate", e.target.value)
-                  }
+                  onChange={(e) => handleProductChange(index, e, "xrate")}
+                  error={Boolean(errors[`product[${index}].xrate`])}
+                  helperText={errors[`product[${index}].xrate`]}
                 />
               </Grid>
-              <Grid item xs={1}>
-                <Button
-                   onClick={(e) =>
-                    handleRemoveProduct(index)
-                  }
-                  startIcon={<MdDeleteForever style={{ fontSize: "1.5rem" }} /> }
-                  variant="outlined"
-                  sx={{
-                    minWidth: 0,
-                    padding: 0, 
-                    border: "none", 
-                  }}
-                >
-                  {/* Icon-only Button */}
-                </Button>
-              </Grid>
-              <Grid item xs={1}>
-              <Button
-                onClick={handleAddProduct}
-                startIcon={<MdAddCircleOutline style={{ fontSize: "1.5rem" }}/>}
-                variant="outlined"
-                sx={{
-                  minWidth: 0,
-                  padding: 0, 
-                  border: "none", 
-                }}
-              >
-              </Button>
+              <Grid item xs={2}>
+                <IconButton onClick={() => handleProductRemove(index)}>
+                  <MdDeleteForever color="red" />
+                </IconButton>
               </Grid>
             </Grid>
           ))}
+          <Button
+            startIcon={<MdAddCircleOutline />}
+            variant="outlined"
+            onClick={handleProductAdd}
+            sx={{ mb: 3 }}
+          >
+            Add Product
+          </Button>
 
-          {/* Submit Button */}
-          <Box mt={4} textAlign="right">
-            <Button
-              type="submit"
-              variant="contained"
-              color="success"
-              size="small"
-            >
+          <Box sx={{ display: "flex", justifyContent: "center" }}>
+            <Button type="submit" variant="contained" color="primary">
               Submit
             </Button>
           </Box>

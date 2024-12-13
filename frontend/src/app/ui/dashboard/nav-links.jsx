@@ -4,8 +4,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/app/utils/authProvider"; 
-import { List, ListItem, ListItemIcon, ListItemText, Collapse, Divider } from "@mui/material";
-import { Home as HomeIcon, DocumentScanner as DocumentScannerIcon, ExpandMore, ExpandLess, People as PeopleIcon } from "@mui/icons-material";
+import { List, ListItem, ListItemIcon, ListItemText, Collapse } from "@mui/material";
+import { 
+  Home as HomeIcon, 
+  DocumentScanner as DocumentScannerIcon, 
+  ExpandMore, 
+  ExpandLess, 
+  People as PeopleIcon 
+} from "@mui/icons-material";
 
 // Define navigation links
 const links = [
@@ -35,7 +41,9 @@ const links = [
 ];
 
 export default function NavLinks() {
-  const { token } = useAuth(); 
+  // const { authData } = useAuth(); 
+  const token=localStorage.getItem("token");
+  console.log(token)
   const pathname = usePathname();
   const [openSections, setOpenSections] = useState({});
 
@@ -72,11 +80,11 @@ export default function NavLinks() {
                   <List component="div" disablePadding>
                     {link.children.map((child) => (
                       <ListItem
-                        button
                         key={child.name}
                         component={Link}
                         href={child.href}
                         selected={pathname === child.href}
+                        sx={{ pl: 4 }}
                       >
                         <ListItemText primary={child.name} />
                       </ListItem>
@@ -89,7 +97,6 @@ export default function NavLinks() {
 
           return (
             <ListItem
-              button
               key={link.name}
               component={Link}
               href={link.href}
