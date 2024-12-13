@@ -4,8 +4,25 @@ import Link from "next/link";
 import { Button, Box, IconButton } from "@mui/material";
 import { PowerSettingsNew as PowerIcon } from "@mui/icons-material";
 import NavLinks from "@/app/ui/dashboard/nav-links";
-
+import { useAuth } from "@/app/utils/authProvider";
+import { usePathname, redirect } from "next/navigation";
+import { useEffect, useState } from "react";
 export default function SideNav() {
+  const { logout } = useAuth();
+  const pathname = usePathname();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+  const handleLogout = () => {
+    if (window.confirm("Are you sure you want to logout?")) {
+      logout();
+      redirect('/');
+
+    }
+  };
+if (!mounted) return null;
+
   return (
     <Box display="flex" flexDirection="column" height="100%" p={2}>
    
@@ -32,6 +49,7 @@ export default function SideNav() {
             <Button
               fullWidth
               variant="outlined"
+              onClick={handleLogout}
               color="primary"
               startIcon={<PowerIcon />}
               sx={{

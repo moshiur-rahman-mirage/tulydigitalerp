@@ -6,26 +6,42 @@ import {
 } from '@heroicons/react/24/outline';
 import { ArrowRightIcon } from '@heroicons/react/20/solid';
 import { Button } from './ui/button';
+import { useState } from 'react';
 
 export default function LoginForm() {
   const router = useRouter(); // Initialize the router
+  const [zemail, setZemail] = useState('');
+  const [xpassword, setXpassword] = useState('');
+  const handleLogin = async (event) => {
+    console.log(event)
+    event.preventDefault();
+    const res = await fetch("http://localhost:8080/auth/login", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ zemail, xpassword }),
+    });
 
-  const handleLogin = (e) => {
-    e.preventDefault(); 
-    
-    const formData = new FormData(e.target); 
-    const email = formData.get('email'); 
-    const password = formData.get('password');
-  
-    if (email === 'admin' && password === '123') {
-      console.log('Login successful');
-      router.push('/dashboard'); 
+    const data = await res.json();
+    console.log(data)
+    if (res.ok && data.token) {
+
+      document.cookie = `token=${data.token}; path=/; secure; samesite=strict`; // for cookies
+      // Or use localStorage (if you prefer not using cookies)
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("zid", data.zid);
+      localStorage.setItem("xwh", data.xwh);
+      localStorage.setItem("xname", data.xname);
+      localStorage.setItem("xroles", data.xrole); // Store xroles as a JSON string
+      localStorage.setItem("zorg", data.zorg);
+      // Redirect to the dashboard or protected page
+      router.push("/dashboard");
     } else {
-      console.log('Invalid email or password');
-     
+      setError("Invalid credentials");
     }
   };
-  
+
 
   return (
     <div className="flex h-screen w-screen items-center justify-center">
@@ -41,16 +57,18 @@ export default function LoginForm() {
                   className="mb-3 mt-5 block text-xs font-medium text-gray-900"
                   htmlFor="email"
                 >
-                  Email
+                  User ID
                 </label>
                 <div className="relative">
                   <input
                     className="peer block w-full rounded-md border border-gray-200 py-[9px] pl-10 text-sm outline-2 placeholder:text-gray-500"
-                    id="email"
+                    id="zemail"
                     type="text"
-                    name="email"
-                    placeholder="Enter your email address"
-                    // required
+                    value={zemail}
+                    onChange={(e) => setZemail(e.target.value)}
+                    name="zemail"
+                    placeholder="Enter your User Id"
+                  // required
                   />
                   <AtSymbolIcon className="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-gray-500 peer-focus:text-gray-900" />
                 </div>
@@ -65,12 +83,14 @@ export default function LoginForm() {
                 <div className="relative">
                   <input
                     className="peer block w-full rounded-md border border-gray-200 py-[9px] pl-10 text-sm outline-2 placeholder:text-gray-500"
-                    id="password"
+                    id="xpassword"
                     type="password"
-                    name="password"
+                    name="xpassword"
+                    value={xpassword}
+                    onChange={(e) => setXpassword(e.target.value)}
                     placeholder="Enter password"
                     required
-                    // minLength={6}
+                  // minLength={6}
                   />
                   <KeyIcon className="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-gray-500 peer-focus:text-gray-900" />
                 </div>

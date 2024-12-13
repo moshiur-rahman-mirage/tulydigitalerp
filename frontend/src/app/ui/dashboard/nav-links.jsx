@@ -1,25 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import {
-  UserGroupIcon,
-  HomeIcon,
-  DocumentDuplicateIcon,
-  ChevronDownIcon,
-  ChevronRightIcon,
-} from "@heroicons/react/24/outline";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import clsx from "clsx";
+import { useAuth } from "@/app/utils/authProvider"; 
+import { List, ListItem, ListItemIcon, ListItemText, Collapse, Divider } from "@mui/material";
+import { Home as HomeIcon, DocumentScanner as DocumentScannerIcon, ExpandMore, ExpandLess, People as PeopleIcon } from "@mui/icons-material";
 
 // Define navigation links
 const links = [
-  { name: "Home", href: "/dashboard", icon: HomeIcon },
-  { name: "Purchase", href: "/dashboard/purchase", icon: DocumentDuplicateIcon },
-  { name: "Sell", href: "/dashboard/sell", icon: DocumentDuplicateIcon },
+  { name: "Home", href: "/dashboard", icon: <HomeIcon /> },
+  { name: "Purchase", href: "/dashboard/purchase", icon: <DocumentScannerIcon /> },
+  { name: "Sell", href: "/dashboard/sell", icon: <DocumentScannerIcon /> },
   {
     name: "Ledger",
-    icon: DocumentDuplicateIcon,
+    icon: <DocumentScannerIcon />,
     children: [
       { name: "Adjustment", href: "/dashboard/ledger/adjustment" },
       { name: "Customer", href: "/dashboard/ledger/customer" },
@@ -28,20 +23,19 @@ const links = [
   },
   {
     name: "Master",
-    icon: UserGroupIcon,
+    icon: <PeopleIcon />,
     children: [
       { name: "Customer Master", href: "/dashboard/master/customer" },
       { name: "Products", href: "/dashboard/master/products" },
       { name: "Employee", href: "/dashboard/master/employee" },
-      { name: "Users", href: "/dashboard/master/users", icon: UserGroupIcon },
-      { name: "Codes", href: "/dashboard/master/xcodes", icon: UserGroupIcon },
+      { name: "Users", href: "/dashboard/master/users" },
+      { name: "Codes", href: "/dashboard/master/xcodes" },
     ],
   },
- 
-  
 ];
 
 export default function NavLinks() {
+  const { token } = useAuth(); 
   const pathname = usePathname();
   const [openSections, setOpenSections] = useState({});
 
@@ -53,71 +47,60 @@ export default function NavLinks() {
     }));
   };
 
+  // Filter the links based on authentication status (hide protected links if not logged in)
+  const filteredLinks = links.filter((link) => {
+    if (link.protected && !token) {
+      return false; // If link is protected and the user is not authenticated, hide it
+    }
+    return true;
+  });
+
   return (
     <nav>
-      {links.map((link) => {
-        const LinkIcon = link.icon;
+      <List>
+        {filteredLinks.map((link) => {
+          if (link.children) {
+            // Render collapsible parent links with children
+            return (
+              <div key={link.name}>
+                <ListItem button onClick={() => toggleSection(link.name)}>
+                  <ListItemIcon>{link.icon}</ListItemIcon>
+                  <ListItemText primary={link.name} />
+                  {openSections[link.name] ? <ExpandLess /> : <ExpandMore />}
+                </ListItem>
+                <Collapse in={openSections[link.name]} timeout="auto" unmountOnExit>
+                  <List component="div" disablePadding>
+                    {link.children.map((child) => (
+                      <ListItem
+                        button
+                        key={child.name}
+                        component={Link}
+                        href={child.href}
+                        selected={pathname === child.href}
+                      >
+                        <ListItemText primary={child.name} />
+                      </ListItem>
+                    ))}
+                  </List>
+                </Collapse>
+              </div>
+            );
+          }
 
-        if (link.children) {
-          // Render collapsible parent links with children
           return (
-            <div key={link.name}>
-              <button
-                onClick={() => toggleSection(link.name)}
-                className={clsx(
-                  "flex w-full items-center justify-between rounded-md p-3 text-sm font-medium text-gray-700 hover:bg-sky-100 hover:text-blue-600",
-                  {
-                    "bg-sky-100 text-blue-600": link.children.some(
-                      (child) => pathname === child.href
-                    ),
-                  }
-                )}
-              >
-                <div className="flex items-center gap-2">
-                  <LinkIcon className="w-6" />
-                  <p>{link.name}</p>
-                </div>
-                {openSections[link.name] ? (
-                  <ChevronDownIcon className="w-4" />
-                ) : (
-                  <ChevronRightIcon className="w-4" />
-                )}
-              </button>
-              {openSections[link.name] && (
-                <div className="ml-6">
-                  {link.children.map((child) => (
-                    <Link
-                      key={child.name}
-                      href={child.href}
-                      className={clsx(
-                        "block rounded-md p-2 text-sm text-gray-700 hover:bg-sky-100 hover:text-blue-600",
-                        { "text-blue-600": pathname === child.href }
-                      )}
-                    >
-                      {child.name}
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
+            <ListItem
+              button
+              key={link.name}
+              component={Link}
+              href={link.href}
+              selected={pathname === link.href}
+            >
+              <ListItemIcon>{link.icon}</ListItemIcon>
+              <ListItemText primary={link.name} />
+            </ListItem>
           );
-        }
-
-        // Render regular links
-        return (
-          <Link
-            key={link.name}
-            href={link.href}
-            className={clsx(
-              "flex items-center gap-2 rounded-md p-3 text-sm font-medium text-gray-700 hover:bg-sky-100 hover:text-blue-600",
-              { "bg-sky-100 text-blue-600": pathname === link.href }
-            )}
-          >
-            <LinkIcon className="w-6" />
-            <p>{link.name}</p>
-          </Link>
-        );
-      })}
+        })}
+      </List>
     </nav>
   );
 }
