@@ -15,23 +15,27 @@ import { MdAddCircleOutline, MdDeleteForever } from "react-icons/md";
 import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
 import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
 import { handleSearch } from "@/app/utils/handleSearch";
+import axiosInstance from "@/app/utils/axiosInstance";
 
 export default function PurchaseCreate() {
   const [supDropdownOpen, setSupDropdownOpen] = useState("");
-
+  const id=localStorage.getItem("zid")
   const [dropdownState, setDropdownState] = useState([]); // Track dropdown state per row
 
   const [formData, setFormData] = useState({
     heading: {
+      zid:id,
+      zauserid:'',
+      ztime:'',
       xgrnnum: "",
       xcus: "",
       xcusdesc: "",
       xwh: "",
       xdate: "",
       xref: "",
-      xrem: "",
+      xnote: "",
     },
-    products: [{ xitem: "", xqtygrn: 0, xrate: 0 }],
+    products: [{ xitem: "", xqty: 0, xrate: 0 }],
   });
 
   const [errors, setErrors] = useState({});
@@ -114,7 +118,7 @@ export default function PurchaseCreate() {
   const handleProductAdd = () => {
     setFormData((prevData) => ({
       ...prevData,
-      products: [...prevData.products, { xitem: "", xqtygrn: 0, xrate: 0 }],
+      products: [...prevData.products, { xitem: "", xqty: 0, xrate: 0 }],
     }));
   };
 
@@ -205,62 +209,66 @@ export default function PurchaseCreate() {
   };
 
   const handleSubmit = async (e) => {
+    console.log("Form submitted!");
     e.preventDefault();
-
-    const validationErrors = validateForm();
-    if (Object.keys(validationErrors).length > 0) {
-      setErrors(validationErrors);
-      return;
-    }
-
-    const payload = {
-      zid,
-      heading: formData.heading,
-      products: formData.products.map((product) => ({
+  
+    // Transform formData to match the backend structure
+    const transformFormData = (formData) => ({
+      zid: localStorage.getItem("zid"),
+      xref: formData.heading.xref,
+      xnote: formData.heading.xrem,
+      xwh: formData.heading.xwh,
+      xcus: formData.heading.xcus,
+      xdate: formData.heading.xdate,
+      zauserid: localStorage.getItem("zemail"),
+      items: formData.products.map((product) => ({
         xitem: product.xitem,
-        xqtygrn: product.xqtygrn,
+        xqty: product.xqty, // Updated to reflect the renamed field
         xrate: product.xrate,
       })),
-    };
-
+    });
+  
+    // Prepare transformed data
+    const requestBody = transformFormData(formData);
+    console.log("Submitting Form Data:", requestBody);
+  
     try {
-      //   console.log("Submitting Form Data:", payload);
-
-      const response = await fetch("/api/submit-product-receive", {
-        method: "POST",
+      // Make the API call using Axios
+      const response = await axiosInstance.post("/api/grn/create", requestBody, {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(payload),
       });
+  
+      console.log(response)
+      const createdGrnNumber = response.data; 
 
-      if (!response.ok) {
-        throw new Error(`Error: ${response.statusText}`);
-      }
-
-      const result = await response.json();
-      console.log("API Response:", result);
-
-      // Handle success
-      alert("Form submitted successfully!");
-      setFormData({
+      setFormData((prevFormData) => ({
+        ...prevFormData,
         heading: {
-          xgrnnum: "",
-          xcus: "",
-          xcusdesc: "",
-          xwh: "",
-          xdate: "",
-          xref: "",
-          xrem: "",
+          ...prevFormData.heading,
+          xgrnnum: createdGrnNumber,
         },
-        products: [{ xitem: "", xqtygrn: 0, xrate: 0 }],
-      });
-      setErrors({});
+      }));
+  
+      // Handle success
+      alert(`Form submitted successfully! GRN Number: ${response.data}`);
+      setErrors({}); // Clear errors if any
     } catch (error) {
+      // Handle and log errors
       console.error("Error during form submission:", error);
-      alert("Failed to submit the form. Please try again.");
+  
+      // Customize error messages
+      if (error.response && error.response.data) {
+        alert(`Error: ${error.response.data.message || "An error occurred."}`);
+      } else {
+        alert("Failed to submit the form. Please try again.");
+      }
     }
   };
+  
+
+
 
   const handleItemSearch = (index, e) => {
     const query = e.target.value;
@@ -306,8 +314,8 @@ export default function PurchaseCreate() {
     products.forEach((product, index) => {
       if (!product.xitem)
         errors[`product[${index}].xitem`] = "Product ID is required";
-      if (product.xqtygrn <= 0)
-        errors[`product[${index}].xqtygrn`] = "Quantity must be greater than 0";
+      if (product.xqty <= 0)
+        errors[`product[${index}].xqty`] = "Quantity must be greater than 0";
       if (product.xrate < 0)
         errors[`product[${index}].xrate`] = "Rate must be non-negative";
     });
@@ -319,9 +327,9 @@ export default function PurchaseCreate() {
     <Box
       sx={{
         position: "relative",
-        width: 850,
+        width: 800,
         bgcolor: "background.paper",
-        maxHeight: "90vh",
+        maxHeight: "70vh",
         borderRadius: 2,
         overflowY: "auto",
       }}
@@ -341,7 +349,9 @@ export default function PurchaseCreate() {
               onChange={(e) => handleInputChange(e, "heading", "xgrnnum")}
               error={Boolean(errors.xgrnnum)}
               helperText={errors.xgrnnum}
-              disabled
+              InputProps={{
+                readOnly: true,
+              }}
             />
           </Grid>
 
@@ -434,12 +444,12 @@ export default function PurchaseCreate() {
           <Grid item xs={12}>
             <TextField
               label="Remarks"
-              name="heading.xrem"
-              value={formData.heading.xrem}
+              name="heading.xnote"
+              value={formData.heading.xnote}
               fullWidth
               multiline
               size="small"
-              onChange={(e) => handleInputChange(e, "heading", "xrem")}
+              onChange={(e) => handleInputChange(e, "heading", "xnote")}
             />
           </Grid>
         </Grid>
@@ -509,13 +519,13 @@ export default function PurchaseCreate() {
                 <TextField
                   label="Quantity"
                   type="number"
-                  name={`products[${index}].xqtygrn`}
-                  value={product.xqtygrn || ""}
+                  name={`products[${index}].xqty`}
+                  value={product.xqty || ""}
                   fullWidth
                   size="small"
-                  onChange={(e) => handleProductChange(index, e, "xqtygrn")}
-                  error={Boolean(errors[`product[${index}].xqtygrn`])}
-                  helperText={errors[`product[${index}].xqtygrn`] || ""}
+                  onChange={(e) => handleProductChange(index, e, "xqty")}
+                  error={Boolean(errors[`product[${index}].xqty`])}
+                  helperText={errors[`product[${index}].xqty`] || ""}
                 />
               </Grid>
               <Grid item xs={2}>

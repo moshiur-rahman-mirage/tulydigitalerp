@@ -47,7 +47,7 @@ axiosInstance.getWithParams = async (url, params = {}) => {
 axiosInstance.postWithBody = async (url, body = {}) => {
   try {
     // console.log("Post is called")
-    const response = await axiosInstance.post(url, body); // Attach body to POST request
+    const response = await axiosInstance.post(url, body);
    
     return response.data; // Return the response data directly
   } catch (error) {

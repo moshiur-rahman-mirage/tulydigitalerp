@@ -8,7 +8,7 @@ const theme = createTheme({
     MuiInputBase: {
       styleOverrides: {
         root: {
-          fontSize: '14px', // For all input components
+          fontSize: '13px', // For all input components
         },
       },
     },
