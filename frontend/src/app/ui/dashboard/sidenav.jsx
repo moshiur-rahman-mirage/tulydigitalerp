@@ -9,7 +9,7 @@ import { usePathname, redirect } from "next/navigation";
 import { useEffect, useState } from "react";
 export default function SideNav() {
   const { logout,authData } = useAuth();
-  console.log(authData.token)
+  // console.log(authData.token)
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
@@ -25,9 +25,9 @@ export default function SideNav() {
 if (!mounted) return null;
 
   return (
-    <Box display="flex" flexDirection="column" height="100%" p={2} sx={{maxHeight: "100vh",overflowY:"auto"}}>
+    <Box display="flex" flexDirection="column" height="100%" p={2} sx={{maxHeight: "100vh",overflowY:"auto" , borderRight: "1px solid #FCFCFC", }}>
    
-      <Box
+      {/* <Box
         mb={2}
         display="flex"
         justifyContent="center"
@@ -38,7 +38,7 @@ if (!mounted) return null;
         <Link href="/" style={{ textDecoration: "none", color: "white" }}>
           Tuly Digital Studio
         </Link>
-      </Box>
+      </Box> */}
 
       {/* Navigation Links */}
       <Box flexGrow={1} display="flex" flexDirection="column" justifyContent="space-between">

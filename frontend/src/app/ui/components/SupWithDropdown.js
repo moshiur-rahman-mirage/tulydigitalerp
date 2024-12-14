@@ -35,10 +35,10 @@ const SupWithDropdown = ({
         handleChange(e);
         const query = e.target.value;
 
-        console.log(query);
+        // console.log(query);
         const rect = supplierRef.current.getBoundingClientRect();
         setDropdownPosition(rect);
-        console.log(rect);
+        // console.log(rect);
         if (query.trim() === '') {
             setSupDropdownOpen(false);
         } else {

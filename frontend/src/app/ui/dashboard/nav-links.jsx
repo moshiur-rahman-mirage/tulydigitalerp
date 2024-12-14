@@ -16,7 +16,15 @@ import {
 // Define navigation links
 const links = [
   { name: "Home", href: "/dashboard", icon: <HomeIcon /> },
-  { name: "Purchase", href: "/dashboard/purchase", icon: <DocumentScannerIcon /> },
+  {
+    name:"Purchase",
+    icon: <DocumentScannerIcon />,
+    children:[
+      { name: "Create Purchase", href: "/dashboard/purchase/purchase-create", icon: <DocumentScannerIcon /> },
+      { name: "Purchase List", href: "/dashboard/purchase/purchase-list", icon: <DocumentScannerIcon /> }
+  
+    ]
+  },
   { name: "Sell", href: "/dashboard/sell", icon: <DocumentScannerIcon /> },
   {
     name: "Ledger",
@@ -43,7 +51,6 @@ const links = [
 export default function NavLinks() {
   // const { authData } = useAuth(); 
   const token=localStorage.getItem("token");
-  console.log(token)
   const pathname = usePathname();
   const [openSections, setOpenSections] = useState({});
 
@@ -68,7 +75,6 @@ export default function NavLinks() {
       <List>
         {filteredLinks.map((link) => {
           if (link.children) {
-            // Render collapsible parent links with children
             return (
               <div key={link.name}>
                 <ListItem button onClick={() => toggleSection(link.name)}>
@@ -86,7 +92,9 @@ export default function NavLinks() {
                         selected={pathname === child.href}
                         sx={{ pl: 4 }}
                       >
+                          <ListItemIcon>{child.icon}</ListItemIcon>
                         <ListItemText primary={child.name} />
+                      
                       </ListItem>
                     ))}
                   </List>

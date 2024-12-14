@@ -13,7 +13,7 @@ export default function LoginForm() {
   const [zemail, setZemail] = useState('');
   const [xpassword, setXpassword] = useState('');
   const handleLogin = async (event) => {
-    console.log(event)
+    // console.log(event)
     event.preventDefault();
     const res = await fetch("http://localhost:8080/auth/login", {
       method: "POST",
@@ -24,7 +24,7 @@ export default function LoginForm() {
     });
 
     const data = await res.json();
-    console.log(data)
+    // console.log(data)
     if (res.ok && data.token) {
 
       document.cookie = `token=${data.token}; path=/; secure; samesite=strict`; // for cookies
