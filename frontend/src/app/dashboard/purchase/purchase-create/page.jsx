@@ -212,8 +212,9 @@ export default function PurchaseCreate() {
     console.log("Form submitted!");
     e.preventDefault();
   
-    // Transform formData to match the backend structure
+  
     const transformFormData = (formData) => ({
+      xgrnnum:formData.heading.xgrnnum,
       zid: localStorage.getItem("zid"),
       xref: formData.heading.xref,
       xnote: formData.heading.xrem,
@@ -223,18 +224,18 @@ export default function PurchaseCreate() {
       zauserid: localStorage.getItem("zemail"),
       items: formData.products.map((product) => ({
         xitem: product.xitem,
-        xqty: product.xqty, // Updated to reflect the renamed field
+        xqty: product.xqty, 
         xrate: product.xrate,
       })),
     });
   
-    // Prepare transformed data
+
     const requestBody = transformFormData(formData);
     console.log("Submitting Form Data:", requestBody);
   
     try {
       // Make the API call using Axios
-      const response = await axiosInstance.post("/api/grn/create", requestBody, {
+      const response = await axiosInstance.post("/api/grn/createOrUpdate", requestBody, {
         headers: {
           "Content-Type": "application/json",
         },
@@ -322,6 +323,52 @@ export default function PurchaseCreate() {
 
     return errors;
   };
+
+
+  const handleUpdate = async () => {
+    if (!formData.xgrnnum) {
+      alert("GRN number is required!");
+      return;
+    }
+
+    setLoading(true);
+    setResponseMessage("");
+
+
+    const transformFormData = (formData) => ({
+      zid: localStorage.getItem("zid"),
+      xref: formData.heading.xref,
+      xnote: formData.heading.xrem,
+      xwh: formData.heading.xwh,
+      xcus: formData.heading.xcus,
+      xdate: formData.heading.xdate,
+      zauserid: localStorage.getItem("zemail"),
+      items: formData.products.map((product) => ({
+        xitem: product.xitem,
+        xqty: product.xqty, 
+        xrate: product.xrate,
+      })),
+    });
+
+    const requestBody = transformFormData(formData);
+
+    try {
+      const response = await axios.patch("api/grn/update", requestBody, {
+        headers: { "Content-Type": "application/json" },
+      });
+      setResponseMessage(response.data);
+    } catch (error) {
+      console.error(error);
+      setResponseMessage(
+        error.response?.data || "An error occurred while updating GRN."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+
+
 
   return (
     <Box
