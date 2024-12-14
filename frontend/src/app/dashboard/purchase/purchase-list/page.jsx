@@ -15,8 +15,10 @@ import {
   Typography,
   Box,
 } from "@mui/material";
+import SortableList from "@/app/ui/components/SortableList";
 
 export default function Receive() {
+  const zid=localStorage.getItem('zid');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [filters, setFilters] = useState({
     store: "",
@@ -25,7 +27,21 @@ export default function Receive() {
     search: "",
   });
   const [rows, setRows] = useState([]);
+  const apiUrl = `api/pogrnheader/grnlist/${zid}`;
+  const columns = [
+    { field: 'xgrnnum', title: 'Receive No' },
+    { field: 'xdate', title: 'Date' },
+    { field: 'xcus', title: 'Supplier' },
+    { field: 'xwh', title: 'Store' },
+    { field: 'xstatus', title: 'Status' },
+  ];
 
+  const handleUpdate={
+
+  }
+  const handleDelete={
+
+  }
   const handleOpenModal = () => setIsModalOpen(true);
   const handleCloseModal = () => setIsModalOpen(false);
 
@@ -85,11 +101,11 @@ export default function Receive() {
           onChange={(e) => handleFilterChange("toDate", e.target.value)}
         />
         <TextField
-          label="Search"
+          label="Status"
           variant="outlined"
           size="small"
-          value={filters.search}
-          onChange={(e) => handleFilterChange("search", e.target.value)}
+          value={filters.status}
+          onChange={(e) => handleFilterChange("status", e.target.value)}
         />
         <Button variant="contained" color="success" onClick={handleSearch}>
           Search
@@ -97,69 +113,13 @@ export default function Receive() {
       </Box>
 
       {/* Table */}
-      <TableContainer component={Paper}>
-        <Table>
-          <TableHead>
-            <TableRow>
-              <TableCell>Receive No</TableCell>
-              <TableCell>Date</TableCell>
-              <TableCell>Supplier</TableCell>
-              <TableCell>Store</TableCell>
-              <TableCell>Status</TableCell>
-              <TableCell>Action</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {rows.length > 0 ? (
-              rows.map((row, index) => (
-                <TableRow key={index}>
-                  <TableCell>{row.xgrnnum}</TableCell>
-                  <TableCell>{row.xdate}</TableCell>
-                  <TableCell>{row.xcus}</TableCell>
-                  <TableCell>{row.xwh}</TableCell>
-                  <TableCell>{row.xstatus}</TableCell>
-                  <TableCell>
-                    <Box sx={{ display: "flex", gap: 1 }}>
-                      {row.xstatus === "Open" ? (
-                        <Button
-                          size="small"
-                          color="success"
-                          onClick={() => handleUpdate(row)}
-                        >
-                          Update
-                        </Button>
-                      ) : (
-                        <Button size="small" disabled>
-                          Update
-                        </Button>
-                      )}
-                      {row.xstatus === "Open" ? (
-                        <Button
-                          size="small"
-                          color="error"
-                          onClick={() => handleDelete(row)}
-                        >
-                          Delete
-                        </Button>
-                      ) : (
-                        <Button size="small" disabled>
-                          Delete
-                        </Button>
-                      )}
-                    </Box>
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={6} align="center">
-                  No data available
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
+      <SortableList
+        apiUrl={apiUrl}
+        columns={columns}
+        onUpdate={handleUpdate}
+        onDelete={handleDelete}
+        additionalParams={{}} // Optional: Add extra parameters if needed
+      />
 
       {/* Modal */}
       <Modal open={isModalOpen} onClose={handleCloseModal}>
@@ -169,9 +129,7 @@ export default function Receive() {
             top: "50%",
             left: "50%",
             transform: "translate(-50%, -50%)",
-            // width: "80%",
             bgcolor: "background.paper",
-            // boxShadow: 24,
             p: 4,
             borderRadius: 2,
           }}
