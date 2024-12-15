@@ -111,7 +111,7 @@ const XcodesDropdown = ({
                 fontSize,
               }}
             >
-              {option.xcode}
+              {option.xcode}-{option.xlong}
             </MenuItem>
           ))}
         </Select>

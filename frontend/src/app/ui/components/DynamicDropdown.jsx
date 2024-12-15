@@ -32,7 +32,7 @@ const DynamicDropdown = ({
     if (!isOpen) return null;
 
     const { top, left, width } = dropdownPosition;
-    console.log(dropdownPosition)
+
     return (
         <Paper
             ref={dropdownRef}
@@ -42,7 +42,7 @@ const DynamicDropdown = ({
                 top: `${top}px !important`,
                 left: `${left}px`,
                 width: `${width}px`,
-                maxHeight: "200px",
+                maxHeight: '200px',
                 overflowY: 'auto',
                 zIndex: 1900,
                 borderRadius: 2,
@@ -64,7 +64,12 @@ const DynamicDropdown = ({
                         <Typography
                             key={index}
                             variant="subtitle2"
-                            sx={{ flex: 1, textAlign: 'left', pr: 1 }}
+                            sx={{
+                                flex: 1,
+                                textAlign: 'left',
+                                fontSize: '13px', // Reduced font size
+                                pr: 1,
+                            }}
                         >
                             {header}
                         </Typography>
@@ -80,8 +85,8 @@ const DynamicDropdown = ({
                         onMouseEnter={() => setHoveredIndex(index)}
                         onMouseLeave={() => setHoveredIndex(null)}
                         sx={{
-                            
                             display: 'flex',
+                            alignItems: 'flex-start', // Align text to the top for rows with variable height
                             bgcolor: hoveredIndex === index ? 'grey.300' : index % 2 === 0 ? 'white' : 'grey.50',
                             transition: 'background-color 0.3s ease',
                             px: 1,
@@ -94,7 +99,15 @@ const DynamicDropdown = ({
                                 primary={value}
                                 primaryTypographyProps={{
                                     variant: 'body2',
-                                    sx: { flex: 1, textAlign: 'left', pr: 1 },
+                                    sx: {
+                                        flex: 1,
+                                        textAlign: 'left',
+                                        fontSize: '13px', // Reduced font size
+                                        pr: 1,
+                                    },
+                                }}
+                                sx={{
+                                    flex: 1,
                                 }}
                             />
                         ))}

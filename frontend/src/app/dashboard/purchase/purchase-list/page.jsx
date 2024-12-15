@@ -1,40 +1,37 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import {
-  Button,
-  TextField,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Paper,
-  Modal,
-  Typography,
-  Box,
-} from "@mui/material";
+import { useState, useEffect, useRef, useLayoutEffect } from "react";
+import { Button, TextField, Box, Typography, Modal } from "@mui/material";
 import SortableList from "@/app/ui/components/SortableList";
 import ProductReceiveForm from "./receive";
 import ReceiveUpdate from "./ReceiveUpdate";
-import axios from "axios";
 import axiosInstance from "@/app/utils/axiosInstance";
+import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
+import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
+import { handleSearch } from "@/app/utils/handleSearch";
 
 export default function Receive() {
   const zid = localStorage.getItem("zid");
+  const supplierRef = useRef(null);
+
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isReceiveUpdateModalOpen, setIsReceiveUpdateModalOpen] = useState(false);
+  const [isReceiveUpdateModalOpen, setIsReceiveUpdateModalOpen] =
+    useState(false);
   const [selectedGrnNumber, setSelectedGrnNumber] = useState(null);
   const [grnData, setGrnData] = useState(null);
   const [filters, setFilters] = useState({
-    store: "",
+    xwh: "",
     fromDate: "",
     toDate: "",
-    search: "",
+    status: "",
+    xcus: "",
   });
+  const [searchResults, setSearchResults] = useState([]);
+  const [supDropdownOpen, setSupDropdownOpen] = useState(false);
+  const [additionalParams, setAdditionalParams] = useState({});
+  const [filteredData,setFilteredData]=useState([]);
+  const apiUrl = `api/pogrnheader/filteredGrnList/${zid}`;
 
-  const apiUrl = `api/pogrnheader/grnlist/${zid}`;
   const columns = [
     { field: "xgrnnum", title: "Receive No" },
     { field: "xdate", title: "Date" },
@@ -43,11 +40,23 @@ export default function Receive() {
     { field: "xstatus", title: "Status" },
   ];
 
+  const supConfig = [
+    { header: "Supplier ID", field: "xcus" },
+    { header: "Name", field: "xorg" },
+    { header: "Address", field: "xmadd" },
+  ];
+  const [dropdownPosition, setDropdownPosition] = useState({
+    top: 0,
+    left: 0,
+    width: 0,
+  });
+
   const handleUpdate = async (row) => {
     setSelectedGrnNumber(row.xgrnnum);
     try {
-      const response = await axiosInstance.get(`/api/grn/${zid}/${row.xgrnnum}`);
-      console.log(response.data)
+      const response = await axiosInstance.get(
+        `/api/grn/${zid}/${row.xgrnnum}`
+      );
       setGrnData(response.data);
       setIsReceiveUpdateModalOpen(true);
     } catch (error) {
@@ -57,16 +66,75 @@ export default function Receive() {
 
   const handleOpenModal = () => setIsModalOpen(true);
   const handleCloseModal = () => setIsModalOpen(false);
-  const handleReceiveUpdateCloseModal = () => setIsReceiveUpdateModalOpen(false);
+  const handleReceiveUpdateCloseModal = () =>
+    setIsReceiveUpdateModalOpen(false);
 
-  const handleFilterChange = (key, value) => {
-    setFilters((prev) => ({ ...prev, [key]: value }));
+  const handleFilterChange = (field, value) => {
+    setFilters((prevFilters) => ({
+      ...prevFilters,
+      [field]: value,
+    }));
   };
 
-  const handleSearch = () => {
-    console.log("Searching with filters:", filters);
-    // Fetch filtered data
+  const handleResultClick = (result) => {
+    setFilters((prevFilters) => ({
+      ...prevFilters,
+      xcus: result.xcus,
+    }));
+    setSupDropdownOpen(false); // Close the dropdown
   };
+
+  const handleDropdownSelect = (field, value) => {
+    setFilters((prevFilters) => ({
+      ...prevFilters,
+      [field]: value,
+    }));
+  };
+
+  const handleFilterSearch = async () => {
+    setAdditionalParams(filters);  // Update additionalParams
+    console.log(additionalParams); // To ensure correct filters are logged
+  
+    try {
+      
+      const response = await axiosInstance.get(apiUrl, { params: filters });
+      setFilteredData(response.data); // Update search results based on the response
+    } catch (error) {
+      console.error("Failed to fetch filtered data:", error);
+    }
+  };
+  
+
+    useLayoutEffect(() => {
+      const handlePositionUpdate = () => {
+        if (supplierRef.current) {
+          const triggerRect = supplierRef.current.getBoundingClientRect();
+          const parentScrollTop =
+            document.documentElement.scrollTop || document.body.scrollTop;
+          const parentScrollLeft =
+            document.documentElement.scrollLeft || document.body.scrollLeft;
+  
+          if (triggerRect) {
+            //   console.log(triggerRect.bottom);
+            setDropdownPosition({
+              top: parentScrollTop + triggerRect.bottom,
+              left: parentScrollLeft + triggerRect.left,
+              width: triggerRect.width+300,
+            });
+          }
+        }
+      };
+  
+      handlePositionUpdate();
+  
+      window.addEventListener("resize", handlePositionUpdate);
+      window.addEventListener("scroll", handlePositionUpdate);
+  
+      return () => {
+        window.removeEventListener("resize", handlePositionUpdate);
+        window.removeEventListener("scroll", handlePositionUpdate);
+      };
+    }, [filters.xcus]);
 
   return (
     <Box sx={{ p: 3, bgcolor: "#f9fafb", minHeight: "100vh" }}>
@@ -82,18 +150,56 @@ export default function Receive() {
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: "repeat(5, 1fr)",
+          gridTemplateColumns: "repeat(6, 1fr)",
           gap: 2,
           mb: 3,
         }}
       >
-        <TextField
-          label="Store"
-          variant="outlined"
-          size="small"
-          value={filters.store}
-          onChange={(e) => handleFilterChange("store", e.target.value)}
+        <XcodesDropdown
+          id="xwh"
+          name="xwh"
+          label="Branch"
+          type="Branch"
+          onSelect={(value) => handleDropdownSelect("xwh", value)}
+          value={filters.xwh}
         />
+        <DynamicDropdown
+          isOpen={supDropdownOpen}
+          onClose={() => setSupDropdownOpen(false)}
+          triggerRef={supplierRef}
+          data={searchResults}
+          headers={supConfig.map((config) => config.header)}
+          onSelect={handleResultClick}
+          dropdownWidth={800}
+          dropdownHeight={400}
+          dropdownPosition={dropdownPosition}
+        />
+        <TextField
+          ref={supplierRef}
+          id="xcus"
+          name="Supplier"
+          label="Supplier Code"
+          size="small"
+          value={filters.xcus || ""}
+          variant="outlined"
+          fullWidth
+          onChange={(e) => {
+            handleFilterChange("xcus", e.target.value);
+            const query = e.target.value;
+            const apiSearchUrl = `api/cacus/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xmobile`;
+            handleSearch(
+              e.target.value,
+              apiSearchUrl,
+              supConfig,
+              setSearchResults,
+              setSupDropdownOpen,
+              supplierRef,
+              // setDropdownPosition,
+              { zid }
+            );
+          }}
+        />
+
         <TextField
           label="From Date"
           type="date"
@@ -119,7 +225,7 @@ export default function Receive() {
           value={filters.status}
           onChange={(e) => handleFilterChange("status", e.target.value)}
         />
-        <Button variant="contained" color="success" onClick={handleSearch}>
+        <Button variant="contained" color="success" onClick={handleFilterSearch}>
           Search
         </Button>
       </Box>
@@ -128,7 +234,8 @@ export default function Receive() {
         apiUrl={apiUrl}
         columns={columns}
         onUpdate={handleUpdate}
-        additionalParams={{}}
+        additionalParams={additionalParams}
+        // filteredData={filteredData}
       />
 
       <Modal open={isModalOpen} onClose={handleCloseModal}>
@@ -147,7 +254,10 @@ export default function Receive() {
         </Box>
       </Modal>
 
-      <Modal open={isReceiveUpdateModalOpen} onClose={handleReceiveUpdateCloseModal}>
+      <Modal
+        open={isReceiveUpdateModalOpen}
+        onClose={handleReceiveUpdateCloseModal}
+      >
         <Box
           sx={{
             position: "absolute",

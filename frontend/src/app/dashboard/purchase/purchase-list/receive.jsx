@@ -101,9 +101,14 @@ export default function Receive({ onClose }) {
   const handleDropdownSelect = (fieldName, value) => {
     setFormData((prevState) => ({
       ...prevState,
-      [fieldName]: value,
+      heading: {
+        ...prevState.heading,
+        [fieldName]: value,
+      },
     }));
   };
+  
+
   const handleProductChange = (index, e, field) => {
     const { value } = e.target;
     const updatedProducts = [...formData.products];
@@ -683,12 +688,15 @@ export default function Receive({ onClose }) {
             </Grid>
           </Grid>
 
-          <Box sx={{ display: "flex", justifyContent: "space-evenly" }}>
-            <Button onClick={handleClearForm} type="" variant="contained" color="warning">
+          <Box sx={{ display: "flex", justifyContent: "center" ,gap:"20px" }}>
+            <Button onClick={handleClearForm} type="" variant="outlined" color="warning">
               Clear
             </Button>
-            <Button type="submit" variant="contained" color="primary">
+            <Button type="submit" variant="outlined" color="primary">
               Submit
+            </Button>
+            <Button type="submit" variant="outlined" color="primary">
+              Confirm
             </Button>
           </Box>
         </form>

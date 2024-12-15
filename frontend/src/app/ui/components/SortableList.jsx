@@ -10,7 +10,6 @@ import {
   TableHead,
   TableRow,
   Pagination,
-  Typography,
   IconButton,
 } from "@mui/material";
 import EditIcon from "@mui/icons-material/Edit";
@@ -31,24 +30,20 @@ const SortableList = ({
   const [pageSize, setPageSize] = useState(defaultPageSize);
   const [totalPages, setTotalPages] = useState(0);
   const [xsortField, setSortField] = useState("");
-  const [searchTerm, setSearchTerm] = useState("");
   const [sortOrder, setSortOrder] = useState("asc");
 
+  // Construct API URL with dynamic query params
   const constructApiUrl = useMemo(() => {
-    return `${apiUrl}?page=${
-      page - 1
-    }&size=${pageSize}&sortBy=${xsortField}&ascending=${sortOrder === "desc"}`;
+    const sortQuery = xsortField ? `&sortBy=${xsortField}&ascending=${sortOrder === "asc"}` : "";
+    return `${apiUrl}?page=${page - 1}&size=${pageSize}${sortQuery}`;
   }, [apiUrl, page, pageSize, xsortField, sortOrder]);
 
+  // Fetch data from the API
   const fetchData = async () => {
     setLoading(true);
     try {
       const response = await axiosInstance.get(constructApiUrl, {
-        params: {
-          page: page - 1,
-          size: pageSize,
-          ...additionalParams,
-        },
+        params: { ...additionalParams },
       });
       setRows(response.data.content || []);
       setTotalPages(response.data.page.totalPages || 1);
@@ -59,24 +54,19 @@ const SortableList = ({
     }
   };
 
+  // Refetch data whenever page, pageSize, sort, or filters change
   useEffect(() => {
     fetchData();
-  }, [page, pageSize]);
+  }, [constructApiUrl, additionalParams]);
 
   const handlePageChange = (event, newPage) => {
     setPage(newPage);
   };
 
-  const filteredRows = useMemo(() => {
-    if (!searchTerm) return rows;
-    return rows.filter((row) =>
-      columns.some((col) =>
-        String(row[col.field] || "")
-          .toLowerCase()
-          .includes(searchTerm.toLowerCase())
-      )
-    );
-  }, [rows, searchTerm, columns]);
+  const handleSort = (field) => {
+    setSortField(field);
+    setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"));
+  };
 
   return (
     <Box>
@@ -85,13 +75,15 @@ const SortableList = ({
           <TableHead>
             <TableRow>
               {columns.map((col) => (
-                <TableCell key={col.field} sx={{ fontWeight: "bold" }}>
-                  {col.title}
+                <TableCell
+                  key={col.field}
+                  sx={{ fontWeight: "bold", cursor: "pointer" }}
+                  onClick={() => handleSort(col.field)}
+                >
+                  {col.title} {xsortField === col.field ? (sortOrder === "asc" ? "▲" : "▼") : ""}
                 </TableCell>
               ))}
-              <TableCell sx={{ fontWeight: "bold"}}>
-                Action
-              </TableCell>
+              <TableCell sx={{ fontWeight: "bold" }}>Action</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -101,51 +93,42 @@ const SortableList = ({
                   <CircularProgress size={24} />
                 </TableCell>
               </TableRow>
-            ) : filteredRows.length > 0 ? (
-              filteredRows.map((row, index) => (
+            ) : rows.length > 0 ? (
+              rows.map((row, index) => (
                 <TableRow
                   key={index}
                   sx={{
-                    backgroundColor: index % 2 === 0 ? "#f9f9f9" : "#ffffff", 
+                    backgroundColor: index % 2 === 0 ? "#f9f9f9" : "#ffffff",
                     "&:hover": {
                       backgroundColor: "#f1f1f1",
                     },
-                    height: '10px',
                   }}
                 >
                   {columns.map((col) => (
-                    <TableCell
-                      key={col.field}
-                      sx={{
-                        padding: "0px 8px", // Reduce cell padding
-                        fontSize: "0.875rem", // Adjust font size if needed
-                      }}
-                    >
+                    <TableCell key={col.field} sx={{ padding: "8px", fontSize: "0.875rem" }}>
                       {row[col.field] || "N/A"}
                     </TableCell>
                   ))}
                   <TableCell>
                     <Box sx={{ display: "flex", gap: 1 }}>
                       {row.xstatus === "Open" ? (
-                        <IconButton
-                          color="success"
-                          onClick={() => onUpdate(row)}
-                        >
-                          <EditIcon />
-                        </IconButton>
+                        <>
+                          <IconButton color="success" onClick={() => onUpdate(row)}>
+                            <EditIcon />
+                          </IconButton>
+                          <IconButton color="error" onClick={() => onDelete(row)}>
+                            <DeleteIcon />
+                          </IconButton>
+                        </>
                       ) : (
-                        <IconButton disabled>
-                          <EditIcon />
-                        </IconButton>
-                      )}
-                      {row.xstatus === "Open" ? (
-                        <IconButton color="error" onClick={() => onDelete(row)}>
-                          <DeleteIcon />
-                        </IconButton>
-                      ) : (
-                        <IconButton disabled>
-                          <DeleteIcon />
-                        </IconButton>
+                        <>
+                          <IconButton disabled>
+                            <EditIcon />
+                          </IconButton>
+                          <IconButton disabled>
+                            <DeleteIcon />
+                          </IconButton>
+                        </>
                       )}
                     </Box>
                   </TableCell>
