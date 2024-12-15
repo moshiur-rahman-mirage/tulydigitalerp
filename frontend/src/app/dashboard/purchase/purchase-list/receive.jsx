@@ -238,7 +238,7 @@ export default function Receive({ onClose }) {
       xgrnnum:formData.heading.xgrnnum,
       zid: localStorage.getItem("zid"),
       xref: formData.heading.xref,
-      xnote: formData.heading.xrem,
+      xnote: formData.heading.xnote,
       xwh: formData.heading.xwh,
       xcus: formData.heading.xcus,
       xdate: formData.heading.xdate,
@@ -359,7 +359,7 @@ export default function Receive({ onClose }) {
     const transformFormData = (formData) => ({
       zid: localStorage.getItem("zid"),
       xref: formData.heading.xref,
-      xnote: formData.heading.xrem,
+      xnote: formData.heading.xnote,
       xwh: formData.heading.xwh,
       xcus: formData.heading.xcus,
       xdate: formData.heading.xdate,
