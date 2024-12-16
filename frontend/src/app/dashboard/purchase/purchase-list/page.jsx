@@ -261,7 +261,7 @@ export default function Receive() {
             borderRadius: 2,
           }}
         >
-          <ProductReceiveForm onClose={handleCloseModal} />
+          <ReceiveUpdate onClose={handleCloseModal} />
         </Box>
       </Modal>
 

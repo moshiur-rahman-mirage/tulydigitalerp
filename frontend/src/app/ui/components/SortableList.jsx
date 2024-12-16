@@ -14,6 +14,9 @@ import {
 } from "@mui/material";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import PrintIcon from "@mui/icons-material/Print";
+
 import axiosInstance from "@/app/utils/axiosInstance";
 
 const SortableList = ({
@@ -122,6 +125,12 @@ const SortableList = ({
                           </IconButton>
                           <IconButton color="error" onClick={() => onDelete(row)}>
                             <DeleteIcon />
+                          </IconButton>
+                          <IconButton color="success" onClick={() => onDelete(row)}>
+                          <CheckCircleIcon />
+                          </IconButton>
+                          <IconButton>
+                          <PrintIcon/>
                           </IconButton>
                         </>
                       ) : (

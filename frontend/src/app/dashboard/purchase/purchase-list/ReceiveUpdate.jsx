@@ -198,7 +198,6 @@ export default function ReceiveUpdate({ onClose,grnData,grnNumber }) {
   };
 
   useLayoutEffect(() => {
-    // Recalculate dropdown positions on resize or scroll events
     window.addEventListener("resize", () => {
       itemRefs.current.forEach((el, index) => {
         calculateDropdownPosition(el, index);
@@ -415,7 +414,7 @@ export default function ReceiveUpdate({ onClose,grnData,grnNumber }) {
   };
 
   return (
-    <Modal open={true} onClose={onClose}>
+    <Modal open={true} onClose={onClose} >
       <Box
         sx={{
           position: "absolute",
@@ -429,6 +428,8 @@ export default function ReceiveUpdate({ onClose,grnData,grnNumber }) {
           p: 4,
           borderRadius: 2,
           overflowY: "auto",
+          scrollbarGutter: "stable",
+          outline: "none",
         }}
       >
         <IconButton
@@ -683,14 +684,17 @@ export default function ReceiveUpdate({ onClose,grnData,grnNumber }) {
             </Grid>
           </Grid>
 
-          <Box sx={{ display: "flex", justifyContent: "space-evenly" }}>
-            <Button onClick={handleClearForm} type="" variant="contained" color="warning">
-              Clear
-            </Button>
-            <Button type="submit" variant="contained" color="primary">
-              Submit
-            </Button>
-          </Box>
+           <Box sx={{ display: "flex", justifyContent: "center" ,gap:"20px" }}>
+                      <Button onClick={handleClearForm} type="" variant="outlined" color="warning">
+                        Clear
+                      </Button>
+                      <Button type="submit" variant="outlined" color="primary">
+                        Submit
+                      </Button>
+                      <Button type="submit" variant="outlined" color="primary">
+                        Confirm
+                      </Button>
+                    </Box>
         </form>
       </Box>
     </Modal>

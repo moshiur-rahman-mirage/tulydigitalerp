@@ -465,7 +465,6 @@ export default function Receive({ onClose }) {
                 dropdownHeight={400}
                 dropdownPosition={dropdownPosition}
               />
-              {/* Supplier ID Field */}
               <TextField
                 ref={supplierRef}
                 id="xcus"
@@ -563,31 +562,7 @@ export default function Receive({ onClose }) {
                     variant="outlined"
                     fullWidth
                     onChange={(e) => handleItemSearch(index, e)}
-                    // onChange={(e) => {
-                    //   const query = e.target.value;
-                    //   const ref = itemRefs.current[index];
-                    //   calculateDropdownPosition(ref, index);
-                    //   const updatedProducts = [...formData.products];
-                    //   updatedProducts[index].xitem = query;
-                    //   setFormData((prevData) => ({
-                    //     ...prevData,
-                    //     products: updatedProducts,
-                    //   }));
-                    //   const apiSearchUrl = `api/products/${zid}/search?searchText=${query}&searchFields=xitem,xdesc,xunit`;
-                    //   handleSearch(
-                    //     e.target.value,
-                    //     apiSearchUrl,
-                    //     itemConfig,
-                    //     setSearchResults,
-                    //     (isOpen) => {
-                    //       const newState = [...dropdownState];
-                    //       newState[index] = isOpen;
-                    //       setDropdownState(newState);
-                    //     },
-                    //     itemRefs.current[index],
-                    //     { zid }
-                    //   );
-                    // }}
+                   
                   />
                 </Grid>
 
