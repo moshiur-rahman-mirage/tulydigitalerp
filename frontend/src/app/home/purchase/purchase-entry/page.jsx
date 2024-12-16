@@ -1,7 +1,17 @@
 "use client";
 
 import { useState, useEffect, useRef, useLayoutEffect } from "react";
-import { Button, TextField, Box, Typography, Modal, FormControl, InputLabel, Select, MenuItem } from "@mui/material";
+import {
+  Button,
+  TextField,
+  Box,
+  Typography,
+  Modal,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+} from "@mui/material";
 import SortableList from "@/app/ui/components/SortableList";
 
 import ReceiveUpdate from "./ReceiveUpdate";
@@ -27,12 +37,14 @@ export default function Receive() {
     xcus: "",
   });
   const [searchResults, setSearchResults] = useState([]);
- 
+
   const [supDropdownOpen, setSupDropdownOpen] = useState(false);
   const [additionalParams, setAdditionalParams] = useState({});
   const [searchClicked, setSearchClicked] = useState(false);
   const [filteredData, setFilteredData] = useState([]);
   const apiUrl = `api/pogrnheader/filteredGrnList/${zid}`;
+  const [pageSize, setPageSize] = useState(10);
+  const [localSearch, setLocalSearch] = useState("");
 
   const columns = [
     { field: "xgrnnum", title: "Receive No" },
@@ -53,13 +65,20 @@ export default function Receive() {
     width: 0,
   });
 
+  const handleLocalSearchChange = (event) => {
+    const searchValue = event.target.value.toLowerCase();
+    setLocalSearch(searchValue);
+
+
+  };
+
   const handleUpdate = async (row) => {
     setSelectedGrnNumber(row.xgrnnum);
     try {
       const response = await axiosInstance.get(
         `/api/grn/${zid}/${row.xgrnnum}`
       );
-      console.log(response)
+      console.log(response);
       setGrnData(response.data);
       setIsReceiveUpdateModalOpen(true);
     } catch (error) {
@@ -69,15 +88,18 @@ export default function Receive() {
 
   const handleOpenModal = () => setIsModalOpen(true);
   const handleCloseModal = () => {
-    setSearchClicked((prev) => !prev); 
+    setSearchClicked((prev) => !prev);
     setIsModalOpen(false);
+  };
+
+  const handlePrintPdf=(row)=>{
+    console.log("pdf called"+row.xgrnnum)
   }
- 
+
   const handleReceiveUpdateCloseModal = () => {
     setIsReceiveUpdateModalOpen(false);
-    setSearchClicked((prev) => !prev); 
-  }
-    
+    setSearchClicked((prev) => !prev);
+  };
 
   const handleFilterChange = (field, value) => {
     setFilters((prevFilters) => ({
@@ -85,18 +107,17 @@ export default function Receive() {
       [field]: value,
     }));
   };
-
+  console.log("here")
+  console.log(pageSize)
   const handleResultClick = (result) => {
     setFilters((prevFilters) => ({
       ...prevFilters,
       xcus: result.xcus,
     }));
     setSupDropdownOpen(false);
-
   };
 
   const handleDropdownSelect = (field, value) => {
-    console.log(field,value)
     setFilters((prevFilters) => ({
       ...prevFilters,
       [field]: value,
@@ -104,8 +125,8 @@ export default function Receive() {
   };
 
   const handleFilterSearch = async () => {
-    setAdditionalParams(filters); 
-    setSearchClicked((prev) => !prev); 
+    setAdditionalParams(filters);
+    setSearchClicked((prev) => !prev);
 
     try {
       const response = await axiosInstance.get(apiUrl, { params: filters });
@@ -147,13 +168,13 @@ export default function Receive() {
   }, [filters.xcus]);
 
   return (
-    <Box sx={{ p: 3, bgcolor: "#f9fafb", minHeight: "100vh" }}>
+    <Box sx={{ p: 3, bgcolor: "#fff", minHeight: "100vh" }}>
       <Box sx={{ display: "flex", justifyContent: "space-between", mb: 3 }}>
         <Typography variant="h5" fontWeight="bold" color="textPrimary">
           Receive List
         </Typography>
         <Button variant="contained" color="primary" onClick={handleOpenModal}>
-          + Add
+          + Add New
         </Button>
       </Box>
 
@@ -236,8 +257,6 @@ export default function Receive() {
           onChange={(e) => handleFilterChange("status", e.target.value)}
         />
 
-
-
         <Button
           variant="contained"
           color="success"
@@ -247,12 +266,51 @@ export default function Receive() {
         </Button>
       </Box>
 
+      <Box
+        sx={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          mb: 3,
+        }}
+      >
+        {/* Entry count selector */}
+        <FormControl variant="outlined" size="small" sx={{ width: "150px" }}>
+          <InputLabel id="entry-count-label">Entries per page</InputLabel>
+          <Select
+            labelId="entry-count-label"
+            value={pageSize}
+            onChange={(e) => setPageSize(e.target.value)}
+            label="Entries per page"
+          >
+            <MenuItem value={10}>10</MenuItem>
+            <MenuItem value={20}>20</MenuItem>
+            <MenuItem value={50}>50</MenuItem>
+            <MenuItem value={100}>100</MenuItem>
+          </Select>
+        </FormControl>
+
+        {/* Client-side search field */}
+        <TextField
+          label="Search in results"
+          variant="outlined"
+          size="small"
+          sx={{ width: "300px" }}
+          value={localSearch}
+          onChange={handleLocalSearchChange}
+        />
+      </Box>
+
       <SortableList
         apiUrl={apiUrl}
         columns={columns}
         onUpdate={handleUpdate}
         additionalParams={additionalParams}
         searchClicked={searchClicked}
+        searchInput={localSearch}
+        defaultPageSize={pageSize}
+        printPdf={handlePrintPdf}
+        
         
       />
 

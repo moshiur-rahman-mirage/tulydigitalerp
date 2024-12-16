@@ -24,11 +24,11 @@ export default function Breadcrumbs() {
     <MUIBreadcrumbs aria-label="breadcrumb">
       <MUILink
         component={Link}
-        href="/"
+        href=""
         underline="hover"
         color="inherit"
       >
-        Home
+        ~
       </MUILink>
       {breadcrumbs.map((breadcrumb, index) => {
         const isLast = index === breadcrumbs.length - 1;

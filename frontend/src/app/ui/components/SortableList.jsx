@@ -11,6 +11,7 @@ import {
   TableRow,
   Pagination,
   IconButton,
+  Typography,
 } from "@mui/material";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -24,37 +25,55 @@ const SortableList = ({
   columns,
   onUpdate,
   onDelete,
+  printPdf,
   searchClicked,
   additionalParams = {},
-  defaultPageSize = 20,
+  defaultPageSize,
+  searchInput
 }) => {
+					
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(defaultPageSize);
+  const [originalRows, setOriginalRows] = useState([]);
   const [totalPages, setTotalPages] = useState(0);
+				  
   const [xsortField, setSortField] = useState("");
   const [sortOrder, setSortOrder] = useState("asc");
+  const [totalEntries, setTotalEntries] = useState(0);
+  const [currentPageSize, setCurrentPageSize] = useState(defaultPageSize);
+  
+// to solve page size change issue.
 
-  // Construct API URL with dynamic query params
+						 
+  useEffect(() => {
+    if (currentPageSize !== defaultPageSize) {
+      setPage(1);
+      setCurrentPageSize(defaultPageSize);
+    }
+  }, [defaultPageSize, currentPageSize]);
+
+  // just api
   const constructApiUrl = useMemo(() => {
     const sortQuery = xsortField
       ? `&sortBy=${xsortField}&ascending=${sortOrder === "asc"}`
       : "";
-    return `${apiUrl}?page=${page - 1}&size=${pageSize}${sortQuery}`;
-  }, [apiUrl, page, pageSize, xsortField, sortOrder]);
+    return `${apiUrl}?page=${page - 1}&size=${defaultPageSize}${sortQuery}`;
+  }, [apiUrl, page, defaultPageSize, xsortField, sortOrder]);
 
-  // Fetch data from the API
+  //data fetching
   const fetchData = async () => {
     setLoading(true);
     try {
       const response = await axiosInstance.get(constructApiUrl, {
         params: { ...additionalParams },
       });
-      console.log({ ...additionalParams });
-      console.log(response);
-      setRows(response.data.content || []);
+      console.log(response)
+      const fetchedRows = response.data.content || [];
+      setOriginalRows(fetchedRows); // Store the full dataset
+      setRows(fetchedRows); 
       setTotalPages(response.data.page.totalPages || 1);
+      setTotalEntries(response.data.page.totalElements || 0);
     } catch (error) {
       console.error("Error fetching data:", error);
     } finally {
@@ -62,10 +81,31 @@ const SortableList = ({
     }
   };
 
-  // Refetch data whenever page, pageSize, sort, or filters change
+  // Refetch
   useEffect(() => {
-    fetchData();
+    if (searchClicked) {
+      fetchData();
+    }
   }, [constructApiUrl, additionalParams, searchClicked]);
+
+// local search
+  useEffect(() => {
+    if (searchInput) {
+      const filteredRows = originalRows.filter((row) =>
+        columns.some((col) => {
+          const cellValue = row[col.field]?.toString().toLowerCase() || "";
+          return cellValue.includes(searchInput.toLowerCase());
+        })
+      );
+      setRows(filteredRows);
+      setTotalEntries(filteredRows.length); // Update total entries for filtered data
+    } else {
+      setRows(originalRows); // Reset to original rows if no search input
+      setTotalEntries(originalRows.length);
+    }
+  }, [searchInput, originalRows, columns]);
+
+
 
   const handlePageChange = (event, newPage) => {
     setPage(newPage);
@@ -175,13 +215,16 @@ const SortableList = ({
                           >
                             <CheckCircleIcon />
                           </IconButton>
-                          <IconButton>
+                          <IconButton  
+                          onClick={() => printPdf(row)}>
                             <PrintIcon />
                           </IconButton>
                         </>
                       ) : (
                         <>
-                          <IconButton>
+                          <IconButton 
+                           onClick={() => printPdf(row)}
+                          >
                             <PrintIcon />
                           </IconButton>
                         </>
@@ -201,7 +244,20 @@ const SortableList = ({
         </Table>
       </TableContainer>
 
-      <Box display="flex" justifyContent="center" mt={2}>
+			  
+      <Box
+        display="flex"
+        justifyContent="space-between"
+        alignItems="center"
+        mt={2}
+        px={2}
+      >
+        {/* Showing entries text */}
+        <Typography variant="body2">
+          Showing {rows.length} entries of {totalEntries}
+        </Typography>
+
+        {/* Pagination */}
         <Pagination
           count={totalPages}
           page={page}

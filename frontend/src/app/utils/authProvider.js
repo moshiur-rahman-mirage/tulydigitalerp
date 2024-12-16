@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
+import axiosInstance from "./axiosInstance";
 
 export const AuthContext = createContext(null);
 
@@ -18,17 +19,13 @@ export const AuthProvider = ({ children }) => {
 
     const [isLoading, setIsLoading] = useState(true);
 
-    // Fetch data from localStorage on initial load
     useEffect(() => {
         const storedToken = localStorage.getItem("token");
         const storedZid = localStorage.getItem("zid");
         const storedXwh = localStorage.getItem("xwh");
         const storedXname = localStorage.getItem("xname");
-        let storedXroles = localStorage.getItem("xroles");
+        const storedXroles = localStorage.getItem("xroles");
         const storedZorg = localStorage.getItem("zorg");
-
-        // Parse `xroles` if it exists
-
 
         if (storedToken && storedZid && storedXwh && storedXname && storedXroles && storedZorg) {
             setAuthData({
@@ -41,10 +38,9 @@ export const AuthProvider = ({ children }) => {
             });
         }
 
-        setIsLoading(false); // Mark loading as complete
+        setIsLoading(false);
     }, []);
 
-    // Sync `authData` to localStorage whenever it changes
     useEffect(() => {
         if (authData.token) {
             localStorage.setItem("token", authData.token);
@@ -77,21 +73,30 @@ export const AuthProvider = ({ children }) => {
             zorg: null,
         });
 
-        localStorage.removeItem("token");
-        localStorage.removeItem("zid");
-        localStorage.removeItem("xwh");
-        localStorage.removeItem("xname");
-        localStorage.removeItem("xroles");
-        localStorage.removeItem("zorg");
+        localStorage.clear();
+        window.location.href = "/";
     };
 
-    if (isLoading) {
-        return <div>Loading...</div>; // Show a loading spinner or fallback
-    }
+    useEffect(() => {
+        const validateUser = async () => {
+            try {
+                await axiosInstance.get("/auth/validate", {
+                    headers: { Authorization: `Bearer ${authData.token}` },
+                });
+            } catch (error) {
+                console.error("Session expired. Logging out...");
+                logout();
+            }
+        };
+
+        if (authData.token) {
+            validateUser();
+        }
+    }, [authData.token]);
 
     return (
         <AuthContext.Provider value={{ authData, login, logout }}>
-            {children}
+            {isLoading ? <div>Loading...</div> : children}
         </AuthContext.Provider>
     );
 };

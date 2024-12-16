@@ -36,7 +36,7 @@ export default function LoginForm() {
       localStorage.setItem("xroles", data.xrole); // Store xroles as a JSON string
       localStorage.setItem("zorg", data.zorg);
       // Redirect to the dashboard or protected page
-      router.push("/dashboard");
+      router.push("/home");
     } else {
       setError("Invalid credentials");
     }

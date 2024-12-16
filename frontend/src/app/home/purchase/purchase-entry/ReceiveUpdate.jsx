@@ -618,12 +618,13 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
                       color: "#424242",
                       borderRight: "1px solid #e0e0e0",
                       width: "18%",
-                      
                     }}
                   >
                     Rate
                   </TableCell>
-                  <TableCell sx={{ fontWeight: "bold", color: "#424242",width:"10%" }}>
+                  <TableCell
+                    sx={{ fontWeight: "bold", color: "#424242", width: "10%" }}
+                  >
                     Actions
                   </TableCell>
                 </TableRow>
@@ -641,7 +642,6 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
                           paddingBottom: 0,
                         },
                       }}
-
                     >
                       <TableCell sx={{ borderRight: "1px solid #e0e0e0" }}>
                         <TextField
@@ -656,7 +656,7 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
                           onChange={(e) => handleItemSearch(index, e)}
                           sx={{
                             "& .MuiInputBase-root": {
-                               border: 'none'
+                              border: "none",
                             },
                           }}
                         />
@@ -720,7 +720,7 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
                               "-moz-appearance": "textfield", // Firefox
                               "-webkit-appearance": "none", // Safari and Chrome
                               appearance: "none", // Standard for modern browsers
-                            }
+                            },
                           }}
                         />
                       </TableCell>
@@ -757,29 +757,45 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
             <IconButton
               onClick={handleProductAdd}
               sx={{
-                fontSize: "2rem", marginLeft:1
+                fontSize: "2rem",
+                marginLeft: 1,
               }}
             >
               <MdAddCircleOutline color="green" />
             </IconButton>
           </TableContainer>
 
-          <Grid container  mb={4}>
- 
-          </Grid>
-          <Box sx={{ display: "flex", justifyContent: "center", gap: "20px", marginTop:"4" }}>
+          <Grid container mb={4}></Grid>
+          <Box
+            sx={{
+              display: "flex",
+              justifyContent: "center",
+              gap: "20px",
+              marginTop: "4",
+            }}
+          >
             <Button
               onClick={handleClearForm}
-              type=""
-              variant="outlined"
-              color="warning"
+              variant="contained"
+              color="default"
+              style={{ backgroundColor: "#90CAF9", width: "120px" }}
             >
               Clear
             </Button>
-            <Button type="submit" variant="outlined" color="primary">
-              Submit
+            <Button
+              type="submit"
+              variant="contained"
+              color="primary"
+              style={{ backgroundColor: "#1976D2", width: "120px" }}
+            >
+              Save
             </Button>
-            <Button type="submit" variant="outlined" color="primary">
+            <Button
+              type="submit"
+              variant="contained"
+              color="success"
+              style={{ backgroundColor: "#388E3C", width: "120px" }}
+            >
               Confirm
             </Button>
           </Box>

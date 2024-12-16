@@ -18,7 +18,7 @@ function Layout({ children }) {
         <Navbar />
       </div>
       <div className="flex   flex-col md:flex-row md:overflow-hidden">
-        <div className="w-full   flex-none md:w-64 bg-[#fcfcfc]">
+        <div className="w-full   flex-none md:w-64 ">
           <SideNav />
         </div>
         <div className="flex flex-col w-full">

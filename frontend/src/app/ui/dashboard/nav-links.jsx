@@ -1,9 +1,6 @@
-"use client";
-
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useAuth } from "@/app/utils/authProvider"; 
 import { List, ListItem, ListItemIcon, ListItemText, Collapse } from "@mui/material";
 import { 
   Home as HomeIcon, 
@@ -15,17 +12,25 @@ import {
 
 // Define navigation links
 const links = [
-  { name: "Home", href: "/dashboard", icon: <HomeIcon /> },
+  { name: "Home", href: "/home", icon: <HomeIcon /> },
   {
     name:"Purchase",
-    icon: <DocumentScannerIcon />,
+    icon: <DocumentScannerIcon />, 
     children:[
-      { name: "Create Purchase", href: "/dashboard/purchase/purchase-create", icon: <DocumentScannerIcon /> },
-      { name: "Purchase List", href: "/dashboard/purchase/purchase-list", icon: <DocumentScannerIcon /> }
-  
+      { name: "Purchase", href: "/home/purchase/purchase-entry", icon: <DocumentScannerIcon /> },
+      { name: "Purchase Return", href: "/home/purchase/purchase-return", icon: <DocumentScannerIcon /> },
+      { name: "Payment", href: "/home/purchase/purchase-payment", icon: <DocumentScannerIcon /> }
     ]
   },
-  { name: "Sell", href: "/dashboard/sell", icon: <DocumentScannerIcon /> },
+  {
+    name:"Sell",
+    icon: <DocumentScannerIcon />, 
+    children:[
+      { name: "Sell", href: "/home/sell/sell-entry", icon: <DocumentScannerIcon /> },
+      { name: "Sales Return", href: "/home/sell/sales-return", icon: <DocumentScannerIcon /> },
+      { name: "Money Receive", href: "/home/sell/money-receive", icon: <DocumentScannerIcon /> }
+    ]
+  },
   {
     name: "Ledger",
     icon: <DocumentScannerIcon />,
@@ -49,11 +54,10 @@ const links = [
 ];
 
 export default function NavLinks() {
-  // const { authData } = useAuth(); 
-  const token=localStorage.getItem("token");
+  const token = localStorage.getItem("token");
   const pathname = usePathname();
   const [openSections, setOpenSections] = useState({});
-
+  const rong="black"
   // Toggle open state for collapsible sections
   const toggleSection = (name) => {
     setOpenSections((prevState) => ({
@@ -77,11 +81,12 @@ export default function NavLinks() {
           if (link.children) {
             return (
               <div key={link.name}>
-                <ListItem button onClick={() => toggleSection(link.name)}>
-                  <ListItemIcon>{link.icon}</ListItemIcon>
-                  <ListItemText primary={link.name} />
-                  {openSections[link.name] ? <ExpandLess /> : <ExpandMore />}
+                <ListItem button="true" onClick={() => toggleSection(link.name)} sx={{ color: `${rong}` }}>
+                  <ListItemIcon sx={{ color: `${rong}` }}>{link.icon}</ListItemIcon>
+                  <ListItemText primary={link.name} sx={{ color: `${rong}` }} />
+                  {openSections[link.name] ? <ExpandLess sx={{ color: `${rong}` }} /> : <ExpandMore sx={{ color: `${rong}` }} />}
                 </ListItem>
+                
                 <Collapse in={openSections[link.name]} timeout="auto" unmountOnExit>
                   <List component="div" disablePadding>
                     {link.children.map((child) => (
@@ -90,11 +95,10 @@ export default function NavLinks() {
                         component={Link}
                         href={child.href}
                         selected={pathname === child.href}
-                        sx={{ pl: 4 }}
+                        sx={{ pl: 4, color: `${rong}` }}
                       >
-                          <ListItemIcon>{child.icon}</ListItemIcon>
-                        <ListItemText primary={child.name} />
-                      
+                        <ListItemIcon sx={{ color: `${rong}` }}>{child.icon}</ListItemIcon>
+                        <ListItemText primary={child.name} sx={{ color: `${rong}` }} />
                       </ListItem>
                     ))}
                   </List>
@@ -105,13 +109,15 @@ export default function NavLinks() {
 
           return (
             <ListItem
+              button="true"
               key={link.name}
               component={Link}
               href={link.href}
               selected={pathname === link.href}
+              sx={{ color: `${rong}` }}
             >
-              <ListItemIcon>{link.icon}</ListItemIcon>
-              <ListItemText primary={link.name} />
+              <ListItemIcon sx={{ color: `${rong}` }}>{link.icon}</ListItemIcon>
+              <ListItemText primary={link.name} sx={{ color: `${rong}` }} />
             </ListItem>
           );
         })}
