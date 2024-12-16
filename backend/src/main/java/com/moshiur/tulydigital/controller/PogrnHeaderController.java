@@ -68,6 +68,8 @@ public class PogrnHeaderController extends BaseController<Pogrnheader,PogrnHeade
             @RequestParam(defaultValue = "xgrnnum") String sortBy,
             @RequestParam(defaultValue = "true") boolean ascending) {
 
+        System.out.println(size);
+        System.out.println(sortBy);
         String finalSuperior = superior.orElse("");
         String finalStatus = status.orElse("");
         String allUser= user.orElse("");

@@ -171,16 +171,12 @@ import java.util.*;
 
 
 
-    public Page<PogrnheaderXcusdto> getAllFilteredGrn(int zid, String user, String superior, String status,String xwh,String fromDate,String toDate,String xcus, int page, int size, String sortBy, boolean ascending) {
-        Sort sort = ascending ? Sort.by(sortBy).ascending() : Sort.by(sortBy).descending();
-        Pageable pageable = PageRequest.of(page, size, sort);
-        return getGrnByFilter(zid,user,superior,status,xwh,fromDate,toDate,xcus,pageable);
-    }
+    public Page<PogrnheaderXcusdto> getAllFilteredGrn(
+            int zid, String user, String superior, String status,
+            String xwh, String fromDate, String toDate, String xcus,
+            int page, int size, String sortBy, boolean ascending) {
 
-
-    public Page<PogrnheaderXcusdto> getGrnByFilter(int zid, String user, String superior,
-                                                 String status, String xwh, String fromDate,
-                                                 String toDate, String xcus, Pageable pageable) {
+        // Build the base SQL query
         StringBuilder sql = new StringBuilder("SELECT new com.moshiur.tulydigital.dto.PogrnheaderXcusdto(" +
                 "p.zid, p.xgrnnum, p.xdate, s.xcus, s.xorg, p.xwh, x.xlong, p.xstatus, " +
                 "p.xstatusdoc, p.zauserid, p.zauserid) " +
@@ -189,71 +185,59 @@ import java.util.*;
                 "JOIN Xcodes x ON p.zid = x.zid AND p.xwh = x.xcode AND x.xtype = 'Branch' " +
                 "WHERE p.zid = :zid");
 
-        System.out.println(status);
-        System.out.println(xwh);
-        System.out.println(fromDate);
-        System.out.println(toDate);
-        System.out.println(xcus);
+        // Add conditions dynamically based on parameters
+        if (user != null && !user.isEmpty()) sql.append(" AND p.zauserid = :user");
+        if (superior != null && !superior.isEmpty()) sql.append(" AND p.xsuperiorsp = :superior");
+        if (status != null && !status.isEmpty()) sql.append(" AND p.xstatusdoc = :status");
+        if (xwh != null && !xwh.isEmpty()) sql.append(" AND p.xwh = :xwh");
+        if (xcus != null && !xcus.isEmpty()) sql.append(" AND p.xcus = :xcus");
+        if (fromDate != null && !fromDate.isEmpty()) sql.append(" AND p.xdate >= :fromDate");
+        if (toDate != null && !toDate.isEmpty()) sql.append(" AND p.xdate <= :toDate");
 
-        if (user != null && !user.isEmpty()) {
-            sql.append(" AND p.zauserid = :user");
-        }
-        if (superior != null && !superior.isEmpty()) {
-            sql.append(" AND p.xsuperiorsp = :superior");
-        }
-        if (status != null && !status.isEmpty()) {
-            sql.append(" AND p.xstatusdoc = :status");
-        }
-        if (xwh != null && !xwh.isEmpty()) {
-            sql.append(" AND p.xwh = :xwh");
-        }
-        if (xcus != null && !xcus.isEmpty()) {
-            sql.append(" AND p.xcus = :xcus");
-        }
-        if (fromDate != null && !fromDate.isEmpty()) {
-            sql.append(" AND p.xdate >= :fromDate");
-        }
-        if (toDate != null && !toDate.isEmpty()) {
-            sql.append(" AND p.xdate <= :toDate");
+
+        // Count query for total records
+        String countQueryStr = sql.toString().replaceFirst("SELECT .* FROM", "SELECT COUNT(p) FROM");
+        TypedQuery<Long> countQuery = entityManager.createQuery(countQueryStr, Long.class);
+        countQuery.setParameter("zid", zid);
+        if (user != null && !user.isEmpty()) countQuery.setParameter("user", user);
+        if (superior != null && !superior.isEmpty()) countQuery.setParameter("superior", superior);
+        if (status != null && !status.isEmpty()) countQuery.setParameter("status", status);
+        if (xwh != null && !xwh.isEmpty()) countQuery.setParameter("xwh", xwh);
+        if (xcus != null && !xcus.isEmpty()) countQuery.setParameter("xcus", xcus);
+        if (fromDate != null && !fromDate.isEmpty()) countQuery.setParameter("fromDate", fromDate);
+        if (toDate != null && !toDate.isEmpty()) countQuery.setParameter("toDate", toDate);
+
+        long totalRecords = countQuery.getSingleResult();
+
+
+
+
+        if (sortBy != null && !sortBy.isEmpty()) {
+            sql.append(" ORDER BY ").append(sortBy).append(ascending ? " ASC" : " DESC");
+        }else {
+            sql.append(" ORDER BY p.xgrnnum ASC"); // Default sorting if no sortBy provided
         }
 
-        System.out.println(sql.toString()); // For debugging
-
+        // Data query with pagination
         TypedQuery<PogrnheaderXcusdto> query = entityManager.createQuery(sql.toString(), PogrnheaderXcusdto.class);
         query.setParameter("zid", zid);
+        if (user != null && !user.isEmpty()) query.setParameter("user", user);
+        if (superior != null && !superior.isEmpty()) query.setParameter("superior", superior);
+        if (status != null && !status.isEmpty()) query.setParameter("status", status);
+        if (xwh != null && !xwh.isEmpty()) query.setParameter("xwh", xwh);
+        if (xcus != null && !xcus.isEmpty()) query.setParameter("xcus", xcus);
+        if (fromDate != null && !fromDate.isEmpty()) query.setParameter("fromDate", fromDate);
+        if (toDate != null && !toDate.isEmpty()) query.setParameter("toDate", toDate);
 
-        // Set parameters dynamically
-        if (user != null && !user.isEmpty()) {
-            query.setParameter("user", user);
-        }
-        if (superior != null && !superior.isEmpty()) {
-            query.setParameter("superior", superior);
-        }
-        if (status != null && !status.isEmpty()) {
-            query.setParameter("status", status);
-        }
-        if (xwh != null && !xwh.isEmpty()) {
-            query.setParameter("xwh", xwh);
-        }
-        if (xcus != null && !xcus.isEmpty()) {
-            query.setParameter("xcus", xcus);
-        }
-        if (fromDate != null && !fromDate.isEmpty()) {
-            query.setParameter("fromDate", Date.parse(fromDate));
-        }
-        if (toDate != null && !toDate.isEmpty()) {
-            query.setParameter("toDate", Date.parse(toDate));
-        }
+        query.setFirstResult(page * size);
+        query.setMaxResults(size);
 
-        int totalRecords = query.getResultList().size();
-        int firstResult = (int) pageable.getOffset();
-        query.setFirstResult(firstResult);
-        query.setMaxResults(pageable.getPageSize());
-
-        // Fetch paginated results
         List<PogrnheaderXcusdto> results = query.getResultList();
-        return new PageImpl<>(results, pageable, totalRecords);
+
+        return new PageImpl<>(results, PageRequest.of(page, size), totalRecords);
     }
+
+
 
 
 
