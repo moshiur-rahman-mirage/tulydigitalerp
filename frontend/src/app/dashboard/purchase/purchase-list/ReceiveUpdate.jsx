@@ -8,7 +8,15 @@ import {
   Typography,
   IconButton,
   Grid,
+  TableContainer,
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableCell,
+  Paper,
 } from "@mui/material";
+
 import { Close as CloseIcon } from "@mui/icons-material";
 import { MdAddCircleOutline, MdDeleteForever } from "react-icons/md";
 import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
@@ -16,26 +24,10 @@ import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
 import { handleSearch } from "@/app/utils/handleSearch";
 import axiosInstance from "@/app/utils/axiosInstance";
 
-export default function ReceiveUpdate({ onClose,grnData,grnNumber }) {
+export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
   const [supDropdownOpen, setSupDropdownOpen] = useState("");
-  const id=localStorage.getItem("zid")
+  const id = localStorage.getItem("zid");
   const [dropdownState, setDropdownState] = useState([]); // Track dropdown state per row
-
-  const [formData, setFormData] = useState({
-    heading: {
-      zid:id,
-      zauserid:'',
-      ztime:'',
-      xgrnnum: grnNumber,
-      xcus: "",
-      xcusdesc: "",
-      xwh: "",
-      xdate: "",
-      xref: "",
-      xnote: "",
-    },
-    details: [{ xitem: "", xqtygrn: 0, xrate: 0 }],
-  });
 
   const [errors, setErrors] = useState({});
   const zid = localStorage.getItem("zid");
@@ -43,13 +35,29 @@ export default function ReceiveUpdate({ onClose,grnData,grnNumber }) {
   const itemRefs = useRef([]);
   const [searchResults, setSearchResults] = useState([]);
   const [itemDropdownPositions, setItemDropdownPositions] = useState({});
+  const today = new Date().toISOString().split("T")[0];
+
+  const [formData, setFormData] = useState({
+    heading: {
+      zid: id,
+      zauserid: "",
+      ztime: "",
+      xgrnnum: grnNumber,
+      xcus: "",
+      xcusdesc: "",
+      xwh: "",
+      xdate: today,
+      xref: "",
+      xnote: "",
+    },
+    details: [],
+  });
 
   const [dropdownPosition, setDropdownPosition] = useState({
     top: 0,
     left: 0,
     width: 0,
   });
-
 
   useEffect(() => {
     if (grnData) {
@@ -68,12 +76,10 @@ export default function ReceiveUpdate({ onClose,grnData,grnNumber }) {
         },
         details: grnData.details?.length
           ? grnData.details
-          : [{ xitem: "", xqtygrn: 0, xrate: 0 }], 
+          : [{ xitem: "", xqtygrn: 0, xrate: 0 }],
       });
     }
   }, [grnData, grnNumber]);
-  
-  
 
   const [itemdropdownPosition, setItemDropdownPosition] = useState({});
 
@@ -90,7 +96,7 @@ export default function ReceiveUpdate({ onClose,grnData,grnNumber }) {
   ];
 
   const handleInputChange = (e, section, field) => {
-    const {  value } = e.target;
+    const { value } = e.target;
     setFormData((prevData) => ({
       ...prevData,
       [section]: {
@@ -126,9 +132,13 @@ export default function ReceiveUpdate({ onClose,grnData,grnNumber }) {
   const handleDropdownSelect = (fieldName, value) => {
     setFormData((prevState) => ({
       ...prevState,
-      [fieldName]: value,
+      heading: {
+        ...prevState.heading,
+        [fieldName]: value,
+      },
     }));
   };
+
   const handleProductChange = (index, e, field) => {
     const { value } = e.target;
     const updatedProducts = [...formData.details];
@@ -158,9 +168,9 @@ export default function ReceiveUpdate({ onClose,grnData,grnNumber }) {
         if (triggerRect) {
           //   console.log(triggerRect.bottom);
           setDropdownPosition({
-            top: parentScrollTop + triggerRect.bottom -25,
+            top: parentScrollTop + triggerRect.bottom - 25,
             left: parentScrollLeft + triggerRect.left - 285,
-            width: triggerRect.width+100,
+            width: triggerRect.width + 100,
           });
         }
       }
@@ -231,35 +241,32 @@ export default function ReceiveUpdate({ onClose,grnData,grnNumber }) {
     }));
   };
 
-
   const handleClearForm = () => {
     if (window.confirm("Are you sure you want to clear the form?")) {
       setFormData({
         heading: {
           zid: id,
-          zauserid: '',
-          ztime: '',
-          xgrnnum: '',
-          xcus: '',
-          xcusdesc: '',
-          xwh: '',
-          xdate: '',
-          xref: '',
-          xnote: '',
+          zauserid: "",
+          ztime: "",
+          xgrnnum: "",
+          xcus: "",
+          xcusdesc: "",
+          xwh: "",
+          xdate: "",
+          xref: "",
+          xnote: "",
         },
         details: [],
       });
     }
   };
-  
 
   const handleSubmit = async (e) => {
     console.log("Form submitted!");
     e.preventDefault();
-  
-  
+
     const transformFormData = (formData) => ({
-      xgrnnum:formData.heading.xgrnnum,
+      xgrnnum: formData.heading.xgrnnum,
       zid: localStorage.getItem("zid"),
       xref: formData.heading.xref,
       xnote: formData.heading.xnote,
@@ -269,25 +276,28 @@ export default function ReceiveUpdate({ onClose,grnData,grnNumber }) {
       zauserid: localStorage.getItem("zemail"),
       items: formData.details.map((product) => ({
         xitem: product.xitem,
-        xqtygrn: product.xqtygrn, 
+        xqtygrn: product.xqtygrn,
         xrate: product.xrate,
       })),
     });
-  
 
     const requestBody = transformFormData(formData);
     console.log("Submitting Form Data:", requestBody);
-  
+
     try {
       // Make the API call using Axios
-      const response = await axiosInstance.post("/api/grn/createOrUpdate", requestBody, {
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-  
-      console.log(response)
-      const createdGrnNumber = response.data; 
+      const response = await axiosInstance.post(
+        "/api/grn/createOrUpdate",
+        requestBody,
+        {
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      console.log(response);
+      const createdGrnNumber = response.data;
 
       setFormData((prevFormData) => ({
         ...prevFormData,
@@ -296,14 +306,14 @@ export default function ReceiveUpdate({ onClose,grnData,grnNumber }) {
           xgrnnum: createdGrnNumber,
         },
       }));
-  
+
       // Handle success
       alert(`Form submitted successfully! GRN Number: ${response.data}`);
       setErrors({}); // Clear errors if any
     } catch (error) {
       // Handle and log errors
       console.error("Error during form submission:", error);
-  
+
       // Customize error messages
       if (error.response && error.response.data) {
         alert(`Error: ${error.response.data.message || "An error occurred."}`);
@@ -312,9 +322,6 @@ export default function ReceiveUpdate({ onClose,grnData,grnNumber }) {
       }
     }
   };
-  
-
-
 
   const handleItemSearch = (index, e) => {
     const query = e.target.value;
@@ -369,9 +376,8 @@ export default function ReceiveUpdate({ onClose,grnData,grnNumber }) {
     return errors;
   };
 
-
   const handleUpdate = async () => {
-    console.log(formData)
+    console.log(formData);
     if (!formData.xgrnnum) {
       alert("GRN number is required!");
       return;
@@ -379,7 +385,6 @@ export default function ReceiveUpdate({ onClose,grnData,grnNumber }) {
 
     setLoading(true);
     setResponseMessage("");
-
 
     const transformFormData = (formData) => ({
       zid: localStorage.getItem("zid"),
@@ -391,7 +396,7 @@ export default function ReceiveUpdate({ onClose,grnData,grnNumber }) {
       zauserid: localStorage.getItem("zemail"),
       items: formData.details.map((product) => ({
         xitem: product.xitem,
-        xqtygrn: product.xqtygrn, 
+        xqtygrn: product.xqtygrn,
         xrate: product.xrate,
       })),
     });
@@ -414,7 +419,7 @@ export default function ReceiveUpdate({ onClose,grnData,grnNumber }) {
   };
 
   return (
-    <Modal open={true} onClose={onClose} >
+    <Modal open={true} onClose={onClose}>
       <Box
         sx={{
           position: "absolute",
@@ -456,6 +461,9 @@ export default function ReceiveUpdate({ onClose,grnData,grnNumber }) {
                 helperText={errors.xgrnnum}
                 InputProps={{
                   readOnly: true,
+                }}
+                InputLabelProps={{
+                  shrink: Boolean(formData.heading.xgrnnum),
                 }}
               />
             </Grid>
@@ -547,8 +555,8 @@ export default function ReceiveUpdate({ onClose,grnData,grnNumber }) {
               />
             </Grid>
             <Grid item xs={12}>
-            <TextField
-                label="Challan No"
+              <TextField
+                label="Note"
                 name="heading.xnote"
                 value={formData.heading.xnote}
                 fullWidth
@@ -557,144 +565,224 @@ export default function ReceiveUpdate({ onClose,grnData,grnNumber }) {
               />
             </Grid>
           </Grid>
-
           <Typography variant="h6" mb={2}>
             Details
           </Typography>
-          {formData.details.map((product, index) => {
-            // Unique ref for each row
-            const isDropdownOpen = dropdownState[index] || false;
 
-            return (
-              <Grid
-                container
-                spacing={1}
-                alignItems="center"
-                mb={1}
-                key={index}
-              >
-                <Grid item xs={3}>
-                  <TextField
-                    ref={(el) => (itemRefs.current[index] = el)}
-                    id={`xitem-${index}`}
-                    name={`details[${index}].xitem`}
-                    label="Item Code"
-                    size="small"
-                    value={formData.details[index].xitem || ""}
-                    variant="outlined"
-                    fullWidth
-                    onChange={(e) => handleItemSearch(index, e)}
-                  />
-                </Grid>
-
-                <Grid item xs={4}>
-                  <TextField
-                    label="Name"
-                    type="text"
-                    name={`details[${index}].xdesc`}
-                    value={formData.details[index].xdesc || ""}
-                    fullWidth
-                    size="small"
-                    InputProps={{
-                      readOnly: true,
-                    }}
-                  />
-                </Grid>
-                <Grid item xs={2}>
-                  <TextField
-                    label="Quantity"
-                    type="number"
-                    name={`details[${index}].xqtygrn`}
-                    value={product.xqtygrn || ""}
-                    fullWidth
-                    size="small"
-                    onChange={(e) => handleProductChange(index, e, "xqtygrn")}
-                    error={Boolean(errors[`product[${index}].xqtygrn`])}
-                    helperText={errors[`product[${index}].xqtygrn`] || ""}
-                  />
-                </Grid>
-                <Grid item xs={2}>
-                  <TextField
-                    label="Rate"
-                    type="number"
-                    name={`details[${index}].xrate`}
-                    value={product.xrate || ""}
-                    fullWidth
-                    size="small"
-                    onChange={(e) => handleProductChange(index, e, "xrate")}
-                    error={Boolean(errors[`product[${index}].xrate`])}
-                    helperText={errors[`product[${index}].xrate`] || ""}
-                  />
-                </Grid>
-
-                <Grid item xs={1}>
-                  <IconButton
-                    onClick={() => handleProductRemove(index)}
+          <TableContainer component={Paper} container alignItems="center">
+            <Table sx={{ minWidth: 650, border: "1px solid #e0e0e0" }}>
+              <TableHead sx={{ paddingBottom: 0 }}>
+                <TableRow
+                  sx={{
+                    backgroundColor: "#f5f5f5",
+                    paddingY: 0, // Remove vertical padding from TableRow
+                    "& .MuiTableCell-root": {
+                      paddingTop: 0, // Remove top padding from cells
+                      paddingBottom: 0, // Remove bottom padding from cells
+                    },
+                  }}
+                >
+                  <TableCell
                     sx={{
-                      fontSize: "2rem",
+                      fontWeight: "bold",
+                      color: "#424242",
+                      borderRight: "1px solid #e0e0e0",
+                      width: "15%",
                     }}
                   >
-                    <MdDeleteForever color="red" />
-                  </IconButton>
-                </Grid>
-                <Grid item xs={3}>
-                  <DynamicDropdown
-                    isOpen={isDropdownOpen}
-                    onClose={() => {
-                      const newState = [...dropdownState];
-                      newState[index] = false;
-                      setDropdownState(newState);
+                    Item Code
+                  </TableCell>
+                  <TableCell
+                    sx={{
+                      fontWeight: "bold",
+                      color: "#424242",
+                      borderRight: "1px solid #e0e0e0",
+                      width: "35%",
                     }}
-                    triggerRef={itemRefs.current[index]}
-                    data={searchResults}
-                    headers={itemConfig.map((config) => config.header)}
-                    onSelect={(selectedItem) => {
-                      const updatedProducts = [...formData.details];
-                      updatedProducts[index].xitem = selectedItem.xitem;
-                      updatedProducts[index].xdesc = selectedItem.xdesc; // Update description
-                      setFormData((prevData) => ({
-                        ...prevData,
-                        details: updatedProducts,
-                      }));
-                      const newState = [...dropdownState];
-                      newState[index] = false;
-                      setDropdownState(newState);
+                  >
+                    Item Name
+                  </TableCell>
+                  <TableCell
+                    sx={{
+                      fontWeight: "bold",
+                      color: "#424242",
+                      borderRight: "1px solid #e0e0e0",
+                      width: "18%",
                     }}
-                    dropdownWidth={800}
-                    dropdownHeight={400}
-                    dropdownPosition={itemdropdownPosition}
-                  />
-                </Grid>
-              </Grid>
-            );
-          })}
+                  >
+                    Quantity
+                  </TableCell>
+                  <TableCell
+                    sx={{
+                      fontWeight: "bold",
+                      color: "#424242",
+                      borderRight: "1px solid #e0e0e0",
+                      width: "18%",
+                      
+                    }}
+                  >
+                    Rate
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: "bold", color: "#424242",width:"10%" }}>
+                    Actions
+                  </TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {formData.details.map((product, index) => {
+                  const isDropdownOpen = dropdownState[index] || false; // Moved outside JSX
+                  return (
+                    <TableRow
+                      key={index}
+                      sx={{
+                        "&:nth-of-type(odd)": { backgroundColor: "#fafafa" },
+                        "& .MuiTableCell-root": {
+                          paddingTop: 0,
+                          paddingBottom: 0,
+                        },
+                      }}
 
-          <Grid container spacing={1} mb={4}>
-            <Grid item xs={2}></Grid>
-            <Grid item xs={9} />
-            <Grid item xs={1}>
-              <IconButton
-                onClick={handleProductAdd}
-                sx={{
-                  fontSize: "2rem", // Increase size
-                }}
-              >
-                <MdAddCircleOutline color="green" />
-              </IconButton>
-            </Grid>
+                    >
+                      <TableCell sx={{ borderRight: "1px solid #e0e0e0" }}>
+                        <TextField
+                          ref={(el) => (itemRefs.current[index] = el)}
+                          id={`xitem-${index}`}
+                          name={`details[${index}].xitem`}
+                          // label="Item Code"
+                          size="small"
+                          value={formData.details[index].xitem || ""}
+                          variant="outlined"
+                          fullWidth
+                          onChange={(e) => handleItemSearch(index, e)}
+                          sx={{
+                            "& .MuiInputBase-root": {
+                               border: 'none'
+                            },
+                          }}
+                        />
+
+                        <DynamicDropdown
+                          isOpen={isDropdownOpen}
+                          onClose={() => {
+                            const newState = [...dropdownState];
+                            newState[index] = false;
+                            setDropdownState(newState);
+                          }}
+                          triggerRef={itemRefs.current[index]}
+                          data={searchResults}
+                          headers={itemConfig.map((config) => config.header)}
+                          onSelect={(selectedItem) => {
+                            const updatedProducts = [...formData.details];
+                            updatedProducts[index].xitem = selectedItem.xitem;
+                            updatedProducts[index].xdesc = selectedItem.xdesc; // Update description
+                            setFormData((prevData) => ({
+                              ...prevData,
+                              details: updatedProducts,
+                            }));
+                            const newState = [...dropdownState];
+                            newState[index] = false;
+                            setDropdownState(newState);
+                          }}
+                          dropdownWidth={800}
+                          dropdownHeight={400}
+                          dropdownPosition={itemdropdownPosition}
+                        />
+                      </TableCell>
+                      <TableCell sx={{ borderRight: "1px solid #e0e0e0" }}>
+                        <TextField
+                          // label="Name"
+                          type="text"
+                          name={`details[${index}].xdesc`}
+                          value={formData.details[index].xdesc || ""}
+                          fullWidth
+                          size="small"
+                          InputProps={{
+                            readOnly: true,
+                          }}
+                        />
+                      </TableCell>
+
+                      <TableCell sx={{ borderRight: "1px solid #e0e0e0" }}>
+                        <TextField
+                          // label="Quantity"
+                          type="number"
+                          name={`details[${index}].xqtygrn`}
+                          value={product.xqtygrn || ""}
+                          fullWidth
+                          size="small"
+                          onChange={(e) =>
+                            handleProductChange(index, e, "xqtygrn")
+                          }
+                          error={Boolean(errors[`product[${index}].xqtygrn`])}
+                          helperText={errors[`product[${index}].xqtygrn`] || ""}
+                          sx={{
+                            "& input[type='number']": {
+                              "-moz-appearance": "textfield", // Firefox
+                              "-webkit-appearance": "none", // Safari and Chrome
+                              appearance: "none", // Standard for modern browsers
+                            }
+                          }}
+                        />
+                      </TableCell>
+                      <TableCell sx={{ borderRight: "1px solid #e0e0e0" }}>
+                        <TextField
+                          // label="Rate"
+                          type="number"
+                          name={`details[${index}].xrate`}
+                          value={product.xrate || ""}
+                          fullWidth
+                          size="small"
+                          onChange={(e) =>
+                            handleProductChange(index, e, "xrate")
+                          }
+                          error={Boolean(errors[`product[${index}].xrate`])}
+                          helperText={errors[`product[${index}].xrate`] || ""}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <IconButton
+                          onClick={() => handleProductRemove(index)}
+                          sx={{
+                            fontSize: "2rem",
+                          }}
+                        >
+                          <MdDeleteForever color="red" />
+                        </IconButton>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+            <IconButton
+              onClick={handleProductAdd}
+              sx={{
+                fontSize: "2rem", marginLeft:1
+              }}
+            >
+              <MdAddCircleOutline color="green" />
+            </IconButton>
+          </TableContainer>
+
+          <Grid container  mb={4}>
+ 
           </Grid>
-
-           <Box sx={{ display: "flex", justifyContent: "center" ,gap:"20px" }}>
-                      <Button onClick={handleClearForm} type="" variant="outlined" color="warning">
-                        Clear
-                      </Button>
-                      <Button type="submit" variant="outlined" color="primary">
-                        Submit
-                      </Button>
-                      <Button type="submit" variant="outlined" color="primary">
-                        Confirm
-                      </Button>
-                    </Box>
+          <Box sx={{ display: "flex", justifyContent: "center", gap: "20px", marginTop:"4" }}>
+            <Button
+              onClick={handleClearForm}
+              type=""
+              variant="outlined"
+              color="warning"
+            >
+              Clear
+            </Button>
+            <Button type="submit" variant="outlined" color="primary">
+              Submit
+            </Button>
+            <Button type="submit" variant="outlined" color="primary">
+              Confirm
+            </Button>
+          </Box>
         </form>
       </Box>
     </Modal>

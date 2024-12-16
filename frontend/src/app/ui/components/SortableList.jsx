@@ -14,7 +14,7 @@ import {
 } from "@mui/material";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import PrintIcon from "@mui/icons-material/Print";
 
 import axiosInstance from "@/app/utils/axiosInstance";
@@ -38,7 +38,9 @@ const SortableList = ({
 
   // Construct API URL with dynamic query params
   const constructApiUrl = useMemo(() => {
-    const sortQuery = xsortField ? `&sortBy=${xsortField}&ascending=${sortOrder === "asc"}` : "";
+    const sortQuery = xsortField
+      ? `&sortBy=${xsortField}&ascending=${sortOrder === "asc"}`
+      : "";
     return `${apiUrl}?page=${page - 1}&size=${pageSize}${sortQuery}`;
   }, [apiUrl, page, pageSize, xsortField, sortOrder]);
 
@@ -49,22 +51,21 @@ const SortableList = ({
       const response = await axiosInstance.get(constructApiUrl, {
         params: { ...additionalParams },
       });
-      console.log({...additionalParams})
-      console.log(response)
+      console.log({ ...additionalParams });
+      console.log(response);
       setRows(response.data.content || []);
       setTotalPages(response.data.page.totalPages || 1);
     } catch (error) {
       console.error("Error fetching data:", error);
     } finally {
       setLoading(false);
-      
     }
   };
 
   // Refetch data whenever page, pageSize, sort, or filters change
   useEffect(() => {
     fetchData();
-  }, [constructApiUrl, additionalParams,searchClicked]);
+  }, [constructApiUrl, additionalParams, searchClicked]);
 
   const handlePageChange = (event, newPage) => {
     setPage(newPage);
@@ -78,16 +79,33 @@ const SortableList = ({
   return (
     <Box>
       <TableContainer component={Paper}>
-        <Table>
-          <TableHead>
-            <TableRow>
+        <Table sx={{ minWidth: 650, border: "1px solid #e0e0e0" }}>
+          <TableHead sx={{ paddingBottom: 0 }}>
+            <TableRow
+              sx={{
+                "&:nth-of-type(odd)": { backgroundColor: "#fafafa" },
+                "& .MuiTableCell-root": {
+                  paddingTop: 0,
+                  paddingBottom: 0,
+                },
+              }}
+            >
               {columns.map((col) => (
                 <TableCell
                   key={col.field}
-                  sx={{ fontWeight: "bold", cursor: "pointer" }}
+                  sx={{
+                    fontWeight: "bold",
+                    cursor: "pointer",
+                    borderRight: "1px solid #e0e0e0",
+                  }}
                   onClick={() => handleSort(col.field)}
                 >
-                  {col.title} {xsortField === col.field ? (sortOrder === "asc" ? "▲" : "▼") : ""}
+                  {col.title}{" "}
+                  {xsortField === col.field
+                    ? sortOrder === "asc"
+                      ? "▲"
+                      : "▼"
+                    : ""}
                 </TableCell>
               ))}
               <TableCell sx={{ fontWeight: "bold" }}>Action</TableCell>
@@ -96,7 +114,18 @@ const SortableList = ({
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={columns.length + 1} align="center">
+                <TableCell
+                  colSpan={columns.length + 1}
+                  align="center"
+                  sx={{
+                    paddingY: 0,
+                    "& .MuiTableCell-root": {
+                      paddingTop: 0,
+                      paddingBottom: 0,
+                      borderBottom: "1px solid rgba(224, 224, 224, 1)", // Light border for table cells
+                    },
+                  }}
+                >
                   <CircularProgress size={24} />
                 </TableCell>
               </TableRow>
@@ -109,10 +138,18 @@ const SortableList = ({
                     "&:hover": {
                       backgroundColor: "#f1f1f1",
                     },
+                    "& .MuiTableCell-root": {
+                      paddingTop: 0,
+                      paddingBottom: 0,
+                      borderBottom: "1px solid rgba(224, 224, 224, 1)", // Light border for table cells
+                    },
                   }}
                 >
                   {columns.map((col) => (
-                    <TableCell key={col.field} sx={{ padding: "8px", fontSize: "0.875rem" }}>
+                    <TableCell
+                      key={col.field}
+                      sx={{ padding: "8px", fontSize: "0.875rem" }}
+                    >
                       {row[col.field] || "N/A"}
                     </TableCell>
                   ))}
@@ -120,26 +157,32 @@ const SortableList = ({
                     <Box sx={{ display: "flex", gap: 1 }}>
                       {row.xstatusdoc === "Open" ? (
                         <>
-                          <IconButton color="success" onClick={() => onUpdate(row)}>
+                          <IconButton
+                            color="success"
+                            onClick={() => onUpdate(row)}
+                          >
                             <EditIcon />
                           </IconButton>
-                          <IconButton color="error" onClick={() => onDelete(row)}>
+                          <IconButton
+                            color="error"
+                            onClick={() => onDelete(row)}
+                          >
                             <DeleteIcon />
                           </IconButton>
-                          <IconButton color="success" onClick={() => onDelete(row)}>
-                          <CheckCircleIcon />
+                          <IconButton
+                            color="success"
+                            onClick={() => onDelete(row)}
+                          >
+                            <CheckCircleIcon />
                           </IconButton>
                           <IconButton>
-                          <PrintIcon/>
+                            <PrintIcon />
                           </IconButton>
                         </>
                       ) : (
                         <>
-                          <IconButton disabled>
-                            <EditIcon />
-                          </IconButton>
-                          <IconButton disabled>
-                            <DeleteIcon />
+                          <IconButton>
+                            <PrintIcon />
                           </IconButton>
                         </>
                       )}

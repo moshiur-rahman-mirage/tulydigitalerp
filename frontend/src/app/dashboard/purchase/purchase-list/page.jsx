@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useLayoutEffect } from "react";
 import { Button, TextField, Box, Typography, Modal, FormControl, InputLabel, Select, MenuItem } from "@mui/material";
 import SortableList from "@/app/ui/components/SortableList";
-import ProductReceiveForm from "./receive";
+
 import ReceiveUpdate from "./ReceiveUpdate";
 import axiosInstance from "@/app/utils/axiosInstance";
 import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
@@ -68,9 +68,16 @@ export default function Receive() {
   };
 
   const handleOpenModal = () => setIsModalOpen(true);
-  const handleCloseModal = () => setIsModalOpen(false);
-  const handleReceiveUpdateCloseModal = () =>
+  const handleCloseModal = () => {
+    setSearchClicked((prev) => !prev); 
+    setIsModalOpen(false);
+  }
+ 
+  const handleReceiveUpdateCloseModal = () => {
     setIsReceiveUpdateModalOpen(false);
+    setSearchClicked((prev) => !prev); 
+  }
+    
 
   const handleFilterChange = (field, value) => {
     setFilters((prevFilters) => ({

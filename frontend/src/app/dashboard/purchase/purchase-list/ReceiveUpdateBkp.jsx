@@ -8,7 +8,16 @@ import {
   Typography,
   IconButton,
   Grid,
+  TableContainer,
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableCell,
+  Paper,
 } from "@mui/material";
+
+
 import { Close as CloseIcon } from "@mui/icons-material";
 import { MdAddCircleOutline, MdDeleteForever } from "react-icons/md";
 import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
@@ -16,26 +25,11 @@ import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
 import { handleSearch } from "@/app/utils/handleSearch";
 import axiosInstance from "@/app/utils/axiosInstance";
 
-export default function Receive({ onClose }) {
+export default function ReceiveUpdateBkp({ onClose, grnData, grnNumber }) {
   const [supDropdownOpen, setSupDropdownOpen] = useState("");
-  const id=localStorage.getItem("zid")
+  const id = localStorage.getItem("zid");
   const [dropdownState, setDropdownState] = useState([]); // Track dropdown state per row
 
-  const [formData, setFormData] = useState({
-    heading: {
-      zid:id,
-      zauserid:'',
-      ztime:'',
-      xgrnnum: "",
-      xcus: "",
-      xcusdesc: "",
-      xwh: "",
-      xdate: "",
-      xref: "",
-      xnote: "",
-    },
-    details: [{ xitem: "", xqtygrn: 0, xrate: 0 }],
-  });
 
   const [errors, setErrors] = useState({});
   const zid = localStorage.getItem("zid");
@@ -43,12 +37,53 @@ export default function Receive({ onClose }) {
   const itemRefs = useRef([]);
   const [searchResults, setSearchResults] = useState([]);
   const [itemDropdownPositions, setItemDropdownPositions] = useState({});
+  const today = new Date().toISOString().split('T')[0];
+
+
+  const [formData, setFormData] = useState({
+    heading: {
+      zid: id,
+      zauserid: "",
+      ztime: "",
+      xgrnnum: grnNumber,
+      xcus: "",
+      xcusdesc: "",
+      xwh: "",
+      xdate: today,
+      xref: "",
+      xnote: "",
+    },
+    details: [{ xitem: "", xqtygrn: 0, xrate: 0 }],
+  });
+
 
   const [dropdownPosition, setDropdownPosition] = useState({
     top: 0,
     left: 0,
     width: 0,
   });
+
+  useEffect(() => {
+    if (grnData) {
+      setFormData({
+        heading: {
+          zid: localStorage.getItem("zid"),
+          zauserid: grnData.zauserid || "",
+          ztime: grnData.ztime || "",
+          xgrnnum: grnData.xgrnnum || grnNumber,
+          xcus: grnData.xcus || "",
+          xcusdesc: grnData.xcusdesc || "",
+          xwh: grnData.xwh || "",
+          xdate: grnData.xdate || "",
+          xref: grnData.xref || "",
+          xnote: grnData.xnote || "",
+        },
+        details: grnData.details?.length
+          ? grnData.details
+          : [{ xitem: "", xqtygrn: 0, xrate: 0 }],
+      });
+    }
+  }, [grnData, grnNumber]);
 
   const [itemdropdownPosition, setItemDropdownPosition] = useState({});
 
@@ -65,7 +100,7 @@ export default function Receive({ onClose }) {
   ];
 
   const handleInputChange = (e, section, field) => {
-    const { name, value } = e.target;
+    const { value } = e.target;
     setFormData((prevData) => ({
       ...prevData,
       [section]: {
@@ -107,9 +142,8 @@ export default function Receive({ onClose }) {
       },
     }));
   };
-  
 
-  const handleDetailChange = (index, e, field) => {
+  const handleProductChange = (index, e, field) => {
     const { value } = e.target;
     const updatedProducts = [...formData.details];
     updatedProducts[index][field] = value;
@@ -119,7 +153,7 @@ export default function Receive({ onClose }) {
     }));
   };
 
-  const handleDetailAdd = () => {
+  const handleProductAdd = () => {
     setFormData((prevData) => ({
       ...prevData,
       details: [...prevData.details, { xitem: "", xqtygrn: 0, xrate: 0 }],
@@ -138,9 +172,9 @@ export default function Receive({ onClose }) {
         if (triggerRect) {
           //   console.log(triggerRect.bottom);
           setDropdownPosition({
-            top: parentScrollTop + triggerRect.bottom -25,
+            top: parentScrollTop + triggerRect.bottom - 25,
             left: parentScrollLeft + triggerRect.left - 285,
-            width: triggerRect.width+100,
+            width: triggerRect.width + 100,
           });
         }
       }
@@ -178,7 +212,6 @@ export default function Receive({ onClose }) {
   };
 
   useLayoutEffect(() => {
-    // Recalculate dropdown positions on resize or scroll events
     window.addEventListener("resize", () => {
       itemRefs.current.forEach((el, index) => {
         calculateDropdownPosition(el, index);
@@ -204,7 +237,7 @@ export default function Receive({ onClose }) {
     };
   }, [formData.details]);
 
-  const handleDetailRemove = (index) => {
+  const handleProductRemove = (index) => {
     const updatedProducts = formData.details.filter((_, idx) => idx !== index);
     setFormData((prevData) => ({
       ...prevData,
@@ -212,35 +245,32 @@ export default function Receive({ onClose }) {
     }));
   };
 
-
   const handleClearForm = () => {
     if (window.confirm("Are you sure you want to clear the form?")) {
       setFormData({
         heading: {
           zid: id,
-          zauserid: '',
-          ztime: '',
-          xgrnnum: '',
-          xcus: '',
-          xcusdesc: '',
-          xwh: '',
-          xdate: '',
-          xref: '',
-          xnote: '',
+          zauserid: "",
+          ztime: "",
+          xgrnnum: "",
+          xcus: "",
+          xcusdesc: "",
+          xwh: "",
+          xdate: "",
+          xref: "",
+          xnote: "",
         },
         details: [],
       });
     }
   };
-  
 
   const handleSubmit = async (e) => {
     console.log("Form submitted!");
     e.preventDefault();
-  
-  
+
     const transformFormData = (formData) => ({
-      xgrnnum:formData.heading.xgrnnum,
+      xgrnnum: formData.heading.xgrnnum,
       zid: localStorage.getItem("zid"),
       xref: formData.heading.xref,
       xnote: formData.heading.xnote,
@@ -250,25 +280,28 @@ export default function Receive({ onClose }) {
       zauserid: localStorage.getItem("zemail"),
       items: formData.details.map((product) => ({
         xitem: product.xitem,
-        xqtygrn: product.xqtygrn, 
+        xqtygrn: product.xqtygrn,
         xrate: product.xrate,
       })),
     });
-  
 
     const requestBody = transformFormData(formData);
     console.log("Submitting Form Data:", requestBody);
-  
+
     try {
       // Make the API call using Axios
-      const response = await axiosInstance.post("/api/grn/createOrUpdate", requestBody, {
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-  
-      console.log(response)
-      const createdGrnNumber = response.data; 
+      const response = await axiosInstance.post(
+        "/api/grn/createOrUpdate",
+        requestBody,
+        {
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      console.log(response);
+      const createdGrnNumber = response.data;
 
       setFormData((prevFormData) => ({
         ...prevFormData,
@@ -277,14 +310,14 @@ export default function Receive({ onClose }) {
           xgrnnum: createdGrnNumber,
         },
       }));
-  
+
       // Handle success
       alert(`Form submitted successfully! GRN Number: ${response.data}`);
       setErrors({}); // Clear errors if any
     } catch (error) {
       // Handle and log errors
       console.error("Error during form submission:", error);
-  
+
       // Customize error messages
       if (error.response && error.response.data) {
         alert(`Error: ${error.response.data.message || "An error occurred."}`);
@@ -293,9 +326,6 @@ export default function Receive({ onClose }) {
       }
     }
   };
-  
-
-
 
   const handleItemSearch = (index, e) => {
     const query = e.target.value;
@@ -350,8 +380,8 @@ export default function Receive({ onClose }) {
     return errors;
   };
 
-
   const handleUpdate = async () => {
+    console.log(formData);
     if (!formData.xgrnnum) {
       alert("GRN number is required!");
       return;
@@ -360,18 +390,17 @@ export default function Receive({ onClose }) {
     setLoading(true);
     setResponseMessage("");
 
-
     const transformFormData = (formData) => ({
       zid: localStorage.getItem("zid"),
       xref: formData.heading.xref,
-      xnote: formData.heading.xnote,
+      xnote: formData.heading.xrem,
       xwh: formData.heading.xwh,
       xcus: formData.heading.xcus,
       xdate: formData.heading.xdate,
       zauserid: localStorage.getItem("zemail"),
       items: formData.details.map((product) => ({
         xitem: product.xitem,
-        xqtygrn: product.xqtygrn, 
+        xqtygrn: product.xqtygrn,
         xrate: product.xrate,
       })),
     });
@@ -408,6 +437,8 @@ export default function Receive({ onClose }) {
           p: 4,
           borderRadius: 2,
           overflowY: "auto",
+          scrollbarGutter: "stable",
+          outline: "none",
         }}
       >
         <IconButton
@@ -429,11 +460,15 @@ export default function Receive({ onClose }) {
                 value={formData.heading.xgrnnum}
                 fullWidth
                 size="small"
+              
                 onChange={(e) => handleInputChange(e, "heading", "xgrnnum")}
                 error={Boolean(errors.xgrnnum)}
                 helperText={errors.xgrnnum}
                 InputProps={{
                   readOnly: true,
+                }}
+                InputLabelProps={{
+                  shrink: Boolean(formData.heading.xgrnnum),
                 }}
               />
             </Grid>
@@ -465,6 +500,7 @@ export default function Receive({ onClose }) {
                 dropdownHeight={400}
                 dropdownPosition={dropdownPosition}
               />
+              {/* Supplier ID Field */}
               <TextField
                 ref={supplierRef}
                 id="xcus"
@@ -525,11 +561,10 @@ export default function Receive({ onClose }) {
             </Grid>
             <Grid item xs={12}>
               <TextField
-                label="Remarks"
+                label="Note"
                 name="heading.xnote"
                 value={formData.heading.xnote}
                 fullWidth
-                multiline
                 size="small"
                 onChange={(e) => handleInputChange(e, "heading", "xnote")}
               />
@@ -562,7 +597,6 @@ export default function Receive({ onClose }) {
                     variant="outlined"
                     fullWidth
                     onChange={(e) => handleItemSearch(index, e)}
-                   
                   />
                 </Grid>
 
@@ -587,7 +621,7 @@ export default function Receive({ onClose }) {
                     value={product.xqtygrn || ""}
                     fullWidth
                     size="small"
-                    onChange={(e) => handleDetailChange(index, e, "xqtygrn")}
+                    onChange={(e) => handleProductChange(index, e, "xqtygrn")}
                     error={Boolean(errors[`product[${index}].xqtygrn`])}
                     helperText={errors[`product[${index}].xqtygrn`] || ""}
                   />
@@ -600,7 +634,7 @@ export default function Receive({ onClose }) {
                     value={product.xrate || ""}
                     fullWidth
                     size="small"
-                    onChange={(e) => handleDetailChange(index, e, "xrate")}
+                    onChange={(e) => handleProductChange(index, e, "xrate")}
                     error={Boolean(errors[`product[${index}].xrate`])}
                     helperText={errors[`product[${index}].xrate`] || ""}
                   />
@@ -608,7 +642,7 @@ export default function Receive({ onClose }) {
 
                 <Grid item xs={1}>
                   <IconButton
-                    onClick={() => handleDetailRemove(index)}
+                    onClick={() => handleProductRemove(index)}
                     sx={{
                       fontSize: "2rem",
                     }}
@@ -653,7 +687,7 @@ export default function Receive({ onClose }) {
             <Grid item xs={9} />
             <Grid item xs={1}>
               <IconButton
-                onClick={handleDetailAdd}
+                onClick={handleProductAdd}
                 sx={{
                   fontSize: "2rem", // Increase size
                 }}
@@ -663,8 +697,13 @@ export default function Receive({ onClose }) {
             </Grid>
           </Grid>
 
-          <Box sx={{ display: "flex", justifyContent: "center" ,gap:"20px" }}>
-            <Button onClick={handleClearForm} type="" variant="outlined" color="warning">
+          <Box sx={{ display: "flex", justifyContent: "center", gap: "20px" }}>
+            <Button
+              onClick={handleClearForm}
+              type=""
+              variant="outlined"
+              color="warning"
+            >
               Clear
             </Button>
             <Button type="submit" variant="outlined" color="primary">
@@ -677,5 +716,10 @@ export default function Receive({ onClose }) {
         </form>
       </Box>
     </Modal>
+
+
+
+
+
   );
 }

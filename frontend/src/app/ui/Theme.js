@@ -19,6 +19,14 @@ const theme = createTheme({
         },
       },
     },
+      MuiTableCell: {
+        styleOverrides: {
+          root: {
+            border: "1px solid #e0e0e0", // Applies border globally to all TableCells
+          },
+        },
+      },
+    
   },
 });
 

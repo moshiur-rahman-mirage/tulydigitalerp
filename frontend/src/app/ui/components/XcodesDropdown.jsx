@@ -93,12 +93,6 @@ const XcodesDropdown = ({
           onOpen={() => setOpen(true)} // Track dropdown open state
           open={open} // Control open/close state programmatically
           label={label}
-        //   sx={{
-        //     "& .MuiMenuItem-root": {
-        //       fontSize,
-        //     },
-        //     fontSize,
-        //   }}
         >
           <MenuItem value="">
             <span style={{ fontSize }}>&nbsp;</span>{" "}
@@ -106,7 +100,7 @@ const XcodesDropdown = ({
           {options.map((option, index) => (
             <MenuItem
               key={index}
-              value={option.xcode} // Use xcode as the value
+              value={option.xcode}
               sx={{
                 fontSize,
               }}
