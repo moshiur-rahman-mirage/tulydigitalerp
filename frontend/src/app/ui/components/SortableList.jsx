@@ -21,6 +21,7 @@ const SortableList = ({
   columns,
   onUpdate,
   onDelete,
+  searchClicked,
   additionalParams = {},
   defaultPageSize = 20,
 }) => {
@@ -45,19 +46,22 @@ const SortableList = ({
       const response = await axiosInstance.get(constructApiUrl, {
         params: { ...additionalParams },
       });
+      console.log({...additionalParams})
+      console.log(response)
       setRows(response.data.content || []);
       setTotalPages(response.data.page.totalPages || 1);
     } catch (error) {
       console.error("Error fetching data:", error);
     } finally {
       setLoading(false);
+      
     }
   };
 
   // Refetch data whenever page, pageSize, sort, or filters change
   useEffect(() => {
     fetchData();
-  }, [constructApiUrl, additionalParams]);
+  }, [constructApiUrl, additionalParams,searchClicked]);
 
   const handlePageChange = (event, newPage) => {
     setPage(newPage);
@@ -111,7 +115,7 @@ const SortableList = ({
                   ))}
                   <TableCell>
                     <Box sx={{ display: "flex", gap: 1 }}>
-                      {row.xstatus === "Open" ? (
+                      {row.xstatusdoc === "Open" ? (
                         <>
                           <IconButton color="success" onClick={() => onUpdate(row)}>
                             <EditIcon />

@@ -34,7 +34,7 @@ export default function Receive({ onClose }) {
       xref: "",
       xnote: "",
     },
-    products: [{ xitem: "", xqty: 0, xrate: 0 }],
+    details: [{ xitem: "", xqtygrn: 0, xrate: 0 }],
   });
 
   const [errors, setErrors] = useState({});
@@ -109,20 +109,20 @@ export default function Receive({ onClose }) {
   };
   
 
-  const handleProductChange = (index, e, field) => {
+  const handleDetailChange = (index, e, field) => {
     const { value } = e.target;
-    const updatedProducts = [...formData.products];
+    const updatedProducts = [...formData.details];
     updatedProducts[index][field] = value;
     setFormData((prevData) => ({
       ...prevData,
-      products: updatedProducts,
+      details: updatedProducts,
     }));
   };
 
-  const handleProductAdd = () => {
+  const handleDetailAdd = () => {
     setFormData((prevData) => ({
       ...prevData,
-      products: [...prevData.products, { xitem: "", xqty: 0, xrate: 0 }],
+      details: [...prevData.details, { xitem: "", xqtygrn: 0, xrate: 0 }],
     }));
   };
 
@@ -202,13 +202,13 @@ export default function Receive({ onClose }) {
         });
       });
     };
-  }, [formData.products]);
+  }, [formData.details]);
 
-  const handleProductRemove = (index) => {
-    const updatedProducts = formData.products.filter((_, idx) => idx !== index);
+  const handleDetailRemove = (index) => {
+    const updatedProducts = formData.details.filter((_, idx) => idx !== index);
     setFormData((prevData) => ({
       ...prevData,
-      products: updatedProducts,
+      details: updatedProducts,
     }));
   };
 
@@ -228,7 +228,7 @@ export default function Receive({ onClose }) {
           xref: '',
           xnote: '',
         },
-        products: [],
+        details: [],
       });
     }
   };
@@ -248,9 +248,9 @@ export default function Receive({ onClose }) {
       xcus: formData.heading.xcus,
       xdate: formData.heading.xdate,
       zauserid: localStorage.getItem("zemail"),
-      items: formData.products.map((product) => ({
+      items: formData.details.map((product) => ({
         xitem: product.xitem,
-        xqty: product.xqty, 
+        xqtygrn: product.xqtygrn, 
         xrate: product.xrate,
       })),
     });
@@ -303,12 +303,12 @@ export default function Receive({ onClose }) {
 
     calculateDropdownPosition(ref, index);
 
-    const updatedProducts = [...formData.products];
+    const updatedProducts = [...formData.details];
     updatedProducts[index].xitem = query;
 
     setFormData((prevData) => ({
       ...prevData,
-      products: updatedProducts,
+      details: updatedProducts,
     }));
 
     const apiSearchUrl = `api/products/${zid}/search?searchText=${query}&searchFields=xitem,xdesc,xunit`;
@@ -330,7 +330,7 @@ export default function Receive({ onClose }) {
 
   const validateForm = () => {
     const errors = {};
-    const { heading, products } = formData;
+    const { heading, details } = formData;
 
     // Heading Validation
     if (!heading.xcus) errors.xcus = "Supplier ID is required";
@@ -338,11 +338,11 @@ export default function Receive({ onClose }) {
     if (!heading.xwh) errors.xwh = "Store is required";
 
     // Product Validation
-    products.forEach((product, index) => {
+    details.forEach((product, index) => {
       if (!product.xitem)
         errors[`product[${index}].xitem`] = "Product ID is required";
-      if (product.xqty <= 0)
-        errors[`product[${index}].xqty`] = "Quantity must be greater than 0";
+      if (product.xqtygrn <= 0)
+        errors[`product[${index}].xqtygrn`] = "Quantity must be greater than 0";
       if (product.xrate < 0)
         errors[`product[${index}].xrate`] = "Rate must be non-negative";
     });
@@ -369,9 +369,9 @@ export default function Receive({ onClose }) {
       xcus: formData.heading.xcus,
       xdate: formData.heading.xdate,
       zauserid: localStorage.getItem("zemail"),
-      items: formData.products.map((product) => ({
+      items: formData.details.map((product) => ({
         xitem: product.xitem,
-        xqty: product.xqty, 
+        xqtygrn: product.xqtygrn, 
         xrate: product.xrate,
       })),
     });
@@ -540,7 +540,7 @@ export default function Receive({ onClose }) {
           <Typography variant="h6" mb={2}>
             Details
           </Typography>
-          {formData.products.map((product, index) => {
+          {formData.details.map((product, index) => {
             // Unique ref for each row
             const isDropdownOpen = dropdownState[index] || false;
 
@@ -556,10 +556,10 @@ export default function Receive({ onClose }) {
                   <TextField
                     ref={(el) => (itemRefs.current[index] = el)}
                     id={`xitem-${index}`}
-                    name={`products[${index}].xitem`}
+                    name={`details[${index}].xitem`}
                     label="Item Code"
                     size="small"
-                    value={formData.products[index].xitem || ""}
+                    value={formData.details[index].xitem || ""}
                     variant="outlined"
                     fullWidth
                     onChange={(e) => handleItemSearch(index, e)}
@@ -595,8 +595,8 @@ export default function Receive({ onClose }) {
                   <TextField
                     label="Name"
                     type="text"
-                    name={`products[${index}].xdesc`}
-                    value={formData.products[index].xdesc || ""}
+                    name={`details[${index}].xdesc`}
+                    value={formData.details[index].xdesc || ""}
                     fullWidth
                     size="small"
                     InputProps={{
@@ -608,24 +608,24 @@ export default function Receive({ onClose }) {
                   <TextField
                     label="Quantity"
                     type="number"
-                    name={`products[${index}].xqty`}
-                    value={product.xqty || ""}
+                    name={`details[${index}].xqtygrn`}
+                    value={product.xqtygrn || ""}
                     fullWidth
                     size="small"
-                    onChange={(e) => handleProductChange(index, e, "xqty")}
-                    error={Boolean(errors[`product[${index}].xqty`])}
-                    helperText={errors[`product[${index}].xqty`] || ""}
+                    onChange={(e) => handleDetailChange(index, e, "xqtygrn")}
+                    error={Boolean(errors[`product[${index}].xqtygrn`])}
+                    helperText={errors[`product[${index}].xqtygrn`] || ""}
                   />
                 </Grid>
                 <Grid item xs={2}>
                   <TextField
                     label="Rate"
                     type="number"
-                    name={`products[${index}].xrate`}
+                    name={`details[${index}].xrate`}
                     value={product.xrate || ""}
                     fullWidth
                     size="small"
-                    onChange={(e) => handleProductChange(index, e, "xrate")}
+                    onChange={(e) => handleDetailChange(index, e, "xrate")}
                     error={Boolean(errors[`product[${index}].xrate`])}
                     helperText={errors[`product[${index}].xrate`] || ""}
                   />
@@ -633,7 +633,7 @@ export default function Receive({ onClose }) {
 
                 <Grid item xs={1}>
                   <IconButton
-                    onClick={() => handleProductRemove(index)}
+                    onClick={() => handleDetailRemove(index)}
                     sx={{
                       fontSize: "2rem",
                     }}
@@ -653,12 +653,12 @@ export default function Receive({ onClose }) {
                     data={searchResults}
                     headers={itemConfig.map((config) => config.header)}
                     onSelect={(selectedItem) => {
-                      const updatedProducts = [...formData.products];
+                      const updatedProducts = [...formData.details];
                       updatedProducts[index].xitem = selectedItem.xitem;
                       updatedProducts[index].xdesc = selectedItem.xdesc; // Update description
                       setFormData((prevData) => ({
                         ...prevData,
-                        products: updatedProducts,
+                        details: updatedProducts,
                       }));
                       const newState = [...dropdownState];
                       newState[index] = false;
@@ -673,12 +673,12 @@ export default function Receive({ onClose }) {
             );
           })}
 
-          <Grid container spacing={2} mb={4}>
+          <Grid container spacing={1} mb={4}>
             <Grid item xs={2}></Grid>
             <Grid item xs={9} />
             <Grid item xs={1}>
               <IconButton
-                onClick={handleProductAdd}
+                onClick={handleDetailAdd}
                 sx={{
                   fontSize: "2rem", // Increase size
                 }}

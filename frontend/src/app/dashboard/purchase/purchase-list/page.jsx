@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useLayoutEffect } from "react";
-import { Button, TextField, Box, Typography, Modal } from "@mui/material";
+import { Button, TextField, Box, Typography, Modal, FormControl, InputLabel, Select, MenuItem } from "@mui/material";
 import SortableList from "@/app/ui/components/SortableList";
 import ProductReceiveForm from "./receive";
 import ReceiveUpdate from "./ReceiveUpdate";
@@ -23,13 +23,15 @@ export default function Receive() {
     xwh: "",
     fromDate: "",
     toDate: "",
-    status: "",
+    // status: "",
     xcus: "",
   });
   const [searchResults, setSearchResults] = useState([]);
+ 
   const [supDropdownOpen, setSupDropdownOpen] = useState(false);
   const [additionalParams, setAdditionalParams] = useState({});
-  const [filteredData,setFilteredData]=useState([]);
+  const [searchClicked, setSearchClicked] = useState(false);
+  const [filteredData, setFilteredData] = useState([]);
   const apiUrl = `api/pogrnheader/filteredGrnList/${zid}`;
 
   const columns = [
@@ -37,7 +39,7 @@ export default function Receive() {
     { field: "xdate", title: "Date" },
     { field: "xorg", title: "Supplier" },
     { field: "xlong", title: "Store" },
-    { field: "xstatus", title: "Status" },
+    { field: "xstatusdoc", title: "Status" },
   ];
 
   const supConfig = [
@@ -57,6 +59,7 @@ export default function Receive() {
       const response = await axiosInstance.get(
         `/api/grn/${zid}/${row.xgrnnum}`
       );
+      console.log(response)
       setGrnData(response.data);
       setIsReceiveUpdateModalOpen(true);
     } catch (error) {
@@ -81,10 +84,12 @@ export default function Receive() {
       ...prevFilters,
       xcus: result.xcus,
     }));
-    setSupDropdownOpen(false); // Close the dropdown
+    setSupDropdownOpen(false);
+
   };
 
   const handleDropdownSelect = (field, value) => {
+    console.log(field,value)
     setFilters((prevFilters) => ({
       ...prevFilters,
       [field]: value,
@@ -92,49 +97,47 @@ export default function Receive() {
   };
 
   const handleFilterSearch = async () => {
-    setAdditionalParams(filters);  // Update additionalParams
-    console.log(additionalParams); // To ensure correct filters are logged
-  
+    setAdditionalParams(filters); 
+    setSearchClicked((prev) => !prev); 
+
     try {
-      
       const response = await axiosInstance.get(apiUrl, { params: filters });
       setFilteredData(response.data); // Update search results based on the response
     } catch (error) {
       console.error("Failed to fetch filtered data:", error);
     }
   };
-  
 
-    useLayoutEffect(() => {
-      const handlePositionUpdate = () => {
-        if (supplierRef.current) {
-          const triggerRect = supplierRef.current.getBoundingClientRect();
-          const parentScrollTop =
-            document.documentElement.scrollTop || document.body.scrollTop;
-          const parentScrollLeft =
-            document.documentElement.scrollLeft || document.body.scrollLeft;
-  
-          if (triggerRect) {
-            //   console.log(triggerRect.bottom);
-            setDropdownPosition({
-              top: parentScrollTop + triggerRect.bottom,
-              left: parentScrollLeft + triggerRect.left,
-              width: triggerRect.width+300,
-            });
-          }
+  useLayoutEffect(() => {
+    const handlePositionUpdate = () => {
+      if (supplierRef.current) {
+        const triggerRect = supplierRef.current.getBoundingClientRect();
+        const parentScrollTop =
+          document.documentElement.scrollTop || document.body.scrollTop;
+        const parentScrollLeft =
+          document.documentElement.scrollLeft || document.body.scrollLeft;
+
+        if (triggerRect) {
+          //   console.log(triggerRect.bottom);
+          setDropdownPosition({
+            top: parentScrollTop + triggerRect.bottom,
+            left: parentScrollLeft + triggerRect.left,
+            width: triggerRect.width + 300,
+          });
         }
-      };
-  
-      handlePositionUpdate();
-  
-      window.addEventListener("resize", handlePositionUpdate);
-      window.addEventListener("scroll", handlePositionUpdate);
-  
-      return () => {
-        window.removeEventListener("resize", handlePositionUpdate);
-        window.removeEventListener("scroll", handlePositionUpdate);
-      };
-    }, [filters.xcus]);
+      }
+    };
+
+    handlePositionUpdate();
+
+    window.addEventListener("resize", handlePositionUpdate);
+    window.addEventListener("scroll", handlePositionUpdate);
+
+    return () => {
+      window.removeEventListener("resize", handlePositionUpdate);
+      window.removeEventListener("scroll", handlePositionUpdate);
+    };
+  }, [filters.xcus]);
 
   return (
     <Box sx={{ p: 3, bgcolor: "#f9fafb", minHeight: "100vh" }}>
@@ -143,7 +146,7 @@ export default function Receive() {
           Receive List
         </Typography>
         <Button variant="contained" color="primary" onClick={handleOpenModal}>
-          + Product Receive
+          + Add
         </Button>
       </Box>
 
@@ -225,7 +228,14 @@ export default function Receive() {
           value={filters.status}
           onChange={(e) => handleFilterChange("status", e.target.value)}
         />
-        <Button variant="contained" color="success" onClick={handleFilterSearch}>
+
+
+
+        <Button
+          variant="contained"
+          color="success"
+          onClick={handleFilterSearch}
+        >
           Search
         </Button>
       </Box>
@@ -235,7 +245,8 @@ export default function Receive() {
         columns={columns}
         onUpdate={handleUpdate}
         additionalParams={additionalParams}
-        // filteredData={filteredData}
+        searchClicked={searchClicked}
+        
       />
 
       <Modal open={isModalOpen} onClose={handleCloseModal}>
