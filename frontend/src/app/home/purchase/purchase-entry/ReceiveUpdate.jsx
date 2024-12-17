@@ -15,6 +15,8 @@ import {
   TableRow,
   TableCell,
   Paper,
+  Snackbar,
+  Alert,
 } from "@mui/material";
 
 import { Close as CloseIcon } from "@mui/icons-material";
@@ -30,6 +32,12 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
   const [dropdownState, setDropdownState] = useState([]); // Track dropdown state per row
 
   const [errors, setErrors] = useState({});
+
+  const [alertInfo, setAlertInfo] = useState({
+    open: false,
+    severity: "success", // 'success', 'error', 'warning', 'info'
+    message: "",
+  });
   const zid = localStorage.getItem("zid");
   const supplierRef = useRef(null);
   const itemRefs = useRef([]);
@@ -115,6 +123,10 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
         [field]: value,
       },
     }));
+  };
+
+  const handleCloseAlert = () => {
+    setAlertInfo({ ...alertInfo, open: false });
   };
 
   const handleResultClick = (result) => {
@@ -285,18 +297,15 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
     console.log("Submitting Form Data:", requestBody);
 
     try {
-      // Make the API call using Axios
       const response = await axiosInstance.post(
-        "/api/grn/createOrUpdate",
-        requestBody,
+        "/api/grn/createOrUpdate",requestBody,
         {
           headers: {
             "Content-Type": "application/json",
           },
         }
       );
-
-      console.log(response);
+      console.log(response)
       const createdGrnNumber = response.data;
 
       setFormData((prevFormData) => ({
@@ -307,18 +316,30 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
         },
       }));
 
-      // Handle success
-      alert(`Form submitted successfully! GRN Number: ${response.data}`);
-      setErrors({}); // Clear errors if any
+      setAlertInfo({
+        open: true,
+        severity: "success",
+        message: `GRN Number: ${response.data} Created.`,
+      });
+
+      setErrors({});
     } catch (error) {
-      // Handle and log errors
       console.error("Error during form submission:", error);
 
-      // Customize error messages
       if (error.response && error.response.data) {
-        alert(`Error: ${error.response.data.message || "An error occurred."}`);
+        setAlertInfo({
+          open: true,
+          severity: "error",
+          message: `Error: ${
+            error.response.data.message || "An error occurred."
+          }`,
+        });
       } else {
-        alert("Failed to submit the form. Please try again.");
+        setAlertInfo({
+          open: true,
+          severity: "error",
+          message: "Failed to submit the form. Please try again.",
+        });
       }
     }
   };
@@ -376,47 +397,7 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
     return errors;
   };
 
-  const handleUpdate = async () => {
-    console.log(formData);
-    if (!formData.xgrnnum) {
-      alert("GRN number is required!");
-      return;
-    }
 
-    setLoading(true);
-    setResponseMessage("");
-
-    const transformFormData = (formData) => ({
-      zid: localStorage.getItem("zid"),
-      xref: formData.heading.xref,
-      xnote: formData.heading.xrem,
-      xwh: formData.heading.xwh,
-      xcus: formData.heading.xcus,
-      xdate: formData.heading.xdate,
-      zauserid: localStorage.getItem("zemail"),
-      items: formData.details.map((product) => ({
-        xitem: product.xitem,
-        xqtygrn: product.xqtygrn,
-        xrate: product.xrate,
-      })),
-    });
-
-    const requestBody = transformFormData(formData);
-
-    try {
-      const response = await axios.patch("api/grn/update", requestBody, {
-        headers: { "Content-Type": "application/json" },
-      });
-      setResponseMessage(response.data);
-    } catch (error) {
-      console.error(error);
-      setResponseMessage(
-        error.response?.data || "An error occurred while updating GRN."
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
 
   return (
     <Modal open={true} onClose={onClose}>
@@ -717,8 +698,6 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
                           helperText={errors[`product[${index}].xqtygrn`] || ""}
                           sx={{
                             "& input[type='number']": {
-                              "-moz-appearance": "textfield", // Firefox
-                              "-webkit-appearance": "none", // Safari and Chrome
                               appearance: "none", // Standard for modern browsers
                             },
                           }}
@@ -800,6 +779,20 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
             </Button>
           </Box>
         </form>
+        <Snackbar
+          open={alertInfo.open}
+          autoHideDuration={6000}
+          onClose={handleCloseAlert}
+          anchorOrigin={{ vertical: "top", horizontal: "center" }}
+        >
+          <Alert
+            onClose={handleCloseAlert}
+            severity={alertInfo.severity}
+            sx={{ width: "100%" }}
+          >
+            {alertInfo.message}
+          </Alert>
+        </Snackbar>
       </Box>
     </Modal>
   );

@@ -12,11 +12,11 @@ export default function Breadcrumbs() {
 
   // Construct breadcrumb links
   const breadcrumbs = pathSegments.map((segment, index) => {
-    const href = "/" + pathSegments.slice(0, index + 1).join("/");
+     const href = "/" + pathSegments.slice(0, index + 1).join("/");
 
     return {
       label: segment.charAt(0).toUpperCase() + segment.slice(1), // Capitalize
-      href,
+       href,
     };
   });
 
@@ -45,7 +45,7 @@ export default function Breadcrumbs() {
           <MUILink
             key={breadcrumb.href}
             component={Link}
-            href={breadcrumb.href}
+            href=""
             underline="hover"
             color="inherit"
           >
