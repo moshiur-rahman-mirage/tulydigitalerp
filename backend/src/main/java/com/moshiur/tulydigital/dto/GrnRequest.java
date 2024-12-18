@@ -16,7 +16,7 @@ public class GrnRequest {
     private String zauserid;
     private String xorg;
     private String xpreparer;
-
+    private String xstatusgrn;
     private String xwh;
     private String xref;
     private String xnote;

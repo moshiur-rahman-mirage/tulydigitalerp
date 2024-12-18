@@ -31,7 +31,7 @@ public interface PogrnHeaderRepository extends JpaRepository<Pogrnheader, PogrnH
 
 
     @Query("SELECT new com.moshiur.tulydigital.dto.GrnHeaderWithSupplierDto(h, c.xorg) " +
-            "FROM Pogrnheader h JOIN Cacus c ON h.xcus = c.xcus and h.zid=c.zid " +
+            "FROM Pogrnheader h left JOIN Cacus c ON h.xcus = c.xcus and h.zid=c.zid " +
             "WHERE h.zid = :zid AND h.xgrnnum = :grnNumber")
     GrnHeaderWithSupplierDto findHeaderWithCustomerName(@Param("zid") int zid, @Param("grnNumber") String grnNumber);
 

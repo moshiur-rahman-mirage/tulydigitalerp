@@ -1,6 +1,7 @@
 package com.moshiur.tulydigital.controller;
 
 import com.moshiur.tulydigital.dto.ConfirmTrnDto;
+import com.moshiur.tulydigital.dto.GrnRequest;
 import com.moshiur.tulydigital.dto.PogrnheaderXcusdto;
 import com.moshiur.tulydigital.id.PogrnHeaderId;
 import com.moshiur.tulydigital.model.Pogrnheader;
@@ -117,15 +118,18 @@ public class PogrnHeaderController extends BaseController<Pogrnheader,PogrnHeade
     }
 
     @PostMapping("/confirmGRN")
-    public String confirmGRN(@RequestBody ConfirmTrnDto confirmGrn){
+    public GrnRequest confirmGRN(@RequestBody ConfirmTrnDto confirmGrn) {
         int zid = confirmGrn.getZid();
-        String zemail=confirmGrn.getZemail();
+        String zemail = confirmGrn.getZemail();
         String xgrnnum = confirmGrn.getXgrnnum();
         Date xdate = confirmGrn.getXdate();
         String xwh = confirmGrn.getXwh();
-        int len=confirmGrn.getLen();
-        return service.confirmGRN(zid, zemail, xgrnnum,xdate,xwh,len);
+        int len = confirmGrn.getLen();
+
+        // Call the service method and return the response
+        return service.confirmGRN(zid, zemail, xgrnnum, xdate, xwh, len);
     }
+
 
 
 
