@@ -31,7 +31,8 @@ export default function SideNav() {
       display="flex"
       flexDirection="column"
       height="100%"
-      p={2}
+      py={2}
+       px={1}
       sx={{
         maxHeight: "100vh",
         overflowY: "auto",

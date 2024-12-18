@@ -419,7 +419,10 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
         }}
       >
         <IconButton
-          onClick={onClose}
+         onClick={() => {
+          onClose();
+          // handleSubmit();
+        }}
           sx={{ position: "absolute", top: 8, right: 8 }}
         >
           <CloseIcon />
@@ -464,7 +467,7 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
               />
             </Grid>
 
-            <Grid item xs={6}>
+            {/* <Grid item xs={6}>
               <DynamicDropdown
                 isOpen={supDropdownOpen}
                 onClose={() => setSupDropdownOpen(false)}
@@ -476,7 +479,7 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
                 dropdownHeight={400}
                 dropdownPosition={dropdownPosition}
               />
-              {/* Supplier ID Field */}
+              
               <TextField
                 ref={supplierRef}
                 id="xcus"
@@ -514,7 +517,8 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
                   readOnly: true,
                 }}
               />
-            </Grid>
+            </Grid> */}
+
             <Grid item xs={6}>
               <XcodesDropdown
                 id="xwh"
@@ -550,7 +554,7 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
             Details
           </Typography>
 
-          <TableContainer component={Paper} container alignItems="center">
+          <TableContainer component={Paper} container="true" alignitems="center">
             <Table sx={{ minWidth: 650, border: "1px solid #e0e0e0" }}>
               <TableHead sx={{ paddingBottom: 0 }}>
                 <TableRow
@@ -606,7 +610,7 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
                   <TableCell
                     sx={{ fontWeight: "bold", color: "#424242", width: "10%" }}
                   >
-                    Actions
+                    Action
                   </TableCell>
                 </TableRow>
               </TableHead>

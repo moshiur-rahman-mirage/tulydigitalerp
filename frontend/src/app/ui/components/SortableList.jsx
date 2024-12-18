@@ -28,10 +28,10 @@ const SortableList = ({
   printPdf,
   searchClicked,
   additionalParams = {},
-  defaultPageSize,
-  searchInput
+  pageSize,
+  searchInput,
 }) => {
-					
+	console.log(searchClicked,additionalParams)
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(1);
@@ -41,25 +41,22 @@ const SortableList = ({
   const [xsortField, setSortField] = useState("");
   const [sortOrder, setSortOrder] = useState("asc");
   const [totalEntries, setTotalEntries] = useState(0);
-  const [currentPageSize, setCurrentPageSize] = useState(defaultPageSize);
+
   
-// to solve page size change issue.
+
 
 						 
   useEffect(() => {
-    if (currentPageSize !== defaultPageSize) {
-      setPage(1);
-      setCurrentPageSize(defaultPageSize);
-    }
-  }, [defaultPageSize, currentPageSize]);
+    setPage(1);
+  }, [pageSize]);
 
   // just api
   const constructApiUrl = useMemo(() => {
     const sortQuery = xsortField
       ? `&sortBy=${xsortField}&ascending=${sortOrder === "asc"}`
       : "";
-    return `${apiUrl}?page=${page - 1}&size=${defaultPageSize}${sortQuery}`;
-  }, [apiUrl, page, defaultPageSize, xsortField, sortOrder]);
+    return `${apiUrl}?page=${page - 1}&size=${pageSize}${sortQuery}`;
+  }, [apiUrl, page, pageSize, xsortField, sortOrder]);
 
   //data fetching
   const fetchData = async () => {
@@ -83,10 +80,12 @@ const SortableList = ({
 
   // Refetch
   useEffect(() => {
-    if (searchClicked) {
+     if (searchClicked) {
+      setPage(1)
+     }
       fetchData();
-    }
-  }, [constructApiUrl, additionalParams, searchClicked]);
+    // }
+  }, [constructApiUrl, additionalParams,searchClicked]);
 
 // local search
   useEffect(() => {

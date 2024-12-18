@@ -18,7 +18,7 @@ import ReceiveUpdate from "./ReceiveUpdate";
 import axiosInstance from "@/app/utils/axiosInstance";
 import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
 import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
-import { handleSearch } from "@/app/utils/handleSearch";
+
 
 export default function Receive() {
   const zid = localStorage.getItem("zid");
@@ -46,10 +46,11 @@ export default function Receive() {
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 
+
   const columns = [
     { field: "xgrnnum", title: "Receive No" },
     { field: "xdate", title: "Date" },
-    { field: "xorg", title: "Supplier" },
+    // { field: "xorg", title: "Supplier" },
     { field: "xlong", title: "Store" },
     { field: "xstatusdoc", title: "Status" },
   ];
@@ -68,8 +69,10 @@ export default function Receive() {
   const handleLocalSearchChange = (event) => {
     const searchValue = event.target.value.toLowerCase();
     setLocalSearch(searchValue);
+  };
 
-
+  const handlePageSizeChange = (event) => {
+    setPageSize(event.target.value);
   };
 
   const handleUpdate = async (row) => {
@@ -93,12 +96,12 @@ export default function Receive() {
   };
 
   const handlePrintPdf=(row)=>{
-    console.log("pdf called"+row.xgrnnum)
+    console.log("pdf called "+row.xgrnnum)
   }
 
   const handleReceiveUpdateCloseModal = () => {
     setIsReceiveUpdateModalOpen(false);
-    setSearchClicked((prev) => !prev);
+    // setSearchClicked((prev) => !prev);
   };
 
   const handleFilterChange = (field, value) => {
@@ -107,6 +110,7 @@ export default function Receive() {
       [field]: value,
     }));
   };
+
   console.log("here")
   console.log(pageSize)
   const handleResultClick = (result) => {
@@ -125,9 +129,12 @@ export default function Receive() {
   };
 
   const handleFilterSearch = async () => {
+    console.log("handleFilterSearch Called")
+    // setCurrentIndex(1);
     setAdditionalParams(filters);
+    console.log(filters)
     setSearchClicked((prev) => !prev);
-
+    
     try {
       const response = await axiosInstance.get(apiUrl, { params: filters });
       setFilteredData(response.data); // Update search results based on the response
@@ -181,7 +188,7 @@ export default function Receive() {
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: "repeat(6, 1fr)",
+          gridTemplateColumns: "repeat(5, 1fr)",
           gap: 2,
           mb: 3,
         }}
@@ -205,7 +212,7 @@ export default function Receive() {
           dropdownHeight={400}
           dropdownPosition={dropdownPosition}
         />
-        <TextField
+        {/* <TextField
           ref={supplierRef}
           id="xcus"
           name="Supplier"
@@ -229,7 +236,7 @@ export default function Receive() {
               { zid }
             );
           }}
-        />
+        /> */}
 
         <TextField
           label="From Date"
@@ -280,7 +287,8 @@ export default function Receive() {
           <Select
             labelId="entry-count-label"
             value={pageSize}
-            onChange={(e) => setPageSize(e.target.value)}
+            // onChange={(e) => setPageSize(e.target.value)}
+            onChange={handlePageSizeChange}
             label="Entries per page"
           >
             <MenuItem value={10}>10</MenuItem>
@@ -308,8 +316,9 @@ export default function Receive() {
         additionalParams={additionalParams}
         searchClicked={searchClicked}
         searchInput={localSearch}
-        defaultPageSize={pageSize}
+        pageSize={pageSize}
         printPdf={handlePrintPdf}
+       
         
         
       />

@@ -14,32 +14,33 @@ import {
 const links = [
   { name: "Home", href: "/home", icon: <HomeIcon /> },
   {
-    name:"Purchase",
+    name:"Inventory",
     icon: <DocumentScannerIcon />, 
     children:[
-      { name: "Purchase", href: "/home/purchase/purchase-entry", icon: <DocumentScannerIcon /> },
-      { name: "Purchase Return", href: "/home/purchase/purchase-return", icon: <DocumentScannerIcon /> },
-      { name: "Payment", href: "/home/purchase/purchase-payment", icon: <DocumentScannerIcon /> }
+      { name: "Receive Entry", href: "/home/Inventory/Receive/Receive-Entry", icon: <DocumentScannerIcon /> },
+      { name: "Receive Approval", href: "/home/Inventory/Receive/Receive-Approval", icon: <DocumentScannerIcon /> },
+      // { name: "Purchase Return", href: "/home/purchase/purchase-return", icon: <DocumentScannerIcon /> },
+      // { name: "Payment", href: "/home/purchase/purchase-payment", icon: <DocumentScannerIcon /> }
     ]
   },
-  {
-    name:"Sell",
-    icon: <DocumentScannerIcon />, 
-    children:[
-      { name: "Sell", href: "/home/sell/sell-entry", icon: <DocumentScannerIcon /> },
-      { name: "Sales Return", href: "/home/sell/sales-return", icon: <DocumentScannerIcon /> },
-      { name: "Money Receive", href: "/home/sell/money-receive", icon: <DocumentScannerIcon /> }
-    ]
-  },
-  {
-    name: "Ledger",
-    icon: <DocumentScannerIcon />,
-    children: [
-      { name: "Adjustment", href: "/dashboard/ledger/adjustment" },
-      { name: "Customer", href: "/dashboard/ledger/customer" },
-      { name: "Supplier", href: "/dashboard/ledger/supplier" },
-    ],
-  },
+  // {
+  //   name:"Sell",
+  //   icon: <DocumentScannerIcon />, 
+  //   children:[
+  //     { name: "Sell", href: "/home/sell/sell-entry", icon: <DocumentScannerIcon /> },
+  //     { name: "Sales Return", href: "/home/sell/sales-return", icon: <DocumentScannerIcon /> },
+  //     { name: "Money Receive", href: "/home/sell/money-receive", icon: <DocumentScannerIcon /> }
+  //   ]
+  // },
+  // {
+  //   name: "Ledger",
+  //   icon: <DocumentScannerIcon />,
+  //   children: [
+  //     { name: "Adjustment", href: "/dashboard/ledger/adjustment" },
+  //     { name: "Customer", href: "/dashboard/ledger/customer" },
+  //     { name: "Supplier", href: "/dashboard/ledger/supplier" },
+  //   ],
+  // },
   {
     name: "Master",
     icon: <PeopleIcon />,

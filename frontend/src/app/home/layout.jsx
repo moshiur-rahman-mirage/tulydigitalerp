@@ -18,12 +18,12 @@ function Layout({ children }) {
         <Navbar />
       </div>
       <div className="flex   flex-col md:flex-row md:overflow-hidden">
-        <div className="w-full   flex-none md:w-64 ">
+        <div className="w-full  flex-none md:w-64 ">
           <SideNav />
         </div>
         <div className="flex flex-col w-full">
           <div className="flex flex-row justify-between p-5 w-full border-b ">
-       
+
             <Breadcrumbs></Breadcrumbs>
            
           </div>
