@@ -1,5 +1,6 @@
 package com.moshiur.tulydigital.service;
 
+import com.moshiur.tulydigital.dto.GrnRequest;
 import com.moshiur.tulydigital.repository.PogrnHeaderRepository;
 import com.moshiur.tulydigital.dto.PogrnheaderXcusdto;
 import com.moshiur.tulydigital.id.PogrnHeaderId;
@@ -33,14 +34,15 @@ import java.util.*;
         @PersistenceContext
         private EntityManager entityManager;
 
-
+            private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
 
         @Autowired
         private JdbcTemplate jdbcTemplate;
 
         private final PrimaryKeyService primaryKeyService;
 
-        public PogrnHeaderService(PrimaryKeyService primaryKeyService) {
+        public PogrnHeaderService(NamedParameterJdbcTemplate namedParameterJdbcTemplate, PrimaryKeyService primaryKeyService) {
+            this.namedParameterJdbcTemplate = namedParameterJdbcTemplate;
             this.primaryKeyService = primaryKeyService;
         }
 
@@ -88,22 +90,26 @@ import java.util.*;
 
 
 
-        public String confirmGRN(int zid, String user, String grnnum, Date date, String wh, int trnlength) {
-            System.out.println("Executing procedure with params:");
-            System.out.println("zid: " + zid + ", user: " + user + ", grnnum: " + grnnum + ", date: " + date + ", wh: " + wh + ", trnlength: " + trnlength);
+    public GrnRequest confirmGRN(int zid, String user, String grnnum, Date date, String wh, int trnlength) {
 
-            try {
-                // Prepare the SQL query
-                String sql = "EXEC zabsp_PO_confirmGRN @zid = ?, @user = ?, @grnnum = ?, @date = ?, @wh = ?, @trnlength = ?";
+        try {
 
-                // Execute the query with parameter binding
-                jdbcTemplate.update(sql, zid, user, grnnum, new java.sql.Date(date.getTime()), wh, trnlength);
+            String sql = "EXEC zabsp_PO_confirmGRN @zid = ?, @user = ?, @grnnum = ?, @date = ?, @wh = ?, @trnlength = ?";
+            jdbcTemplate.update(sql, zid, user, grnnum, new java.sql.Date(date.getTime()), wh, trnlength);
 
-                return "Procedure executed successfully!";
-            } catch (Exception e) {
-                throw new RuntimeException("Error executing procedure: " + e.getMessage(), e);
-            }
+
+            String fetchSql = "SELECT xgrnnum,xstatusgrn FROM pogrnheader WHERE zid = ? AND xgrnnum = ?";
+            return jdbcTemplate.queryForObject(fetchSql, new Object[]{zid, grnnum}, (rs, rowNum) -> {
+                GrnRequest response = new GrnRequest();
+                response.setXgrnnum(rs.getString("xgrnnum"));
+                response.setXstatusgrn(rs.getString("xstatusgrn"));
+                return response;
+            });
+
+        } catch (Exception e) {
+            throw new RuntimeException("Error executing procedure: " + e.getMessage(), e);
         }
+    }
 
 
     @Override
@@ -179,16 +185,16 @@ import java.util.*;
         // Build the base SQL query
         StringBuilder sql = new StringBuilder("SELECT new com.moshiur.tulydigital.dto.PogrnheaderXcusdto(" +
                 "p.zid, p.xgrnnum, p.xdate, s.xcus, s.xorg, p.xwh, x.xlong, p.xstatus, " +
-                "p.xstatusdoc, p.zauserid, p.zauserid) " +
+                "p.xstatus, p.zauserid, p.zauserid) " +
                 "FROM Pogrnheader p " +
-                "JOIN Cacus s ON p.zid = s.zid AND p.xcus = s.xcus " +
-                "JOIN Xcodes x ON p.zid = x.zid AND p.xwh = x.xcode AND x.xtype = 'Branch' " +
+                "left JOIN Cacus s ON p.zid = s.zid AND p.xcus = s.xcus " +
+                "left JOIN Xcodes x ON p.zid = x.zid AND p.xwh = x.xcode AND x.xtype = 'Branch' " +
                 "WHERE p.zid = :zid");
 
         // Add conditions dynamically based on parameters
         if (user != null && !user.isEmpty()) sql.append(" AND p.zauserid = :user");
         if (superior != null && !superior.isEmpty()) sql.append(" AND p.xsuperiorsp = :superior");
-        if (status != null && !status.isEmpty()) sql.append(" AND p.xstatusdoc = :status");
+        if (status != null && !status.isEmpty()) sql.append(" AND p.xstatusgrn = :status");
         if (xwh != null && !xwh.isEmpty()) sql.append(" AND p.xwh = :xwh");
         if (xcus != null && !xcus.isEmpty()) sql.append(" AND p.xcus = :xcus");
         if (fromDate != null && !fromDate.isEmpty()) sql.append(" AND p.xdate >= :fromDate");

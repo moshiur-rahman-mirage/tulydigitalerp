@@ -82,6 +82,7 @@ public class GrnController {
             detail.setXitem(item.getXitem());
             detail.setXqtygrn(item.getXqtygrn());
             detail.setXrate(item.getXrate());
+            detail.setXrategrn(item.getXrate());
             detail.setXlineamt(item.getXqtygrn().multiply(item.getXrate()));
             detail.setZtime(LocalDateTime.now());
             detail.setZutime(LocalDateTime.now());
@@ -111,99 +112,104 @@ public class GrnController {
 
     @PostMapping("/update")
     public ResponseEntity<String> updateGrn(@RequestBody GrnRequest grnRequest) {
-        System.out.println("1");
+        try {
 
-        String grnNumber = grnRequest.getXgrnnum();
-        if (grnNumber == null || grnNumber.isEmpty()) {
-            return ResponseEntity.badRequest().body("GRN number is required for update.");
-        }
-
-        // Validate for duplicate items in the request
-        Set<String> itemSet = new HashSet<>();
-        for (GrnItem item : grnRequest.getItems()) {
-            if (!itemSet.add(item.getXitem())) {
-                return ResponseEntity.badRequest().body("Item " + item.getXitem() + " is duplicated in the GRN request.");
-            }
-        }
-
-        System.out.println("2");
-
-        // Retrieve the existing GRN header
-        Pogrnheader existingHeader = pogrnheaderRepository.findHeaderByZidAndXgrnnum(grnRequest.getZid(), grnNumber);
-        if (existingHeader == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("GRN not found.");
-        }
-
-        // Update header fields
-        existingHeader.setXref(grnRequest.getXref());
-        existingHeader.setXorg(grnRequest.getXorg());
-        existingHeader.setXnote(grnRequest.getXnote());
-        existingHeader.setXwh(grnRequest.getXwh());
-        existingHeader.setXcus(grnRequest.getXcus());
-        existingHeader.setXdate(grnRequest.getXdate());
-        existingHeader.setZutime(LocalDateTime.now()); // Update modification time
-
-        pogrnheaderRepository.save(existingHeader);
-
-        System.out.println("3");
-
-        // Retrieve existing details for the GRN
-        List<Pogrndetail> existingDetails = pogrndetailRepository.findByZidAndXgrnnum(grnRequest.getZid(), grnNumber);
-        Map<String, Pogrndetail> existingDetailMap = existingDetails.stream()
-                .collect(Collectors.toMap(Pogrndetail::getXitem, detail -> detail)); // Map by Xitem
-
-        System.out.println("4");
-
-
-
-        // Process items from the request
-        int maxRowNumber = existingDetails.stream()
-                .mapToInt(Pogrndetail::getXrow)
-                .max()
-                .orElse(0); // If no existing rows, start from 0
-
-        Set<String> requestItems = grnRequest.getItems().stream()
-                .map(GrnItem::getXitem)
-                .collect(Collectors.toSet());
-
-
-        for (GrnItem item : grnRequest.getItems()) {
-            Pogrndetail detail = existingDetailMap.get(item.getXitem());
-
-            if (detail != null) {
-                // Update existing item
-                System.out.println("Updating item: " + item.getXitem());
-                detail.setXqtygrn(item.getXqtygrn());
-                detail.setXrate(item.getXrate());
-                detail.setXlineamt(item.getXqtygrn().multiply(item.getXrate()));
-                detail.setZutime(LocalDateTime.now());
-                pogrndetailRepository.save(detail);
-            } else {
-                // Add new item
-                System.out.println("Adding new item: " + item.getXitem());
-                Pogrndetail newDetail = new Pogrndetail();
-                newDetail.setXgrnnum(grnNumber);
-                newDetail.setZid(existingHeader.getZid());
-                newDetail.setXrow(++maxRowNumber); // Assign a new row number
-                newDetail.setXitem(item.getXitem());
-                newDetail.setXqtygrn(item.getXqtygrn());
-                newDetail.setXrate(item.getXrate());
-                newDetail.setXlineamt(item.getXqtygrn().multiply(item.getXrate()));
-                newDetail.setZtime(LocalDateTime.now());
-                newDetail.setZutime(LocalDateTime.now());
-                pogrndetailRepository.save(newDetail);
+            String grnNumber = grnRequest.getXgrnnum();
+            if (grnNumber == null || grnNumber.isEmpty()) {
+                throw new IllegalArgumentException("GRN number is required for update.");
             }
 
-            // Delete items that are not present in the request
-            for (Pogrndetail existingDetail : existingDetails) {
-                if (!requestItems.contains(existingDetail.getXitem())) {
-                    System.out.println("Deleting item: " + existingDetail.getXitem());
-                    pogrndetailRepository.delete(existingDetail);
+            // Validate for duplicate items in the request
+            Set<String> itemSet = new HashSet<>();
+            for (GrnItem item : grnRequest.getItems()) {
+                if (!itemSet.add(item.getXitem())) {
+                    throw new IllegalArgumentException("Item " + item.getXitem() + " is duplicated in the GRN request.");
+
                 }
             }
-        }
 
-        return ResponseEntity.ok(grnNumber);
+            System.out.println("2");
+
+            // Retrieve the existing GRN header
+            Pogrnheader existingHeader = pogrnheaderRepository.findHeaderByZidAndXgrnnum(grnRequest.getZid(), grnNumber);
+            if (existingHeader == null) {
+                throw new IllegalArgumentException("GRN not found.");
+            }
+
+            // Update header fields
+            existingHeader.setXref(grnRequest.getXref());
+            existingHeader.setXorg(grnRequest.getXorg());
+            existingHeader.setXnote(grnRequest.getXnote());
+            existingHeader.setXwh(grnRequest.getXwh());
+            existingHeader.setXcus(grnRequest.getXcus());
+            existingHeader.setXdate(grnRequest.getXdate());
+            existingHeader.setZutime(LocalDateTime.now());
+
+            pogrnheaderRepository.save(existingHeader);
+
+
+            // Retrieve existing details for the GRN
+            List<Pogrndetail> existingDetails = pogrndetailRepository.findByZidAndXgrnnum(grnRequest.getZid(), grnNumber);
+            Map<String, Pogrndetail> existingDetailMap = existingDetails.stream()
+                    .collect(Collectors.toMap(Pogrndetail::getXitem, detail -> detail)); // Map by Xitem
+
+
+            // Process items from the request
+            int maxRowNumber = existingDetails.stream()
+                    .mapToInt(Pogrndetail::getXrow)
+                    .max()
+                    .orElse(0); // If no existing rows, start from 0
+
+            Set<String> requestItems = grnRequest.getItems().stream()
+                    .map(GrnItem::getXitem)
+                    .collect(Collectors.toSet());
+
+
+            for (GrnItem item : grnRequest.getItems()) {
+                Pogrndetail detail = existingDetailMap.get(item.getXitem());
+
+                if (detail != null) {
+                    // Update existing item
+                    System.out.println("Updating item: " + item.getXitem());
+                    detail.setXqtygrn(item.getXqtygrn());
+                    detail.setXrate(item.getXrate());
+                    detail.setXrategrn(item.getXrate());
+                    detail.setXlineamt(item.getXqtygrn().multiply(item.getXrate()));
+                    detail.setZutime(LocalDateTime.now());
+                    pogrndetailRepository.save(detail);
+                } else {
+                    // Add new item
+                    System.out.println("Adding new item: " + item.getXitem());
+                    Pogrndetail newDetail = new Pogrndetail();
+                    newDetail.setXgrnnum(grnNumber);
+                    newDetail.setZid(existingHeader.getZid());
+                    newDetail.setXrow(++maxRowNumber); // Assign a new row number
+                    newDetail.setXitem(item.getXitem());
+                    newDetail.setXqtygrn(item.getXqtygrn());
+                    newDetail.setXrate(item.getXrate());
+                    newDetail.setXlineamt(item.getXqtygrn().multiply(item.getXrate()));
+                    newDetail.setZtime(LocalDateTime.now());
+                    newDetail.setZutime(LocalDateTime.now());
+                    pogrndetailRepository.save(newDetail);
+                }
+
+                // Delete items that are not present in the request
+                for (Pogrndetail existingDetail : existingDetails) {
+                    if (!requestItems.contains(existingDetail.getXitem())) {
+                        System.out.println("Deleting item: " + existingDetail.getXitem());
+                        pogrndetailRepository.delete(existingDetail);
+                    }
+                }
+            }
+
+            return ResponseEntity.ok(grnNumber);
+        }catch(IllegalArgumentException ex){
+            throw ex;
+        }catch (Exception ex) {
+            // Log and throw unexpected errors to the handler
+            ex.printStackTrace();
+            throw new RuntimeException("An error occurred while updating GRN.");
+        }
     }
 
 
