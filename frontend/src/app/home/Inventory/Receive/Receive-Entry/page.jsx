@@ -50,7 +50,7 @@ export default function Receive() {
   const columns = [
     { field: "xgrnnum", title: "Receive No" },
     { field: "xdate", title: "Date" },
-    // { field: "xorg", title: "Supplier" },
+    { field: "xorg", title: "Supplier" },
     { field: "xlong", title: "Store" },
     { field: "xstatusdoc", title: "Status" },
   ];
@@ -212,7 +212,7 @@ export default function Receive() {
           dropdownHeight={400}
           dropdownPosition={dropdownPosition}
         />
-        {/* <TextField
+        <TextField
           ref={supplierRef}
           id="xcus"
           name="Supplier"
@@ -236,7 +236,7 @@ export default function Receive() {
               { zid }
             );
           }}
-        /> */}
+        />
 
         <TextField
           label="From Date"
