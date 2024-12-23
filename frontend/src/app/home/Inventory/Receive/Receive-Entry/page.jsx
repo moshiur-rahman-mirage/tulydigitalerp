@@ -318,6 +318,8 @@ export default function Receive() {
         searchInput={localSearch}
         pageSize={pageSize}
         printPdf={handlePrintPdf}
+        conditionColumn="xstatusdoc"
+        conditionStatus="Open"
        
         
         

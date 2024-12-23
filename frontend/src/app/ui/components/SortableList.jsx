@@ -30,6 +30,8 @@ const SortableList = ({
   additionalParams = {},
   pageSize,
   searchInput,
+  conditionColumn,
+  conditionStatus
 }) => {
 	console.log(searchClicked,additionalParams)
   const [rows, setRows] = useState([]);
@@ -194,7 +196,7 @@ const SortableList = ({
                   ))}
                   <TableCell>
                     <Box sx={{ display: "flex", gap: 1 }}>
-                      {row.xstatusdoc === "Open" ? (
+                      {`row.${conditionColumn} === ${conditionStatus} ` ? (
                         <>
                           <IconButton
                             color="success"

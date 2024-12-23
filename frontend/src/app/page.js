@@ -11,6 +11,7 @@ import { useState } from 'react';
 export default function LoginForm() {
   const router = useRouter(); // Initialize the router
   const [zemail, setZemail] = useState('');
+  const [error,setError]=useState('')
   const [xpassword, setXpassword] = useState('');
   const handleLogin = async (event) => {
     // console.log(event)

@@ -1,15 +1,15 @@
 export const menuitems = [
   {
     title: "Administration",
-    to: "/main/administrations", // Add leading '/'
+    // to: "/main/administrations", 
     icon: "/icons/admin.png",
     submenu: [
       {
         title: "Master Setup",
-        to: "/administrations/master", // Add leading '/'
+        // to: "/administrations/master", 
         submenu: [
-          { title: "Item", to: "/administrations/master/item" }, // Add leading '/'
-          { title: "Supplier", to: "/administrations/master/supplier" }, // Add leading '/'
+          { title: "Item", to: "/home/master/item" }, 
+          { title: "Party", to: "/home/master/party" }, 
         ],
       },
       {
