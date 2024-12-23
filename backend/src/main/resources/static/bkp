@@ -1,0 +1,2100 @@
+--
+-- PostgreSQL database dump
+--
+
+-- Dumped from database version 16.3
+-- Dumped by pg_dump version 16.3
+
+-- Started on 2024-12-23 22:41:01
+
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SELECT pg_catalog.set_config('search_path', '', false);
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
+
+--
+-- TOC entry 257 (class 1255 OID 16399)
+-- Name: checkvalue(character varying, character varying); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION public.checkvalue(v_param character varying, v_action character varying) RETURNS character varying
+    LANGUAGE plpgsql
+    AS $$
+
+DECLARE
+  V_workingday varchar(100);
+  V_pdate DATE;
+  V_cdate DATE;
+  V_year INT;
+  V_month INT;
+  V_day INT;
+  V_dayinyear INT;
+  V_fyear DATE;
+  V_yearcounter DATE;
+  V_dayinmonth INT;
+  V_fmonthwithoutyear DATE;
+  V_monthcounter DATE;
+
+begin
+
+IF V_action = 'WD' THEN
+
+  V_workingday := (CASE WHEN SUBSTRING(V_param,1,1)=1 then 'SAT,' else '' END)+(CASE WHEN SUBSTRING(V_param,2,1)=1 then 'SUN,' else '' END)+
+(CASE WHEN SUBSTRING(V_param,3,1)=1 then 'MON,' else '' END)+(CASE WHEN SUBSTRING(V_param,4,1)=1 then 'TUE,' else '' END)+
+(CASE WHEN SUBSTRING(V_param,5,1)=1 then 'WED,' else '' END)+(CASE WHEN SUBSTRING(V_param,6,1)=1 then 'THU,' else '' END)+
+(CASE WHEN SUBSTRING(V_param,7,1)=1 then 'FRI,' else '' END);
+END IF;
+--------------------------------------
+IF V_action = 'Age' THEN
+V_pdate := CAST(V_param AS DATE);
+V_cdate := CAST(NOW() AS DATE);
+
+	V_pdate := CAST(V_pdate AS DATE);
+	V_cdate := CAST((V_cdate + INTERVAL '1 day') AS DATE);
+	V_day := DATE_PART('day', V_cdate - V_pdate);
+	V_fmonthwithoutyear := V_pdate;
+
+	V_month := 0;
+	V_monthcounter := V_fmonthwithoutyear;
+	WHILE(V_monthcounter<=V_cdate) LOOP
+		V_dayinmonth := DATE_PART('day', DATE_TRUNC('month', V_monthcounter) + INTERVAL '1 month - 1 day');
+		IF V_dayinmonth<=V_day THEN
+			V_day := V_day - V_dayinmonth;
+			V_month := V_month + 1;
+		END IF;
+		V_monthcounter := (V_monthcounter + INTERVAL '1 month');
+		V_dayinmonth := 0;
+	END LOOP;
+
+	V_year := CAST(V_month / 12 AS INT);
+	V_month := V_month - (V_year*12);
+
+	IF (V_pdate>V_cdate) THEN
+		V_workingday := '0 Y, 0 M, 0 D';
+	ELSE
+		V_workingday := CAST(COALESCE(V_year,0) AS VARCHAR(5))+' Y '+CAST(COALESCE(V_month,0) AS VARCHAR(5))+' M '+CAST(COALESCE(V_day,0) AS VARCHAR(5))+' D';
+	END IF;
+END IF;
+
+--------------------------------------
+return V_workingday;
+end; $$;
+
+
+ALTER FUNCTION public.checkvalue(v_param character varying, v_action character varying) OWNER TO postgres;
+
+SET default_tablespace = '';
+
+SET default_table_access_method = heap;
+
+--
+-- TOC entry 226 (class 1259 OID 16479)
+-- Name: cacus; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.cacus (
+    ztime timestamp(3) without time zone,
+    zutime timestamp(3) without time zone,
+    zauserid character varying(50),
+    zuuserid character varying(50),
+    zid integer NOT NULL,
+    xcus character varying(250) NOT NULL,
+    xorg character varying(250),
+    xmadd character varying(250),
+    xemail character varying(250),
+    xphone character varying(150),
+    xfax character varying(250),
+    xurl character varying(50),
+    xcrlimit numeric(20,2),
+    xgcus character varying(50),
+    xgsup character varying(50),
+    xstatuscus character varying(50),
+    xwh character varying(50),
+    xterritory character varying(50),
+    xmarket character varying(50),
+    xsp character varying(50),
+    xcrtermtype character varying(50),
+    xcrterms integer,
+    xpaymentterm character varying(50),
+    xdateeff date,
+    xdateexp date,
+    xso character varying(50),
+    xroute character varying(50),
+    xlastcrdate date,
+    xinvtoinvcr character varying(50),
+    xallowcrinv character varying(50),
+    xallbndisc character varying(50),
+    xref character varying(50),
+    xcontact character varying(250),
+    xdisc numeric(5,2),
+    xtype character varying(50),
+    xsupcat character varying(50),
+    xmobile character varying(40),
+    xpaymenttype character varying(50),
+    xcusold character varying(50),
+    xvatregno character varying(250),
+    xvatdef character varying(50),
+    zactive character varying(1),
+    xcity character varying(50),
+    xcountry character varying(50),
+    xtin character varying(50),
+    xlicense character varying(50),
+    xpostcode character varying(20),
+    xcontactphn character varying(50),
+    xalias character varying(500),
+    xnum integer,
+    xvatrate numeric(20,2),
+    xattn character varying(250),
+    xbank character varying(50),
+    xpadd character varying(500),
+    xoccupation character varying(50),
+    xregion character varying(50),
+    xdiscdetamt numeric(20,2),
+    xbranch character varying(50),
+    xporamt numeric(20,2),
+    xprdcounter integer,
+    xdeliloc character varying(250),
+    xdesignation character varying(50),
+    xcustype character varying(50),
+    xdelicontact character varying(100),
+    xdelicontactphn character varying(50),
+    xsalesperson character varying(50),
+    xtransshipment character varying(50),
+    xunderateinv character varying(50),
+    xnid character varying(50),
+    xcuscomptype character varying(50),
+    xdateinactive date,
+    xlocation character varying(150),
+    xowner character varying(50),
+    xownerph character varying(50),
+    xbin character varying(50),
+    xircno character varying(50),
+    xerc character varying(50),
+    xownership character varying(50),
+    xecoact character varying(50),
+    xdistrict character varying(50),
+    xdivision character varying(50),
+    xdm character varying(50),
+    xstatus character varying(50),
+    xacc character varying(50),
+    xacctype character varying(50),
+    xrouting character varying(50),
+    xswiftcode character varying(50),
+    xcur character varying(50),
+    xthana character varying(50),
+    xbeneficiary character varying(250),
+    xstype character varying(550),
+    xpreparer character varying(50),
+    xsignatory1 character varying(50),
+    xsigndate1 timestamp(3) without time zone,
+    xsignatory2 character varying(50),
+    xsigndate2 timestamp(3) without time zone,
+    xsignatory3 character varying(50),
+    xsigndate3 timestamp(3) without time zone,
+    xsignatory4 character varying(50),
+    xsigndate4 timestamp(3) without time zone,
+    xsignatory5 character varying(50),
+    xsigndate5 timestamp(3) without time zone,
+    xsignatory6 character varying(50),
+    xsigndate6 timestamp(3) without time zone,
+    xsignatory7 character varying(50),
+    xsigndate7 timestamp(3) without time zone,
+    xsignreject character varying(50),
+    xdatereject timestamp(3) without time zone,
+    xidsup character varying(8),
+    xsuperior2 character varying(8),
+    xsuperior3 character varying(8),
+    xsignplace integer,
+    xnote1 character varying(5000)
+);
+
+
+ALTER TABLE public.cacus OWNER TO postgres;
+
+--
+-- TOC entry 219 (class 1259 OID 16428)
+-- Name: caitem; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.caitem (
+    ztime timestamp(3) without time zone,
+    zutime timestamp(3) without time zone,
+    zauserid character varying(50),
+    zuuserid character varying(50),
+    zid integer NOT NULL,
+    xitem character varying(50) NOT NULL,
+    xdesc character varying(1000),
+    xgitem character varying(100),
+    xcitem character varying(50),
+    xcatitem character varying(100),
+    xrate numeric(20,3),
+    xunitpur character varying(50),
+    xcost numeric(20,2),
+    xvatamt numeric(20,2),
+    xrateexp numeric(20,2),
+    xhscode character varying(50),
+    xunit character varying(50),
+    xlong character varying(1000),
+    xtitem character varying(50),
+    xstype character varying(550),
+    xmrp numeric(20,5),
+    xdealerp numeric(20,5),
+    xpacking character varying(30),
+    xdisc numeric(5,2),
+    xdateeff date,
+    xdateexp date,
+    xspecification character varying(1500),
+    xpackqty numeric(20,2),
+    zactive character varying(1),
+    xdiscstatus character varying(50),
+    xpsize character varying(50),
+    xpnature character varying(50),
+    xbrand character varying(500),
+    xcfpur numeric(20,6),
+    xcfsel numeric(20,6),
+    xcfiss numeric(20,6),
+    xunitsel character varying(50),
+    xunitiss character varying(50),
+    xshelf character varying(50),
+    xvatrate numeric(20,2),
+    xminrate numeric(20,3),
+    xminqty numeric(20,3),
+    xunitpck character varying(50),
+    xtype character varying(50),
+    xcus character varying(250),
+    xitmedept character varying(50),
+    xitemsubdept character varying(50),
+    xpackweightnet numeric(20,2),
+    xstocktype character varying(50),
+    xstockcat character varying(50),
+    xnote character varying(5000),
+    xmaxqty numeric(20,3),
+    xprodnature character varying(50),
+    xitemnew character varying(50),
+    xitemserial character varying(50),
+    xyesno character varying(50),
+    xgenericname character varying(150),
+    xgenericdesc character varying(150),
+    xtypeobj character varying(50),
+    xsumtype character varying(50),
+    xdrugtype character varying(50),
+    xstrength character varying(50),
+    xroute character varying(50),
+    xwh character varying(50),
+    xbatmg character varying(50),
+    xorg character varying(50),
+    xreordqty numeric(20,2),
+    xtypeitem character varying(50)
+);
+
+
+ALTER TABLE public.caitem OWNER TO postgres;
+
+--
+-- TOC entry 218 (class 1259 OID 16421)
+-- Name: imtordetail; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.imtordetail (
+    ztime timestamp(3) without time zone,
+    zutime timestamp(3) without time zone,
+    zauserid character varying(50),
+    zuuserid character varying(50),
+    zid integer NOT NULL,
+    xtornum character varying(50) NOT NULL,
+    xrow integer NOT NULL,
+    xitem character varying(50),
+    xmasteritem character varying(50),
+    xqtyord numeric(20,3),
+    xunit character varying(50),
+    xrate numeric(20,3),
+    xlineamt numeric(20,2),
+    xqtyreq numeric(20,2),
+    xqtycom numeric(20,3),
+    xstype character varying(550),
+    xnote character varying(5000),
+    xdocrow integer,
+    xprepqty numeric(20,2),
+    xdphqty numeric(20,2),
+    xqtypor numeric(20,3),
+    xqtyalc numeric(20,3),
+    xbrand character varying(500),
+    xserial character varying(150),
+    xqtycrn numeric(20,2),
+    xsrnum character varying(50),
+    xdate date,
+    xbinref character varying(50),
+    xnote1 character varying(5000),
+    xvatrate numeric(20,2),
+    xfwh character varying(50),
+    xtwh character varying(50),
+    xacc character varying(50),
+    xsub character varying(50),
+    xfleet character varying(100),
+    xbatch character varying(20),
+    xcode character varying(100),
+    xqty numeric(20,2),
+    xdateexp timestamp(3) without time zone
+);
+
+
+ALTER TABLE public.imtordetail OWNER TO postgres;
+
+--
+-- TOC entry 217 (class 1259 OID 16414)
+-- Name: imtorheader; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.imtorheader (
+    ztime timestamp(3) without time zone,
+    zutime timestamp(3) without time zone,
+    zauserid character varying(50),
+    zuuserid character varying(50),
+    zid integer NOT NULL,
+    xtornum character varying(50) NOT NULL,
+    xdate date,
+    xgrnnum character varying(50),
+    xdatecom date,
+    xlong character varying(1000),
+    xref character varying(50),
+    xwh character varying(50),
+    xfwh character varying(50),
+    xtwh character varying(50),
+    xstatustor character varying(50),
+    xdocrow integer,
+    xstatusreq character varying(50),
+    xcus character varying(250),
+    xporeqnum character varying(50),
+    xdaterec timestamp(3) without time zone,
+    xstatusrec character varying(50),
+    xregi character varying(50),
+    xidsup character varying(8),
+    xrevision integer,
+    xpreparer character varying(50),
+    xsignatory1 character varying(50),
+    xsigndate1 timestamp(3) without time zone,
+    xsignatory2 character varying(50),
+    xsigndate2 timestamp(3) without time zone,
+    xsignatory3 character varying(50),
+    xsigndate3 timestamp(3) without time zone,
+    xsignatory4 character varying(50),
+    xsigndate4 timestamp(3) without time zone,
+    xsignatory5 character varying(50),
+    xsigndate5 timestamp(3) without time zone,
+    xsignatory6 character varying(50),
+    xsigndate6 timestamp(3) without time zone,
+    xsignatory7 character varying(50),
+    xsigndate7 timestamp(3) without time zone,
+    xshift character varying(50),
+    xdatereq timestamp(3) without time zone,
+    xsofficer character varying(50),
+    xdateso timestamp(3) without time zone,
+    xsrnum character varying(50),
+    xsuperior2 character varying(8),
+    xsuperior3 character varying(8),
+    xtrn character(4),
+    xtitem character varying(50),
+    xsignreject character varying(50),
+    xdatereject timestamp(3) without time zone,
+    xnote character varying(5000),
+    xnote1 character varying(5000),
+    xnote2 character varying(500),
+    xnote3 character varying(500),
+    xnote4 character varying(500),
+    xnote5 character varying(500),
+    xbackground character varying(2500),
+    xacc character varying(50),
+    xreqtype character varying(50),
+    xstatusap character varying(50),
+    xstatusjv character varying(50),
+    xvoucher character varying(50),
+    xloannum character varying(50),
+    xprodnature character varying(50),
+    xstatusloan character varying(50),
+    xtype character varying(50),
+    xdategl date,
+    xtypeobj character varying(50),
+    xproject character varying(50),
+    xbuilding character varying(50),
+    xappnote character varying(500),
+    xassetcode character varying(50),
+    xloanature character varying(50),
+    xmoprcs character varying(50),
+    xblno character varying(50),
+    xlorryno character varying(50),
+    xvessel character varying(50),
+    xempunit character varying(50),
+    xcode character varying(100),
+    xhrc1 character varying(50),
+    xhrc2 character varying(50),
+    xhrc3 character varying(50),
+    xhrc4 character varying(50),
+    xhrc5 character varying(50),
+    xstaff character varying(50),
+    xordernum character varying(50),
+    xbatch character varying(20),
+    xparentitem character varying(50),
+    xqtyinsp numeric(20,3),
+    xsignatoryrec character varying(50),
+    xsignatorytrans character varying(50),
+    xstatus1 character varying(50),
+    xstatus character varying(50),
+    xtypesr character varying(50),
+    xstatussr character varying(50),
+    xsign1 character varying(100),
+    xsign2 character varying(100),
+    xsign3 character varying(100),
+    xsignplace integer,
+    xprepdate timestamp(3) without time zone
+);
+
+
+ALTER TABLE public.imtorheader OWNER TO postgres;
+
+--
+-- TOC entry 222 (class 1259 OID 16450)
+-- Name: imtrn; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.imtrn (
+    ztime timestamp(3) without time zone,
+    zutime timestamp(3) without time zone,
+    zauserid character varying(50),
+    zuuserid character varying(50),
+    zid integer NOT NULL,
+    ximtrnnum character varying(50) NOT NULL,
+    xitem character varying(50),
+    xwh character varying(50),
+    xdate date,
+    xqty integer,
+    xval numeric(20,2),
+    xvalpost numeric(20,2),
+    xdocnum character varying(50),
+    xdocrow integer,
+    xnote character varying(5000),
+    xsign integer,
+    xunit character varying(50),
+    xrate numeric(20,3),
+    xref character varying(50),
+    xstatusjv character varying(50),
+    xvoucher character varying(50),
+    xvatrate numeric(20,2),
+    xvatamt numeric(20,2),
+    xbatch character varying(20),
+    xpiref character varying(150),
+    xcqtyuse numeric(20,3),
+    xissuetype character varying(150),
+    xordernum character varying(50),
+    xlot character varying(50),
+    xstatus character varying(50),
+    xcus character varying(250),
+    xregi character varying(50),
+    xdoctype character varying(50),
+    xqtystk numeric(20,0),
+    xserial character varying(150),
+    xrateavg numeric(20,5),
+    xqtybac numeric(20,3),
+    xtrn character(4),
+    xproject character varying(50),
+    xassetcode character varying(50),
+    xbinref character varying(50),
+    xcode character varying(100),
+    xhrc1 character varying(50),
+    xhrc2 character varying(50),
+    xhrc3 character varying(50),
+    xhrc4 character varying(50),
+    xhrc5 character varying(50),
+    xyear integer,
+    xper integer,
+    xcostcenter character varying(50),
+    xdeptname character varying(50),
+    xgitem character varying(100),
+    xtypeobj character varying(50),
+    xissueto character varying(50),
+    xcostrow integer,
+    xacc character varying(50),
+    xsub character varying(50),
+    xfleet character varying(100),
+    xtwh character varying(50),
+    xdateexp timestamp(3) without time zone,
+    xcottontype character varying(200)
+);
+
+
+ALTER TABLE public.imtrn OWNER TO postgres;
+
+--
+-- TOC entry 221 (class 1259 OID 16443)
+-- Name: pdmst; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.pdmst (
+    ztime timestamp(3) without time zone,
+    zutime timestamp(3) without time zone,
+    zauserid character varying(50),
+    zuuserid character varying(50),
+    zid integer NOT NULL,
+    xstaff character varying(50) NOT NULL,
+    xname character varying(450),
+    xfname character varying(150),
+    xmname character varying(150),
+    xmadd character varying(250),
+    xpadd character varying(500),
+    xbirthdate date,
+    xsex character varying(50),
+    xmstat character varying(50),
+    xgroup character varying(50),
+    xvillage character varying(50),
+    xpost character varying(50),
+    xlong character varying(1000),
+    xreplaceid character varying(40),
+    xtypeposition character varying(40),
+    xdeptname character varying(50),
+    xsec character varying(50),
+    xdesignation character varying(50),
+    xdatejoin date,
+    xgrade character varying(50),
+    xemail character varying(250),
+    xenddate date,
+    xretdate date,
+    xotapplicable character varying(50),
+    xbatch character varying(20),
+    xsalute character varying(50),
+    xspouse character varying(50),
+    xempstatus character varying(50),
+    xlocation character varying(150),
+    xemname character varying(50),
+    xrelation character varying(50),
+    xemcmobile character varying(40),
+    xmobile character varying(40),
+    xhomephone character varying(150),
+    xempjobstatus character varying(50),
+    xdistrict character varying(50),
+    xdatecom date,
+    xinclude character varying(50),
+    xbank character varying(50),
+    xdesc character varying(1000),
+    xacc character varying(50),
+    xprobenddate timestamp(3) without time zone,
+    xregino character varying(50),
+    xregiexpdate timestamp(3) without time zone,
+    xrehire character varying(1),
+    xthana character varying(50),
+    xnid character varying(50),
+    xdatejoinp date,
+    xregtype character varying(50),
+    xposition character varying(50),
+    xtin character varying(50),
+    xempcategory character varying(50),
+    xstatus character varying(50),
+    xsid character varying(50),
+    xcar character varying(50),
+    ximage bytea,
+    xbloodgroup character varying(50),
+    xphone character varying(150),
+    xgross numeric(20,2),
+    xleavecount numeric(20,2),
+    xhrc1 character varying(50),
+    xhrc2 character varying(50),
+    xhrc3 character varying(50),
+    xhrc4 character varying(50),
+    xplan character varying(50),
+    xsplan character varying(50),
+    xhour numeric(20,2),
+    xrate numeric(20,3),
+    xnimage bytea,
+    xreligion character varying(50),
+    xsuperiorsp character varying(8),
+    xemptype character varying(50),
+    zactive character varying(1),
+    xsignature bytea,
+    xfile character varying(50),
+    xidsup character varying(8),
+    xempposition character varying(1),
+    xgrossold numeric(20,2),
+    xsignatory character varying(50),
+    xrouting character varying(50),
+    xacctype character varying(50),
+    xempbank character varying(50),
+    xemailc character varying(50),
+    xfstname character varying(150),
+    xlstname character varying(500),
+    xbankamt numeric(20,2),
+    xcashamt numeric(20,2),
+    xempgrade character varying(50),
+    xsection character varying(50),
+    xshift character varying(50),
+    xemptimein character varying(6),
+    xemptimeout character varying(6),
+    xpfconrate numeric(20,2),
+    xpfdef character varying(50),
+    xitdef character varying(50),
+    xadminid character varying(50),
+    xweekday character varying(50),
+    xwkndnotapp character varying(1),
+    xnum integer,
+    xlastcrdate date,
+    xhdayapp character varying(1),
+    xtaxzone character varying(50),
+    xenddtcontract date,
+    xsuperior2 character varying(8),
+    xsuperior3 character varying(8),
+    xsuperior4 character varying(8),
+    xsuperior5 character varying(8),
+    xsuperior6 character varying(8),
+    xstatus1 character varying(50),
+    xstatus2 character varying(50),
+    xstatus3 character varying(50),
+    xnote1 character varying(5000),
+    xnote2 character varying(500),
+    xtaxamt numeric(20,2),
+    xdivision character varying(50),
+    xarea character varying(50),
+    xaccname character varying(50),
+    xbasic numeric(20,2),
+    xmtleavebal integer,
+    xplanchange character varying(50),
+    xempunit character varying(50),
+    xwh character varying(50),
+    xnationality character varying(50),
+    xjobtitle character varying(50),
+    xmdlname character varying(100),
+    xprofdegree character varying(100)
+);
+
+
+ALTER TABLE public.pdmst OWNER TO postgres;
+
+--
+-- TOC entry 224 (class 1259 OID 16464)
+-- Name: pogrndetail; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.pogrndetail (
+    ztime timestamp(3) without time zone,
+    zutime timestamp(3) without time zone,
+    zauserid character varying(50),
+    zuuserid character varying(50),
+    zid integer NOT NULL,
+    xgrnnum character varying(50) NOT NULL,
+    xrow integer NOT NULL,
+    xitem character varying(50),
+    xqtygrn numeric(20,3),
+    xunitpur character varying(50),
+    xrate numeric(20,3),
+    xlong character varying(1000),
+    xlineamt numeric(20,2),
+    xbatch character varying(20),
+    xdateexp timestamp(3) without time zone,
+    xdisc numeric(5,2),
+    xdiscf numeric(20,2),
+    xdocrow integer,
+    xcfpur numeric(20,6),
+    xqtybonus integer,
+    xpornum character varying(50),
+    xtype character varying(50),
+    xrategrn numeric(20,4),
+    xvatamt numeric(20,2),
+    xserial character varying(150),
+    xbase numeric(20,2),
+    xqtycom numeric(20,3),
+    xstatusimgl character varying(50),
+    xqtyinsp numeric(20,3),
+    xvalpo numeric(20,2),
+    xqtyprn numeric(20,2),
+    xqtyrec numeric(20,3),
+    xqtyclaim numeric(20,3),
+    xbinref character varying(50),
+    xexchbuyer numeric(20,6),
+    xttexch numeric(20,6),
+    xbuyeramt numeric(20,2),
+    xttamount numeric(20,2),
+    xacc character varying(50),
+    xcdrate numeric(20,2),
+    xcdamt numeric(20,2),
+    xrdrate numeric(20,2),
+    xrdamt numeric(20,2),
+    xsupptaxrate numeric(20,2),
+    xsupptaxamt numeric(20,2),
+    xvatrate numeric(20,2),
+    xait numeric(20,2),
+    xaitamt numeric(20,2),
+    xatrate numeric(20,2),
+    xatamt numeric(20,2),
+    xqtygain numeric(20,3),
+    xprimebuyer numeric(20,2),
+    xttbase numeric(20,2),
+    xttbuyer numeric(20,2),
+    xcpoqty numeric(20,2),
+    xsub character varying(50),
+    xfleet character varying(100),
+    xcode character varying(100),
+    xlot character varying(200),
+    xcottontype character varying(200),
+    xqtybonusgrn numeric(20,2)
+);
+
+
+ALTER TABLE public.pogrndetail OWNER TO postgres;
+
+--
+-- TOC entry 223 (class 1259 OID 16457)
+-- Name: pogrnheader; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.pogrnheader (
+    ztime timestamp(3) without time zone,
+    zutime timestamp(3) without time zone,
+    zauserid character varying(50),
+    zuuserid character varying(50),
+    zid integer NOT NULL,
+    xgrnnum character varying(50) NOT NULL,
+    xdate timestamp(3) without time zone,
+    xsup character varying(50),
+    xorg character varying(250),
+    xstatusgrn character varying(50),
+    xref character varying(50),
+    xpornum character varying(50),
+    xnote character varying(5000),
+    xcur character varying(50),
+    xexch numeric(20,6),
+    xlcno character varying(50),
+    xinvnum character varying(50),
+    xtype character varying(50),
+    xprimetotamt numeric(20,2),
+    xbasetotamt numeric(20,2),
+    xwh character varying(50),
+    xstatusap character varying(50),
+    xstatusjv character varying(50),
+    xdisc numeric(5,2),
+    xdiscf numeric(20,2),
+    xdocnum character varying(50),
+    xait numeric(20,2),
+    xaitf numeric(20,2),
+    xvatrate numeric(20,2),
+    xdiscamt numeric(20,2),
+    xvoucher character varying(50),
+    xadjustment numeric(20,2),
+    xdategl date,
+    xtotamt numeric(20,2),
+    xordernum character varying(50),
+    xcus character varying(250),
+    xsign integer,
+    xexpirydate date,
+    xlctype character varying(50),
+    xregi character varying(50),
+    xstaff character varying(50),
+    xpaymentterm character varying(50),
+    xbank character varying(50),
+    xsuperiorsp character varying(20),
+    xporeqnum character varying(50),
+    xtornum character varying(50),
+    xadjnum character varying(50),
+    xpafnum character varying(50),
+    xstatus character varying(50),
+    xacc character varying(50),
+    xsub character varying(50),
+    xcurbuyer character varying(50),
+    xexchbuyer numeric(20,6),
+    xttcur character varying(50),
+    xttexch numeric(20,6),
+    xstatusimgl character varying(50),
+    xprimebuyer numeric(20,2),
+    xttbuyer numeric(20,2),
+    xstatusjvgl character varying(50),
+    xstatusapgl character varying(50),
+    xpreparer character varying(50),
+    xsignatory1 character varying(50),
+    xsigndate1 timestamp(3) without time zone,
+    xsignatory2 character varying(50),
+    xsigndate2 timestamp(3) without time zone,
+    xsignatory3 character varying(50),
+    xsigndate3 timestamp(3) without time zone,
+    xsignatory4 character varying(50),
+    xsigndate4 timestamp(3) without time zone,
+    xsignatory5 character varying(50),
+    xsigndate5 timestamp(3) without time zone,
+    xsignatory6 character varying(50),
+    xsigndate6 timestamp(3) without time zone,
+    xsignatory7 character varying(50),
+    xsigndate7 timestamp(3) without time zone,
+    xsuperior2 character varying(8),
+    xsuperior3 character varying(8),
+    xsignreject character varying(50),
+    xdatereject timestamp(3) without time zone,
+    xacccr character varying(50),
+    xpercent numeric(20,2),
+    xtrn character(4),
+    xstatusinsp character varying(50),
+    xfwh character varying(50),
+    xamtother numeric(20,2),
+    xfreightcost numeric(20,2),
+    xfreightbase numeric(20,2),
+    xproject character varying(50),
+    xchallandate character varying(50),
+    xstatusdoc character varying(50),
+    xstatusclaim character varying(50),
+    xstatusreq character varying(50),
+    xtypeobj character varying(50),
+    xbillno character varying(50),
+    xbilldate date,
+    xblno character varying(50),
+    xtankno character varying(50),
+    xempunit character varying(50),
+    xlong character varying(1000),
+    xstatuspa character varying(50),
+    xcldate date,
+    xstatusaccrual character varying(50),
+    xvoucheraccrual character varying(50),
+    xassetcode character varying(50),
+    xaitrule character varying(50),
+    xyear integer,
+    xper integer,
+    xvatamt numeric(20,2),
+    xaitamt numeric(20,2),
+    xsignatory8 character varying(50),
+    xsigndate8 timestamp(3) without time zone,
+    xsignatory9 character varying(50),
+    xsigndate9 timestamp(3) without time zone,
+    xgrninvno character varying(50),
+    xinvvalue numeric(20,3),
+    xstatusinv character varying(50),
+    xpreparer2 character varying(50),
+    xsignreject2 character varying(50),
+    xdatereject2 timestamp(3) without time zone,
+    xnote1 character varying(5000),
+    xboeno character varying(50),
+    xdateboe date,
+    xdaterebate date,
+    xpodate character varying(50),
+    xprepdate timestamp(3) without time zone,
+    xsign1 character varying(20),
+    xsignplace integer
+);
+
+
+ALTER TABLE public.pogrnheader OWNER TO postgres;
+
+--
+-- TOC entry 225 (class 1259 OID 16471)
+-- Name: pogrnitemcost; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.pogrnitemcost (
+    ztime timestamp(3) without time zone,
+    zutime timestamp(3) without time zone,
+    zauserid character varying(50),
+    zuuserid character varying(50),
+    zid integer NOT NULL,
+    xgrnnum character varying(50) NOT NULL,
+    xrow integer NOT NULL,
+    xcostrow integer NOT NULL,
+    xaccdr character varying(50),
+    xacccr character varying(50),
+    xcus character varying(250),
+    xprime numeric(20,2),
+    xnote character varying(5000),
+    xtype character varying(50),
+    xstatusjv character varying(50),
+    xdate date,
+    xvoucher character varying(50),
+    xtrn character(4),
+    xpornum character varying(50)
+);
+
+
+ALTER TABLE public.pogrnitemcost OWNER TO postgres;
+
+--
+-- TOC entry 220 (class 1259 OID 16436)
+-- Name: userstore; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.userstore (
+    ztime timestamp(3) without time zone,
+    zutime timestamp(3) without time zone,
+    zauserid character varying(50),
+    zuuserid character varying(50),
+    zid integer NOT NULL,
+    zemail character varying(50) NOT NULL,
+    xwh character varying(50) NOT NULL,
+    xposition character varying(50),
+    xlong character varying(1000),
+    zactive character varying(1)
+);
+
+
+ALTER TABLE public.userstore OWNER TO postgres;
+
+--
+-- TOC entry 215 (class 1259 OID 16400)
+-- Name: xcodes; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.xcodes (
+    ztime timestamp(3) without time zone,
+    zutime timestamp(3) without time zone,
+    zauserid character varying(50),
+    zuuserid character varying(50),
+    zid integer NOT NULL,
+    xtype character varying(50) NOT NULL,
+    xcode character varying(100) NOT NULL,
+    xlong character varying(1000),
+    zactive character varying(20),
+    xacc character varying(50),
+    xaccvat character varying(50),
+    xaccdisc character varying(50),
+    xaccait character varying(50),
+    xaccret character varying(50),
+    xaccpur character varying(50),
+    xaccwo character varying(50),
+    xprops character varying(250),
+    xmadd character varying(250),
+    xphone character varying(150),
+    xfax character varying(250),
+    xemail character varying(250),
+    xarea character varying(50),
+    xwh character varying(50),
+    xregion character varying(50),
+    xfield character varying(50),
+    xterritory character varying(50),
+    xhrc1 character varying(50),
+    xdeptname character varying(50),
+    xtypeobj character varying(50),
+    xtrcode character varying(250),
+    xtargetshare numeric(20,2),
+    xpercent numeric(20,2),
+    xaccother character varying(50),
+    xtwh character varying(50),
+    xshiftimin time(6) without time zone,
+    xshiftimout time(6) without time zone,
+    xattimecon character varying(6),
+    xemptimeout character varying(6),
+    xincholiday character varying(50),
+    xtypestore character varying(50),
+    xproject character varying(50),
+    xaccreg character varying(50),
+    xaccdr character varying(50),
+    xacccash character varying(50),
+    xgtype character varying(50),
+    xvatrate numeric(20,2),
+    xmaxbal numeric(20,2),
+    xapplyat character varying(50),
+    xappleave character varying(1),
+    xservicetenure integer,
+    xmonthlymax integer,
+    xprofitcntrcat character varying(50),
+    xdivision character varying(50),
+    xdistrict character varying(50),
+    xprofitcntr character varying(50)
+);
+
+
+ALTER TABLE public.xcodes OWNER TO postgres;
+
+--
+-- TOC entry 227 (class 1259 OID 16486)
+-- Name: xtrn; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.xtrn (
+    ztime timestamp(3) without time zone,
+    zutime timestamp(3) without time zone,
+    zauserid character varying(50),
+    zuuserid character varying(50),
+    zid integer NOT NULL,
+    xtypetrn character varying(50) NOT NULL,
+    xtrn character(4) NOT NULL,
+    xaction character varying(50),
+    xdesc character varying(1000),
+    xnum integer,
+    xinc integer,
+    xwh character varying(50),
+    zactive character varying(1),
+    xacc character varying(50)
+);
+
+
+ALTER TABLE public.xtrn OWNER TO postgres;
+
+--
+-- TOC entry 228 (class 1259 OID 16493)
+-- Name: xtrnp; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.xtrnp (
+    ztime timestamp(3) without time zone,
+    zutime timestamp(3) without time zone,
+    zauserid character varying(50),
+    zuuserid character varying(50),
+    zid integer NOT NULL,
+    xtypetrn character varying(50) NOT NULL,
+    xtrn character(4) NOT NULL,
+    xtyperel character varying(50) NOT NULL,
+    xrel character(4),
+    xrelbn character(4),
+    xreltn character(4),
+    zactive character varying(1)
+);
+
+
+ALTER TABLE public.xtrnp OWNER TO postgres;
+
+--
+-- TOC entry 229 (class 1259 OID 16498)
+-- Name: xuserpermits; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.xuserpermits (
+    ztime timestamp(3) without time zone,
+    zutime timestamp(3) without time zone,
+    zauserid character varying(50),
+    zuuserid character varying(50),
+    zid integer NOT NULL,
+    zemail character varying(50) NOT NULL,
+    xmenu character varying(50) NOT NULL,
+    xoption character varying(50) NOT NULL,
+    xparentmenu character varying(250) NOT NULL,
+    xparentoption character varying(250) NOT NULL,
+    zscreen character varying(50)
+);
+
+
+ALTER TABLE public.xuserpermits OWNER TO postgres;
+
+--
+-- TOC entry 245 (class 1259 OID 24590)
+-- Name: xusers; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.xusers (
+    ztime timestamp without time zone,
+    zutime timestamp without time zone,
+    zauserid character varying(50),
+    zuuserid character varying(50),
+    zid integer NOT NULL,
+    zemail character varying(50) NOT NULL,
+    xpassword character varying(50),
+    xaccess character varying(50),
+    xdformat character varying(50),
+    xdsep character varying(50),
+    xrole character varying(50),
+    zactive character varying(10),
+    xlastlogdate timestamp without time zone,
+    xname character varying(450),
+    zaip character varying(50),
+    zuip character varying(50),
+    xwh character varying(50),
+    xsp character varying(50),
+    xoldpass character varying(50),
+    xposition character varying(50),
+    zscreen character varying(50),
+    xproject character varying(50),
+    xyesno character varying(50),
+    zactiveapp character varying(1),
+    xnote character varying(5000),
+    xdateexp date,
+    zactiveopapp character varying(1),
+    xdefpass character varying(100),
+    xlastcpdate timestamp without time zone,
+    xyesno2 character varying(50)
+);
+
+
+ALTER TABLE public.xusers OWNER TO postgres;
+
+--
+-- TOC entry 230 (class 1259 OID 16505)
+-- Name: xusersadmin; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.xusersadmin (
+    ztime timestamp(3) without time zone,
+    zutime timestamp(3) without time zone,
+    zauserid character varying(50),
+    zuuserid character varying(50),
+    zid integer NOT NULL,
+    xrow integer NOT NULL,
+    xstaff character varying(50) NOT NULL,
+    xdate timestamp(3) without time zone,
+    xterritory character varying(50),
+    xzone character varying(50),
+    xdivision character varying(50),
+    xbusinesscheck character varying(50),
+    xactivetype character varying(50),
+    xtype character varying(50),
+    zactive character varying(1),
+    xyesno character varying(50),
+    xyesno1 character varying(50),
+    xyesno2 character varying(50),
+    xstatus character varying(50),
+    xyesno3 character varying(50),
+    xyesno4 character varying(50),
+    xyesno5 character varying(50),
+    xyesno6 character varying(50),
+    xyesno7 character varying(50),
+    xtanks character varying(50),
+    xpipes character varying(50),
+    xdoors character varying(50),
+    xsinks character varying(50),
+    xuseractive character varying(50),
+    xappactive character varying(50),
+    xopactive character varying(50),
+    xnum integer
+);
+
+
+ALTER TABLE public.xusersadmin OWNER TO postgres;
+
+--
+-- TOC entry 232 (class 1259 OID 16513)
+-- Name: zaudittrail; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.zaudittrail (
+    ztime timestamp(3) without time zone,
+    zid integer,
+    zauditid integer NOT NULL,
+    zemail character varying(50),
+    zscreen character varying(50),
+    zstatement character varying(2000),
+    zpkey character varying(50),
+    zmessage character varying(2000),
+    zcommand character varying(50),
+    zaip character varying(50),
+    zcapstatement character varying(2000),
+    zfstatement character varying(2000)
+);
+
+
+ALTER TABLE public.zaudittrail OWNER TO postgres;
+
+--
+-- TOC entry 231 (class 1259 OID 16512)
+-- Name: zaudittrail_zauditid_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+ALTER TABLE public.zaudittrail ALTER COLUMN zauditid ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.zaudittrail_zauditid_seq
+    START WITH 10
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- TOC entry 234 (class 1259 OID 16521)
+-- Name: zaudittraildel; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.zaudittraildel (
+    ztime timestamp(3) without time zone,
+    zid integer,
+    zauditid integer NOT NULL,
+    zemail character varying(50),
+    zscreen character varying(50),
+    zstatement character varying(2000),
+    zpkey character varying(50),
+    zmessage character varying(2000),
+    zcommand character varying(50),
+    zaip character varying(50)
+);
+
+
+ALTER TABLE public.zaudittraildel OWNER TO postgres;
+
+--
+-- TOC entry 233 (class 1259 OID 16520)
+-- Name: zaudittraildel_zauditid_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+ALTER TABLE public.zaudittraildel ALTER COLUMN zauditid ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.zaudittraildel_zauditid_seq
+    START WITH 10
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- TOC entry 216 (class 1259 OID 16407)
+-- Name: zbusiness; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.zbusiness (
+    ztime timestamp(3) without time zone,
+    zutime timestamp(3) without time zone,
+    zid integer NOT NULL,
+    xshort character varying(50),
+    xtaxnum character varying(150),
+    zorg character varying(50),
+    xcity character varying(50),
+    xstate character varying(50),
+    xzip character varying(150),
+    xcountry character varying(50),
+    xphone character varying(500),
+    xfax character varying(300),
+    xcontact character varying(150),
+    xemail character varying(50),
+    xurl character varying(50),
+    xdformat character varying(50),
+    xdsep character varying(50),
+    xtimage character varying(250),
+    xbimage character varying(250),
+    xcustom character varying(500),
+    zactive character varying(1),
+    zemail character varying(50),
+    xmadd character varying(500),
+    zauserid character varying(50),
+    zuuserid character varying(50),
+    zaip character varying(50),
+    zuip character varying(50),
+    xsignatory character varying(50),
+    xdesignation character varying(50),
+    xpadd character varying(500),
+    ximage bytea,
+    xvatregno character varying(150),
+    xtin character varying(150),
+    xcur character varying(150),
+    xcat character varying(50),
+    xnatureofbusiness character varying(250),
+    xnatureoffinoper character varying(250),
+    xetin character varying(50),
+    xaccname character varying(50),
+    xbank character varying(50),
+    xbranch character varying(50),
+    xbacc character varying(50),
+    xacctype character varying(50),
+    xrouting character varying(50),
+    xauthorsign bytea,
+    xbinadd character varying(250),
+    xvatdepstacc character varying(50),
+    xcomcode character varying(50),
+    xshortname character varying(50),
+    xcode character varying(50),
+    xurlupload character varying(250),
+    xbtype character varying(20),
+    xtype character varying(20)
+);
+
+
+ALTER TABLE public.zbusiness OWNER TO postgres;
+
+--
+-- TOC entry 235 (class 1259 OID 16528)
+-- Name: zhashlog; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.zhashlog (
+    ztime timestamp(3) without time zone,
+    zutime timestamp(3) without time zone,
+    zauserid character varying(50),
+    zuuserid character varying(50),
+    zid integer NOT NULL,
+    xtornum character varying(50) NOT NULL,
+    xdate timestamp(3) without time zone,
+    xidsup character varying(8) NOT NULL,
+    xencode character varying(5000) NOT NULL
+);
+
+
+ALTER TABLE public.zhashlog OWNER TO postgres;
+
+--
+-- TOC entry 236 (class 1259 OID 16535)
+-- Name: zlogintrail; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.zlogintrail (
+    zid integer,
+    zsessionid character varying(150) NOT NULL,
+    zremip character varying(50),
+    zserip character varying(50),
+    zemail character varying(50),
+    zlogintime timestamp(3) without time zone,
+    zlogouttime timestamp(3) without time zone,
+    zuseragent character varying(2000),
+    xtype character varying(50)
+);
+
+
+ALTER TABLE public.zlogintrail OWNER TO postgres;
+
+--
+-- TOC entry 238 (class 1259 OID 16543)
+-- Name: zlogs; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.zlogs (
+    ztime timestamp(3) without time zone,
+    zutime timestamp(3) without time zone,
+    zid integer,
+    zerrorid integer NOT NULL,
+    zscreen character varying(50),
+    zemail character varying(50),
+    zerrornum character varying(50),
+    zstatement character varying(2000),
+    zmessage character varying(2000),
+    zauserid character varying(50),
+    zuuserid character varying(50),
+    zaip character varying(50),
+    zuip character varying(50)
+);
+
+
+ALTER TABLE public.zlogs OWNER TO postgres;
+
+--
+-- TOC entry 237 (class 1259 OID 16542)
+-- Name: zlogs_zerrorid_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+--
+
+ALTER TABLE public.zlogs ALTER COLUMN zerrorid ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.zlogs_zerrorid_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- TOC entry 239 (class 1259 OID 16550)
+-- Name: zreject; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.zreject (
+    ztime timestamp(3) without time zone,
+    zutime timestamp(3) without time zone,
+    zauserid character varying(50),
+    zuuserid character varying(50),
+    zid integer NOT NULL,
+    xtrnnum character varying(50) NOT NULL,
+    xrow integer NOT NULL,
+    xdate date,
+    xdatereject timestamp(3) without time zone,
+    xcus character varying(250),
+    xnote character varying(5000),
+    xtrn character(4),
+    xpreparer character varying(50),
+    xidsup character varying(8),
+    xsignatory1 character varying(50),
+    xsigndate1 timestamp(3) without time zone,
+    xstatus character varying(50),
+    xfwh character varying(50),
+    xtwh character varying(50),
+    xsignatory2 character varying(50),
+    xsigndate2 timestamp(3) without time zone,
+    xsignatory3 character varying(50),
+    xsigndate3 timestamp(3) without time zone,
+    xsignatory4 character varying(50),
+    xsigndate4 timestamp(3) without time zone,
+    xsignatory5 character varying(50),
+    xsigndate5 timestamp(3) without time zone,
+    xstatustor character varying(50),
+    xstatusrec character varying(50),
+    xstatusreq character varying(50),
+    xregi character varying(50)
+);
+
+
+ALTER TABLE public.zreject OWNER TO postgres;
+
+--
+-- TOC entry 240 (class 1259 OID 16557)
+-- Name: zscreendetail; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.zscreendetail (
+    ztime timestamp(3) without time zone,
+    zutime timestamp(3) without time zone,
+    zid integer NOT NULL,
+    zauserid character varying(50),
+    zuuserid character varying(50),
+    zemail character varying(50),
+    zscreen character varying(50) NOT NULL,
+    xfields character varying(50),
+    xcaption character varying(500),
+    xoption character varying(50),
+    xrow integer NOT NULL,
+    xtype character varying(50),
+    zactive character varying(1)
+);
+
+
+ALTER TABLE public.zscreendetail OWNER TO postgres;
+
+--
+-- TOC entry 241 (class 1259 OID 16564)
+-- Name: zscreenheader; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.zscreenheader (
+    ztime timestamp(3) without time zone,
+    zutime timestamp(3) without time zone,
+    zid integer NOT NULL,
+    zauserid character varying(50),
+    zuuserid character varying(50),
+    zemail character varying(50),
+    zscreen character varying(50) NOT NULL,
+    xdesc character varying(1000),
+    xfields character varying(50),
+    xoption character varying(50),
+    xtype character varying(50),
+    zactive character varying(1)
+);
+
+
+ALTER TABLE public.zscreenheader OWNER TO postgres;
+
+--
+-- TOC entry 242 (class 1259 OID 16571)
+-- Name: zstakeholder; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.zstakeholder (
+    ztime timestamp(3) without time zone,
+    zutime timestamp(3) without time zone,
+    zauserid character varying(50),
+    zuuserid character varying(50),
+    zid integer NOT NULL,
+    xrow integer NOT NULL,
+    xstaff character varying(50),
+    xname character varying(450),
+    xtitle character varying(1000),
+    xproject character varying(50),
+    xdeptname character varying(50),
+    xdesignation character varying(50),
+    xposition character varying(50),
+    xmobile character varying(40),
+    xemail character varying(250),
+    xrem character varying(1000)
+);
+
+
+ALTER TABLE public.zstakeholder OWNER TO postgres;
+
+--
+-- TOC entry 243 (class 1259 OID 16578)
+-- Name: zstatus; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.zstatus (
+    ztime timestamp(3) without time zone,
+    zutime timestamp(3) without time zone,
+    zauserid character varying(50),
+    zuuserid character varying(50),
+    zid integer NOT NULL,
+    xnum integer NOT NULL,
+    xlong character varying(200) NOT NULL,
+    zactive character varying(1)
+);
+
+
+ALTER TABLE public.zstatus OWNER TO postgres;
+
+--
+-- TOC entry 244 (class 1259 OID 16583)
+-- Name: zusers; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.zusers (
+    ztime timestamp(3) without time zone,
+    zutime timestamp(3) without time zone,
+    zemail character varying(50) NOT NULL,
+    xpassword character varying(50),
+    xsalute character varying(50),
+    xfirst character varying(50),
+    xmiddle character varying(50),
+    xlast character varying(50),
+    xtitle character varying(50),
+    xorg character varying(50),
+    xadd1 character varying(50),
+    xadd2 character varying(50),
+    xcity character varying(50),
+    xstate character varying(50),
+    xzip character varying(50),
+    xcountry character varying(50),
+    xphone character varying(40),
+    xfax character varying(50),
+    xurl character varying(50),
+    zactive character varying(1),
+    zref character varying(50),
+    xemailc character varying(50),
+    zaip character varying(50),
+    zuip character varying(50),
+    rowguid uuid NOT NULL
+);
+
+
+ALTER TABLE public.zusers OWNER TO postgres;
+
+--
+-- TOC entry 4937 (class 0 OID 16479)
+-- Dependencies: 226
+-- Data for Name: cacus; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.cacus (ztime, zutime, zauserid, zuuserid, zid, xcus, xorg, xmadd, xemail, xphone, xfax, xurl, xcrlimit, xgcus, xgsup, xstatuscus, xwh, xterritory, xmarket, xsp, xcrtermtype, xcrterms, xpaymentterm, xdateeff, xdateexp, xso, xroute, xlastcrdate, xinvtoinvcr, xallowcrinv, xallbndisc, xref, xcontact, xdisc, xtype, xsupcat, xmobile, xpaymenttype, xcusold, xvatregno, xvatdef, zactive, xcity, xcountry, xtin, xlicense, xpostcode, xcontactphn, xalias, xnum, xvatrate, xattn, xbank, xpadd, xoccupation, xregion, xdiscdetamt, xbranch, xporamt, xprdcounter, xdeliloc, xdesignation, xcustype, xdelicontact, xdelicontactphn, xsalesperson, xtransshipment, xunderateinv, xnid, xcuscomptype, xdateinactive, xlocation, xowner, xownerph, xbin, xircno, xerc, xownership, xecoact, xdistrict, xdivision, xdm, xstatus, xacc, xacctype, xrouting, xswiftcode, xcur, xthana, xbeneficiary, xstype, xpreparer, xsignatory1, xsigndate1, xsignatory2, xsigndate2, xsignatory3, xsigndate3, xsignatory4, xsigndate4, xsignatory5, xsigndate5, xsignatory6, xsigndate6, xsignatory7, xsigndate7, xsignreject, xdatereject, xidsup, xsuperior2, xsuperior3, xsignplace, xnote1) FROM stdin;
+\.
+
+
+--
+-- TOC entry 4930 (class 0 OID 16428)
+-- Dependencies: 219
+-- Data for Name: caitem; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.caitem (ztime, zutime, zauserid, zuuserid, zid, xitem, xdesc, xgitem, xcitem, xcatitem, xrate, xunitpur, xcost, xvatamt, xrateexp, xhscode, xunit, xlong, xtitem, xstype, xmrp, xdealerp, xpacking, xdisc, xdateeff, xdateexp, xspecification, xpackqty, zactive, xdiscstatus, xpsize, xpnature, xbrand, xcfpur, xcfsel, xcfiss, xunitsel, xunitiss, xshelf, xvatrate, xminrate, xminqty, xunitpck, xtype, xcus, xitmedept, xitemsubdept, xpackweightnet, xstocktype, xstockcat, xnote, xmaxqty, xprodnature, xitemnew, xitemserial, xyesno, xgenericname, xgenericdesc, xtypeobj, xsumtype, xdrugtype, xstrength, xroute, xwh, xbatmg, xorg, xreordqty, xtypeitem) FROM stdin;
+\.
+
+
+--
+-- TOC entry 4929 (class 0 OID 16421)
+-- Dependencies: 218
+-- Data for Name: imtordetail; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.imtordetail (ztime, zutime, zauserid, zuuserid, zid, xtornum, xrow, xitem, xmasteritem, xqtyord, xunit, xrate, xlineamt, xqtyreq, xqtycom, xstype, xnote, xdocrow, xprepqty, xdphqty, xqtypor, xqtyalc, xbrand, xserial, xqtycrn, xsrnum, xdate, xbinref, xnote1, xvatrate, xfwh, xtwh, xacc, xsub, xfleet, xbatch, xcode, xqty, xdateexp) FROM stdin;
+\.
+
+
+--
+-- TOC entry 4928 (class 0 OID 16414)
+-- Dependencies: 217
+-- Data for Name: imtorheader; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.imtorheader (ztime, zutime, zauserid, zuuserid, zid, xtornum, xdate, xgrnnum, xdatecom, xlong, xref, xwh, xfwh, xtwh, xstatustor, xdocrow, xstatusreq, xcus, xporeqnum, xdaterec, xstatusrec, xregi, xidsup, xrevision, xpreparer, xsignatory1, xsigndate1, xsignatory2, xsigndate2, xsignatory3, xsigndate3, xsignatory4, xsigndate4, xsignatory5, xsigndate5, xsignatory6, xsigndate6, xsignatory7, xsigndate7, xshift, xdatereq, xsofficer, xdateso, xsrnum, xsuperior2, xsuperior3, xtrn, xtitem, xsignreject, xdatereject, xnote, xnote1, xnote2, xnote3, xnote4, xnote5, xbackground, xacc, xreqtype, xstatusap, xstatusjv, xvoucher, xloannum, xprodnature, xstatusloan, xtype, xdategl, xtypeobj, xproject, xbuilding, xappnote, xassetcode, xloanature, xmoprcs, xblno, xlorryno, xvessel, xempunit, xcode, xhrc1, xhrc2, xhrc3, xhrc4, xhrc5, xstaff, xordernum, xbatch, xparentitem, xqtyinsp, xsignatoryrec, xsignatorytrans, xstatus1, xstatus, xtypesr, xstatussr, xsign1, xsign2, xsign3, xsignplace, xprepdate) FROM stdin;
+\.
+
+
+--
+-- TOC entry 4933 (class 0 OID 16450)
+-- Dependencies: 222
+-- Data for Name: imtrn; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.imtrn (ztime, zutime, zauserid, zuuserid, zid, ximtrnnum, xitem, xwh, xdate, xqty, xval, xvalpost, xdocnum, xdocrow, xnote, xsign, xunit, xrate, xref, xstatusjv, xvoucher, xvatrate, xvatamt, xbatch, xpiref, xcqtyuse, xissuetype, xordernum, xlot, xstatus, xcus, xregi, xdoctype, xqtystk, xserial, xrateavg, xqtybac, xtrn, xproject, xassetcode, xbinref, xcode, xhrc1, xhrc2, xhrc3, xhrc4, xhrc5, xyear, xper, xcostcenter, xdeptname, xgitem, xtypeobj, xissueto, xcostrow, xacc, xsub, xfleet, xtwh, xdateexp, xcottontype) FROM stdin;
+\.
+
+
+--
+-- TOC entry 4932 (class 0 OID 16443)
+-- Dependencies: 221
+-- Data for Name: pdmst; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.pdmst (ztime, zutime, zauserid, zuuserid, zid, xstaff, xname, xfname, xmname, xmadd, xpadd, xbirthdate, xsex, xmstat, xgroup, xvillage, xpost, xlong, xreplaceid, xtypeposition, xdeptname, xsec, xdesignation, xdatejoin, xgrade, xemail, xenddate, xretdate, xotapplicable, xbatch, xsalute, xspouse, xempstatus, xlocation, xemname, xrelation, xemcmobile, xmobile, xhomephone, xempjobstatus, xdistrict, xdatecom, xinclude, xbank, xdesc, xacc, xprobenddate, xregino, xregiexpdate, xrehire, xthana, xnid, xdatejoinp, xregtype, xposition, xtin, xempcategory, xstatus, xsid, xcar, ximage, xbloodgroup, xphone, xgross, xleavecount, xhrc1, xhrc2, xhrc3, xhrc4, xplan, xsplan, xhour, xrate, xnimage, xreligion, xsuperiorsp, xemptype, zactive, xsignature, xfile, xidsup, xempposition, xgrossold, xsignatory, xrouting, xacctype, xempbank, xemailc, xfstname, xlstname, xbankamt, xcashamt, xempgrade, xsection, xshift, xemptimein, xemptimeout, xpfconrate, xpfdef, xitdef, xadminid, xweekday, xwkndnotapp, xnum, xlastcrdate, xhdayapp, xtaxzone, xenddtcontract, xsuperior2, xsuperior3, xsuperior4, xsuperior5, xsuperior6, xstatus1, xstatus2, xstatus3, xnote1, xnote2, xtaxamt, xdivision, xarea, xaccname, xbasic, xmtleavebal, xplanchange, xempunit, xwh, xnationality, xjobtitle, xmdlname, xprofdegree) FROM stdin;
+\.
+
+
+--
+-- TOC entry 4935 (class 0 OID 16464)
+-- Dependencies: 224
+-- Data for Name: pogrndetail; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.pogrndetail (ztime, zutime, zauserid, zuuserid, zid, xgrnnum, xrow, xitem, xqtygrn, xunitpur, xrate, xlong, xlineamt, xbatch, xdateexp, xdisc, xdiscf, xdocrow, xcfpur, xqtybonus, xpornum, xtype, xrategrn, xvatamt, xserial, xbase, xqtycom, xstatusimgl, xqtyinsp, xvalpo, xqtyprn, xqtyrec, xqtyclaim, xbinref, xexchbuyer, xttexch, xbuyeramt, xttamount, xacc, xcdrate, xcdamt, xrdrate, xrdamt, xsupptaxrate, xsupptaxamt, xvatrate, xait, xaitamt, xatrate, xatamt, xqtygain, xprimebuyer, xttbase, xttbuyer, xcpoqty, xsub, xfleet, xcode, xlot, xcottontype, xqtybonusgrn) FROM stdin;
+\.
+
+
+--
+-- TOC entry 4934 (class 0 OID 16457)
+-- Dependencies: 223
+-- Data for Name: pogrnheader; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.pogrnheader (ztime, zutime, zauserid, zuuserid, zid, xgrnnum, xdate, xsup, xorg, xstatusgrn, xref, xpornum, xnote, xcur, xexch, xlcno, xinvnum, xtype, xprimetotamt, xbasetotamt, xwh, xstatusap, xstatusjv, xdisc, xdiscf, xdocnum, xait, xaitf, xvatrate, xdiscamt, xvoucher, xadjustment, xdategl, xtotamt, xordernum, xcus, xsign, xexpirydate, xlctype, xregi, xstaff, xpaymentterm, xbank, xsuperiorsp, xporeqnum, xtornum, xadjnum, xpafnum, xstatus, xacc, xsub, xcurbuyer, xexchbuyer, xttcur, xttexch, xstatusimgl, xprimebuyer, xttbuyer, xstatusjvgl, xstatusapgl, xpreparer, xsignatory1, xsigndate1, xsignatory2, xsigndate2, xsignatory3, xsigndate3, xsignatory4, xsigndate4, xsignatory5, xsigndate5, xsignatory6, xsigndate6, xsignatory7, xsigndate7, xsuperior2, xsuperior3, xsignreject, xdatereject, xacccr, xpercent, xtrn, xstatusinsp, xfwh, xamtother, xfreightcost, xfreightbase, xproject, xchallandate, xstatusdoc, xstatusclaim, xstatusreq, xtypeobj, xbillno, xbilldate, xblno, xtankno, xempunit, xlong, xstatuspa, xcldate, xstatusaccrual, xvoucheraccrual, xassetcode, xaitrule, xyear, xper, xvatamt, xaitamt, xsignatory8, xsigndate8, xsignatory9, xsigndate9, xgrninvno, xinvvalue, xstatusinv, xpreparer2, xsignreject2, xdatereject2, xnote1, xboeno, xdateboe, xdaterebate, xpodate, xprepdate, xsign1, xsignplace) FROM stdin;
+\.
+
+
+--
+-- TOC entry 4936 (class 0 OID 16471)
+-- Dependencies: 225
+-- Data for Name: pogrnitemcost; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.pogrnitemcost (ztime, zutime, zauserid, zuuserid, zid, xgrnnum, xrow, xcostrow, xaccdr, xacccr, xcus, xprime, xnote, xtype, xstatusjv, xdate, xvoucher, xtrn, xpornum) FROM stdin;
+\.
+
+
+--
+-- TOC entry 4931 (class 0 OID 16436)
+-- Dependencies: 220
+-- Data for Name: userstore; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.userstore (ztime, zutime, zauserid, zuuserid, zid, zemail, xwh, xposition, xlong, zactive) FROM stdin;
+\.
+
+
+--
+-- TOC entry 4926 (class 0 OID 16400)
+-- Dependencies: 215
+-- Data for Name: xcodes; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.xcodes (ztime, zutime, zauserid, zuuserid, zid, xtype, xcode, xlong, zactive, xacc, xaccvat, xaccdisc, xaccait, xaccret, xaccpur, xaccwo, xprops, xmadd, xphone, xfax, xemail, xarea, xwh, xregion, xfield, xterritory, xhrc1, xdeptname, xtypeobj, xtrcode, xtargetshare, xpercent, xaccother, xtwh, xshiftimin, xshiftimout, xattimecon, xemptimeout, xincholiday, xtypestore, xproject, xaccreg, xaccdr, xacccash, xgtype, xvatrate, xmaxbal, xapplyat, xappleave, xservicetenure, xmonthlymax, xprofitcntrcat, xdivision, xdistrict, xprofitcntr) FROM stdin;
+\.
+
+
+--
+-- TOC entry 4938 (class 0 OID 16486)
+-- Dependencies: 227
+-- Data for Name: xtrn; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.xtrn (ztime, zutime, zauserid, zuuserid, zid, xtypetrn, xtrn, xaction, xdesc, xnum, xinc, xwh, zactive, xacc) FROM stdin;
+\.
+
+
+--
+-- TOC entry 4939 (class 0 OID 16493)
+-- Dependencies: 228
+-- Data for Name: xtrnp; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.xtrnp (ztime, zutime, zauserid, zuuserid, zid, xtypetrn, xtrn, xtyperel, xrel, xrelbn, xreltn, zactive) FROM stdin;
+\.
+
+
+--
+-- TOC entry 4940 (class 0 OID 16498)
+-- Dependencies: 229
+-- Data for Name: xuserpermits; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.xuserpermits (ztime, zutime, zauserid, zuuserid, zid, zemail, xmenu, xoption, xparentmenu, xparentoption, zscreen) FROM stdin;
+\.
+
+
+--
+-- TOC entry 4956 (class 0 OID 24590)
+-- Dependencies: 245
+-- Data for Name: xusers; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.xusers (ztime, zutime, zauserid, zuuserid, zid, zemail, xpassword, xaccess, xdformat, xdsep, xrole, zactive, xlastlogdate, xname, zaip, zuip, xwh, xsp, xoldpass, xposition, zscreen, xproject, xyesno, zactiveapp, xnote, xdateexp, zactiveopapp, xdefpass, xlastcpdate, xyesno2) FROM stdin;
+\N	\N	\N	\N	10000	1001	1234	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N
+\.
+
+
+--
+-- TOC entry 4941 (class 0 OID 16505)
+-- Dependencies: 230
+-- Data for Name: xusersadmin; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.xusersadmin (ztime, zutime, zauserid, zuuserid, zid, xrow, xstaff, xdate, xterritory, xzone, xdivision, xbusinesscheck, xactivetype, xtype, zactive, xyesno, xyesno1, xyesno2, xstatus, xyesno3, xyesno4, xyesno5, xyesno6, xyesno7, xtanks, xpipes, xdoors, xsinks, xuseractive, xappactive, xopactive, xnum) FROM stdin;
+\.
+
+
+--
+-- TOC entry 4943 (class 0 OID 16513)
+-- Dependencies: 232
+-- Data for Name: zaudittrail; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.zaudittrail (ztime, zid, zauditid, zemail, zscreen, zstatement, zpkey, zmessage, zcommand, zaip, zcapstatement, zfstatement) FROM stdin;
+\.
+
+
+--
+-- TOC entry 4945 (class 0 OID 16521)
+-- Dependencies: 234
+-- Data for Name: zaudittraildel; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.zaudittraildel (ztime, zid, zauditid, zemail, zscreen, zstatement, zpkey, zmessage, zcommand, zaip) FROM stdin;
+\.
+
+
+--
+-- TOC entry 4927 (class 0 OID 16407)
+-- Dependencies: 216
+-- Data for Name: zbusiness; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.zbusiness (ztime, zutime, zid, xshort, xtaxnum, zorg, xcity, xstate, xzip, xcountry, xphone, xfax, xcontact, xemail, xurl, xdformat, xdsep, xtimage, xbimage, xcustom, zactive, zemail, xmadd, zauserid, zuuserid, zaip, zuip, xsignatory, xdesignation, xpadd, ximage, xvatregno, xtin, xcur, xcat, xnatureofbusiness, xnatureoffinoper, xetin, xaccname, xbank, xbranch, xbacc, xacctype, xrouting, xauthorsign, xbinadd, xvatdepstacc, xcomcode, xshortname, xcode, xurlupload, xbtype, xtype) FROM stdin;
+\N	\N	10000	\N	\N	Tuly Digital Studio	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N	\N
+\.
+
+
+--
+-- TOC entry 4946 (class 0 OID 16528)
+-- Dependencies: 235
+-- Data for Name: zhashlog; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.zhashlog (ztime, zutime, zauserid, zuuserid, zid, xtornum, xdate, xidsup, xencode) FROM stdin;
+\.
+
+
+--
+-- TOC entry 4947 (class 0 OID 16535)
+-- Dependencies: 236
+-- Data for Name: zlogintrail; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.zlogintrail (zid, zsessionid, zremip, zserip, zemail, zlogintime, zlogouttime, zuseragent, xtype) FROM stdin;
+\.
+
+
+--
+-- TOC entry 4949 (class 0 OID 16543)
+-- Dependencies: 238
+-- Data for Name: zlogs; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.zlogs (ztime, zutime, zid, zerrorid, zscreen, zemail, zerrornum, zstatement, zmessage, zauserid, zuuserid, zaip, zuip) FROM stdin;
+\.
+
+
+--
+-- TOC entry 4950 (class 0 OID 16550)
+-- Dependencies: 239
+-- Data for Name: zreject; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.zreject (ztime, zutime, zauserid, zuuserid, zid, xtrnnum, xrow, xdate, xdatereject, xcus, xnote, xtrn, xpreparer, xidsup, xsignatory1, xsigndate1, xstatus, xfwh, xtwh, xsignatory2, xsigndate2, xsignatory3, xsigndate3, xsignatory4, xsigndate4, xsignatory5, xsigndate5, xstatustor, xstatusrec, xstatusreq, xregi) FROM stdin;
+\.
+
+
+--
+-- TOC entry 4951 (class 0 OID 16557)
+-- Dependencies: 240
+-- Data for Name: zscreendetail; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.zscreendetail (ztime, zutime, zid, zauserid, zuuserid, zemail, zscreen, xfields, xcaption, xoption, xrow, xtype, zactive) FROM stdin;
+\.
+
+
+--
+-- TOC entry 4952 (class 0 OID 16564)
+-- Dependencies: 241
+-- Data for Name: zscreenheader; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.zscreenheader (ztime, zutime, zid, zauserid, zuuserid, zemail, zscreen, xdesc, xfields, xoption, xtype, zactive) FROM stdin;
+\.
+
+
+--
+-- TOC entry 4953 (class 0 OID 16571)
+-- Dependencies: 242
+-- Data for Name: zstakeholder; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.zstakeholder (ztime, zutime, zauserid, zuuserid, zid, xrow, xstaff, xname, xtitle, xproject, xdeptname, xdesignation, xposition, xmobile, xemail, xrem) FROM stdin;
+\.
+
+
+--
+-- TOC entry 4954 (class 0 OID 16578)
+-- Dependencies: 243
+-- Data for Name: zstatus; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.zstatus (ztime, zutime, zauserid, zuuserid, zid, xnum, xlong, zactive) FROM stdin;
+\.
+
+
+--
+-- TOC entry 4955 (class 0 OID 16583)
+-- Dependencies: 244
+-- Data for Name: zusers; Type: TABLE DATA; Schema: public; Owner: postgres
+--
+
+COPY public.zusers (ztime, zutime, zemail, xpassword, xsalute, xfirst, xmiddle, xlast, xtitle, xorg, xadd1, xadd2, xcity, xstate, xzip, xcountry, xphone, xfax, xurl, zactive, zref, xemailc, zaip, zuip, rowguid) FROM stdin;
+\.
+
+
+--
+-- TOC entry 4962 (class 0 OID 0)
+-- Dependencies: 231
+-- Name: zaudittrail_zauditid_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+--
+
+SELECT pg_catalog.setval('public.zaudittrail_zauditid_seq', 10, false);
+
+
+--
+-- TOC entry 4963 (class 0 OID 0)
+-- Dependencies: 233
+-- Name: zaudittraildel_zauditid_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+--
+
+SELECT pg_catalog.setval('public.zaudittraildel_zauditid_seq', 10, false);
+
+
+--
+-- TOC entry 4964 (class 0 OID 0)
+-- Dependencies: 237
+-- Name: zlogs_zerrorid_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
+--
+
+SELECT pg_catalog.setval('public.zlogs_zerrorid_seq', 1, false);
+
+
+--
+-- TOC entry 4752 (class 2606 OID 16485)
+-- Name: cacus cacus_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.cacus
+    ADD CONSTRAINT cacus_pkey PRIMARY KEY (zid, xcus);
+
+
+--
+-- TOC entry 4738 (class 2606 OID 16434)
+-- Name: caitem caitem_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.caitem
+    ADD CONSTRAINT caitem_pkey PRIMARY KEY (zid, xitem);
+
+
+--
+-- TOC entry 4736 (class 2606 OID 16427)
+-- Name: imtordetail imtordetail_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.imtordetail
+    ADD CONSTRAINT imtordetail_pkey PRIMARY KEY (zid, xtornum, xrow);
+
+
+--
+-- TOC entry 4734 (class 2606 OID 16420)
+-- Name: imtorheader imtorheader_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.imtorheader
+    ADD CONSTRAINT imtorheader_pkey PRIMARY KEY (zid, xtornum);
+
+
+--
+-- TOC entry 4744 (class 2606 OID 16456)
+-- Name: imtrn imtrn_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.imtrn
+    ADD CONSTRAINT imtrn_pkey PRIMARY KEY (zid, ximtrnnum);
+
+
+--
+-- TOC entry 4742 (class 2606 OID 16449)
+-- Name: pdmst pdmst_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.pdmst
+    ADD CONSTRAINT pdmst_pkey PRIMARY KEY (zid, xstaff);
+
+
+--
+-- TOC entry 4748 (class 2606 OID 16470)
+-- Name: pogrndetail pk__pogrndet__34aaeef3147493f0; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.pogrndetail
+    ADD CONSTRAINT pk__pogrndet__34aaeef3147493f0 PRIMARY KEY (zid, xgrnnum, xrow);
+
+
+--
+-- TOC entry 4746 (class 2606 OID 16463)
+-- Name: pogrnheader pk__pogrnhea__ffb7141d4c7bcaaa; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.pogrnheader
+    ADD CONSTRAINT pk__pogrnhea__ffb7141d4c7bcaaa PRIMARY KEY (zid, xgrnnum);
+
+
+--
+-- TOC entry 4730 (class 2606 OID 16406)
+-- Name: xcodes pk__xcodes__d6b371c88d51c0e6; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.xcodes
+    ADD CONSTRAINT pk__xcodes__d6b371c88d51c0e6 PRIMARY KEY (zid, xtype, xcode);
+
+
+--
+-- TOC entry 4760 (class 2606 OID 16511)
+-- Name: xusersadmin pk__xusersad__ff1bd74c3d787f92; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.xusersadmin
+    ADD CONSTRAINT pk__xusersad__ff1bd74c3d787f92 PRIMARY KEY (zid, xrow, xstaff);
+
+
+--
+-- TOC entry 4732 (class 2606 OID 16413)
+-- Name: zbusiness pk__zbusiness__03a81637; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.zbusiness
+    ADD CONSTRAINT pk__zbusiness__03a81637 PRIMARY KEY (zid);
+
+
+--
+-- TOC entry 4770 (class 2606 OID 16549)
+-- Name: zlogs pk__zlogs__6166761e; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.zlogs
+    ADD CONSTRAINT pk__zlogs__6166761e PRIMARY KEY (zerrorid);
+
+
+--
+-- TOC entry 4780 (class 2606 OID 16582)
+-- Name: zstatus pk_zstatus; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.zstatus
+    ADD CONSTRAINT pk_zstatus PRIMARY KEY (zid, xnum);
+
+
+--
+-- TOC entry 4750 (class 2606 OID 16477)
+-- Name: pogrnitemcost pogrnitemcost_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.pogrnitemcost
+    ADD CONSTRAINT pogrnitemcost_pkey PRIMARY KEY (zid, xgrnnum, xrow, xcostrow);
+
+
+--
+-- TOC entry 4740 (class 2606 OID 16442)
+-- Name: userstore userstore_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.userstore
+    ADD CONSTRAINT userstore_pkey PRIMARY KEY (zid, zemail, xwh);
+
+
+--
+-- TOC entry 4754 (class 2606 OID 16492)
+-- Name: xtrn xtrn_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.xtrn
+    ADD CONSTRAINT xtrn_pkey PRIMARY KEY (zid, xtypetrn, xtrn);
+
+
+--
+-- TOC entry 4756 (class 2606 OID 16497)
+-- Name: xtrnp xtrnp_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.xtrnp
+    ADD CONSTRAINT xtrnp_pkey PRIMARY KEY (zid, xtypetrn, xtrn, xtyperel);
+
+
+--
+-- TOC entry 4758 (class 2606 OID 16504)
+-- Name: xuserpermits xuserpermits_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.xuserpermits
+    ADD CONSTRAINT xuserpermits_pkey PRIMARY KEY (zid, zemail, xmenu, xoption, xparentmenu, xparentoption);
+
+
+--
+-- TOC entry 4762 (class 2606 OID 16519)
+-- Name: zaudittrail zaudittrail_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.zaudittrail
+    ADD CONSTRAINT zaudittrail_pkey PRIMARY KEY (zauditid);
+
+
+--
+-- TOC entry 4764 (class 2606 OID 16527)
+-- Name: zaudittraildel zaudittraildel_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.zaudittraildel
+    ADD CONSTRAINT zaudittraildel_pkey PRIMARY KEY (zauditid);
+
+
+--
+-- TOC entry 4766 (class 2606 OID 16534)
+-- Name: zhashlog zhashlog_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.zhashlog
+    ADD CONSTRAINT zhashlog_pkey PRIMARY KEY (zid, xtornum, xidsup, xencode);
+
+
+--
+-- TOC entry 4768 (class 2606 OID 16541)
+-- Name: zlogintrail zlogintrail_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.zlogintrail
+    ADD CONSTRAINT zlogintrail_pkey PRIMARY KEY (zsessionid);
+
+
+--
+-- TOC entry 4772 (class 2606 OID 16556)
+-- Name: zreject zreject_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.zreject
+    ADD CONSTRAINT zreject_pkey PRIMARY KEY (zid, xtrnnum, xrow);
+
+
+--
+-- TOC entry 4774 (class 2606 OID 16563)
+-- Name: zscreendetail zscreendetail_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.zscreendetail
+    ADD CONSTRAINT zscreendetail_pkey PRIMARY KEY (zid, zscreen, xrow);
+
+
+--
+-- TOC entry 4776 (class 2606 OID 16570)
+-- Name: zscreenheader zscreenheader_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.zscreenheader
+    ADD CONSTRAINT zscreenheader_pkey PRIMARY KEY (zid, zscreen);
+
+
+--
+-- TOC entry 4778 (class 2606 OID 16577)
+-- Name: zstakeholder zstakeholder_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.zstakeholder
+    ADD CONSTRAINT zstakeholder_pkey PRIMARY KEY (zid, xrow);
+
+
+--
+-- TOC entry 4782 (class 2606 OID 16589)
+-- Name: zusers zusers_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.zusers
+    ADD CONSTRAINT zusers_pkey PRIMARY KEY (zemail);
+
+
+-- Completed on 2024-12-23 22:41:01
+
+--
+-- PostgreSQL database dump complete
+--
+
