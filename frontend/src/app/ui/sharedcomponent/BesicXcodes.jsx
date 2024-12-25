@@ -17,10 +17,12 @@ import { useAuth } from "@/app/utils/authProvider";
 import Caption from "@/app/utils/Caption";
 import BesicList from "./BesicList";
 import LoadingPage from "./LoadingPage";
+import Swal from "sweetalert2";
 
 const BesicXcodes = ({ title, xtype }) => {
   const variant = "outlined";
   const inputRef = useRef(null);
+  const [count, setCount] = useState(0);
   const formRef = useRef(null);
   const [searchResults, setSearchResults] = useState([]);
   const [isListOpen, setListOpen] = useState(false);
@@ -112,11 +114,34 @@ const BesicXcodes = ({ title, xtype }) => {
         data,
       });
       if (method === "DELETE") {
-        setFormData({ xcode: "", xtype: formData.xtype });
+        setFormData({
+          zid: zid,
+          xcode: "",
+          xtype: formData.xtype,
+        });
+        Swal.fire({
+          icon: "success",
+          title: "Deleted!",
+          text: "The item was successfully deleted.",
+        });
+      } else if (method === "POST") {
+        Swal.fire({
+          icon: "success",
+          title: "Saved!",
+          text: "The item was successfully Saved.",
+        });
       }
       refreshList();
+      setCount((prev) => prev + 1);
     } catch (error) {
       console.error("Error handling action:", error);
+    }
+  };
+
+  const handleKeyDown = (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault(); 
+      handleAction('POST');
     }
   };
 
@@ -129,6 +154,7 @@ const BesicXcodes = ({ title, xtype }) => {
             <Caption title="Code Entry" />
             <Box
               component="form"
+              onKeyDown={handleKeyDown}
               sx={{
                 display: "grid",
                 gap: 2,
@@ -205,6 +231,7 @@ const BesicXcodes = ({ title, xtype }) => {
               setFormData({ xcode: item.xcode, xtype: item.xtype })
             }
             style={{ marginTop: "1px" }}
+            count={count}
             onRefresh={(fetchData) => setRefreshList(() => fetchData)}
           />
         </div>

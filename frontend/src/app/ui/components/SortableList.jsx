@@ -31,23 +31,19 @@ const SortableList = ({
   pageSize,
   searchInput,
   conditionColumn,
-  conditionStatus
+  conditionStatus,
 }) => {
-	console.log(searchClicked,additionalParams)
+  console.log(searchClicked, additionalParams);
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(1);
   const [originalRows, setOriginalRows] = useState([]);
   const [totalPages, setTotalPages] = useState(0);
-				  
+
   const [xsortField, setSortField] = useState("");
   const [sortOrder, setSortOrder] = useState("asc");
   const [totalEntries, setTotalEntries] = useState(0);
 
-  
-
-
-						 
   useEffect(() => {
     setPage(1);
   }, [pageSize]);
@@ -67,10 +63,10 @@ const SortableList = ({
       const response = await axiosInstance.get(constructApiUrl, {
         params: { ...additionalParams },
       });
-      console.log(response)
+      console.log(response);
       const fetchedRows = response.data.content || [];
       setOriginalRows(fetchedRows); // Store the full dataset
-      setRows(fetchedRows); 
+      setRows(fetchedRows);
       setTotalPages(response.data.page.totalPages || 1);
       setTotalEntries(response.data.page.totalElements || 0);
     } catch (error) {
@@ -82,14 +78,14 @@ const SortableList = ({
 
   // Refetch
   useEffect(() => {
-     if (searchClicked) {
-      setPage(1)
-     }
-      fetchData();
+    if (searchClicked) {
+      setPage(1);
+    }
+    fetchData();
     // }
-  }, [constructApiUrl, additionalParams,searchClicked]);
+  }, [constructApiUrl, additionalParams, searchClicked]);
 
-// local search
+  // local search
   useEffect(() => {
     if (searchInput) {
       const filteredRows = originalRows.filter((row) =>
@@ -99,14 +95,12 @@ const SortableList = ({
         })
       );
       setRows(filteredRows);
-      setTotalEntries(filteredRows.length); // Update total entries for filtered data
+      setTotalEntries(filteredRows.length);
     } else {
-      setRows(originalRows); // Reset to original rows if no search input
+      setRows(originalRows);
       setTotalEntries(originalRows.length);
     }
   }, [searchInput, originalRows, columns]);
-
-
 
   const handlePageChange = (event, newPage) => {
     setPage(newPage);
@@ -196,7 +190,8 @@ const SortableList = ({
                   ))}
                   <TableCell>
                     <Box sx={{ display: "flex", gap: 1 }}>
-                      {`row.${conditionColumn} === ${conditionStatus} ` ? (
+                      {console.log(row)}
+                      {row[conditionColumn] === conditionStatus ? (
                         <>
                           <IconButton
                             color="success"
@@ -204,28 +199,20 @@ const SortableList = ({
                           >
                             <EditIcon />
                           </IconButton>
-                          <IconButton
-                            color="error"
-                            onClick={() => onDelete(row)}
-                          >
-                            <DeleteIcon />
-                          </IconButton>
+
                           <IconButton
                             color="success"
                             onClick={() => onDelete(row)}
                           >
                             <CheckCircleIcon />
                           </IconButton>
-                          <IconButton  
-                          onClick={() => printPdf(row)}>
+                          <IconButton onClick={() => printPdf(row)}>
                             <PrintIcon />
                           </IconButton>
                         </>
                       ) : (
                         <>
-                          <IconButton 
-                           onClick={() => printPdf(row)}
-                          >
+                          <IconButton onClick={() => printPdf(row)}>
                             <PrintIcon />
                           </IconButton>
                         </>
@@ -245,7 +232,6 @@ const SortableList = ({
         </Table>
       </TableContainer>
 
-			  
       <Box
         display="flex"
         justifyContent="space-between"

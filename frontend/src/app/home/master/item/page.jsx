@@ -17,13 +17,13 @@ import SortableList from "@/app/ui/components/SortableList";
 
 import axiosInstance from "@/app/utils/axiosInstance";
 import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
-import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
 import ItemUpdate from "./ItemUpdate";
+import { handleSearch } from "@/app/utils/handleSearch";
 
 
 export default function Item() {
   const zid = localStorage.getItem("zid");
-  const supplierRef = useRef(null);
+  const itemRef = useRef(null);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isReceiveUpdateModalOpen, setIsReceiveUpdateModalOpen] =
@@ -31,19 +31,17 @@ export default function Item() {
   const [selectedGrnNumber, setSelectedGrnNumber] = useState(null);
   const [grnData, setGrnData] = useState(null);
   const [filters, setFilters] = useState({
-    xwh: "",
-    fromDate: "",
-    toDate: "",
-    // status: "",
-    xcus: "",
+    xitem: "",
+    xgitem: "",
+    xcatitem: ""
   });
   const [searchResults, setSearchResults] = useState([]);
 
-  const [supDropdownOpen, setSupDropdownOpen] = useState(false);
+  const [itemDropDownOpen, setItemDropDownOpen] = useState(false);
   const [additionalParams, setAdditionalParams] = useState({});
-  const [searchClicked, setSearchClicked] = useState(false);
+  const [searchClicked, setSearchClicked] = useState(0);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = `api/pogrnheader/filteredGrnList/${zid}`;
+  const apiUrl = `api/products/filteredItem/${zid}`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 
@@ -56,10 +54,11 @@ export default function Item() {
     { field: "xcfpur", title: "Conversion" },
   ];
 
-  const supConfig = [
-    { header: "Supplier ID", field: "xcus" },
-    { header: "Name", field: "xorg" },
-    { header: "Address", field: "xmadd" },
+  const itemConfig = [
+    { header: "Item Code", field: "xitem" },
+    { header: "Name", field: "xdesc" },
+    { header: "Group", field: "xgitem" },
+    { header: "Category", field: "xcatitem" },
   ];
   const [dropdownPosition, setDropdownPosition] = useState({
     top: 0,
@@ -92,7 +91,7 @@ export default function Item() {
 
   const handleOpenModal = () => setIsModalOpen(true);
   const handleCloseModal = () => {
-    setSearchClicked((prev) => !prev);
+    setSearchClicked((prev) => prev + 1);
     setIsModalOpen(false);
   };
 
@@ -112,17 +111,17 @@ export default function Item() {
     }));
   };
 
-  console.log("here")
-  console.log(pageSize)
+
   const handleResultClick = (result) => {
     setFilters((prevFilters) => ({
       ...prevFilters,
       xcus: result.xcus,
     }));
-    setSupDropdownOpen(false);
+    setItemDropDownOpen(false);
   };
 
   const handleDropdownSelect = (field, value) => {
+    console.log(field,value)
     setFilters((prevFilters) => ({
       ...prevFilters,
       [field]: value,
@@ -130,11 +129,10 @@ export default function Item() {
   };
 
   const handleFilterSearch = async () => {
-    console.log("handleFilterSearch Called")
-    // setCurrentIndex(1);
+
     setAdditionalParams(filters);
     console.log(filters)
-    setSearchClicked((prev) => !prev);
+    setSearchClicked((prev) => prev + 1);
     
     try {
       const response = await axiosInstance.get(apiUrl, { params: filters });
@@ -146,8 +144,8 @@ export default function Item() {
 
   useLayoutEffect(() => {
     const handlePositionUpdate = () => {
-      if (supplierRef.current) {
-        const triggerRect = supplierRef.current.getBoundingClientRect();
+      if (itemRef.current) {
+        const triggerRect = itemRef.current.getBoundingClientRect();
         const parentScrollTop =
           document.documentElement.scrollTop || document.body.scrollTop;
         const parentScrollLeft =
@@ -209,30 +207,29 @@ export default function Item() {
           label="Category"
           type="Product Category"
           onSelect={(value) => handleDropdownSelect("xcatitem", value)}
-          value={filters.xgitem}
+          value={filters.xcatitem}
         />
         
         <TextField
-          ref={supplierRef}
-          id="xcus"
+          ref={itemRef}
+          id="xitem"
           name="item"
           label="Item Code"
           size="small"
-          value={filters.xcus || ""}
+          value={filters.xitem || ""}
           variant="outlined"
           fullWidth
           onChange={(e) => {
-            handleFilterChange("xcus", e.target.value);
+            handleFilterChange("xitem", e.target.value);
             const query = e.target.value;
-            const apiSearchUrl = `api/cacus/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xmobile`;
+            const apiSearchUrl = `api/products/${zid}/search?searchText=${query}&searchFields=xitem,xdesc`;
             handleSearch(
               e.target.value,
               apiSearchUrl,
-              supConfig,
+              itemConfig,
               setSearchResults,
-              setSupDropdownOpen,
-              supplierRef,
-              // setDropdownPosition,
+              setItemDropDownOpen,
+              itemRef,
               { zid }
             );
           }}
@@ -262,7 +259,6 @@ export default function Item() {
           <Select
             labelId="entry-count-label"
             value={pageSize}
-            // onChange={(e) => setPageSize(e.target.value)}
             onChange={handlePageSizeChange}
             label="Entries per page"
           >
@@ -293,8 +289,7 @@ export default function Item() {
         searchInput={localSearch}
         pageSize={pageSize}
         printPdf={handlePrintPdf}
-        conditionColumn="xstatus"
-        conditionStatus="Open"
+
         
         
       />

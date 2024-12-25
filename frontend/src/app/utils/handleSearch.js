@@ -29,18 +29,12 @@ export const handleSearch = async (
 
     try {
         const results = await fetchSearchResults(query, apiEndpoint, fieldConfig);
-        // console.log(results)
+        console.log(results)
+        console.log("moshiur")
         setSearchResults(results);
         setListOpen(true);
 
-        // Calculate dropdown position based on input field
-        // if (inputRef.current) {
-        //     const rect = inputRef.current.getBoundingClientRect();
-        //     setDropdownPosition({
-        //         top: rect.bottom + window.scrollY, // Position below the input field
-        //         left: rect.left + window.scrollX,  // Align it with the input field
-        //     });
-        // }
+
     } catch (error) {
         console.error('Error in handleSearch:', error);
     }

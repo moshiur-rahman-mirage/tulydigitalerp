@@ -129,7 +129,7 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
         xcusdesc: result.xorg,
       },
     }));
-    setSupDropdownOpen(false); // Close the dropdown
+    setSupDropdownOpen(false);
   };
 
   const handleDropdownSelect = (fieldName, value) => {
@@ -152,12 +152,7 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
     }));
   };
 
-  const handleProductAdd = () => {
-    setFormData((prevData) => ({
-      ...prevData,
-      details: [...prevData.details, { xitem: "", xqtygrn: 0, xrate: 0 }],
-    }));
-  };
+
 
   useLayoutEffect(() => {
     const handlePositionUpdate = () => {
@@ -258,6 +253,7 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
 
   const handleSubmit = async (e) => {
     console.log("Form submitted!");
+    console.log(formData)
     e.preventDefault();
 
     const transformFormData = (formData) => ({
@@ -272,27 +268,27 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
       zauserid: localStorage.getItem("zemail"),
 
     });
-
+    
     const requestBody = transformFormData(formData);
-    console.log("Submitting Form Data:", requestBody);
-
+    console.log("request body")
+    console.log(requestBody)
     try {
       const response = await axiosInstance.post(
-        "/api/grn/createOrUpdate", requestBody,
+        "/api/items/createOrUpdate", requestBody,
         {
           headers: {
             "Content-Type": "application/json",
           },
         }
       );
-      console.log(response)
-      const createdGrnNumber = response.data;
+
+      const createItem = response.data;
 
       setFormData((prevFormData) => ({
         ...prevFormData,
         heading: {
           ...prevFormData.heading,
-          xgrnnum: createdGrnNumber,
+          xitem: createItem,
         },
       }));
 
@@ -323,36 +319,7 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
     }
   };
 
-  const handleItemSearch = (index, e) => {
-    const query = e.target.value;
-    const ref = itemRefs.current[index];
 
-    calculateDropdownPosition(ref, index);
-
-    const updatedProducts = [...formData.details];
-    updatedProducts[index].xitem = query;
-
-    setFormData((prevData) => ({
-      ...prevData,
-      details: updatedProducts,
-    }));
-
-    const apiSearchUrl = `api/products/${zid}/search?searchText=${query}&searchFields=xitem,xdesc,xunit`;
-
-    handleSearch(
-      query,
-      apiSearchUrl,
-      itemConfig,
-      setSearchResults,
-      (isOpen) => {
-        const newState = [...dropdownState];
-        newState[index] = isOpen;
-        setDropdownState(newState);
-      },
-      itemRefs.current[index],
-      { zid }
-    );
-  };
 
   const validateForm = () => {
     const errors = {};
@@ -451,7 +418,7 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
                 id="xunit"
                 name="xunit"
                 label="Inventory Unit"
-                type="Unit"
+                type="Product Unit"
                 onSelect={(value) => handleDropdownSelect("xunit", value)}
                 value={formData.heading.xunit}
               />
@@ -462,7 +429,7 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
                 id="xunitpur"
                 name="xunitpur"
                 label="Purchase Unit"
-                type="Unit"
+                type="Product Unit"
                 onSelect={(value) => handleDropdownSelect("xunitpur", value)}
                 value={formData.heading.xunitpur}
               />
@@ -471,8 +438,8 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
             <XcodesDropdown
                 id="xgitem"
                 name="xgitem"
-                label="Item Group"
-                type="Item Group"
+                label="Product Group"
+                type="Product Group"
                 onSelect={(value) => handleDropdownSelect("xgitem", value)}
                 value={formData.heading.xgitem}
               />
@@ -482,8 +449,8 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
             <XcodesDropdown
                 id="xcatitem"
                 name="xcatitem"
-                label="Item Category"
-                type="Item Category"
+                label="Product Category"
+                type="Product Category"
                 onSelect={(value) => handleDropdownSelect("xcatitem", value)}
                 value={formData.heading.xcatitem}
               />
@@ -502,203 +469,7 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
               />
             </Grid>
           </Grid>
-          {/* <Typography variant="h6" mb={2}>
-            Details
-          </Typography> */}
-
-          {/* <TableContainer component={Paper} container="true" alignitems="center">
-            <Table sx={{ minWidth: 650, border: "1px solid #e0e0e0" }}>
-              <TableHead sx={{ paddingBottom: 0 }}>
-                <TableRow
-                  sx={{
-                    backgroundColor: "#f5f5f5",
-                    paddingY: 0, // Remove vertical padding from TableRow
-                    "& .MuiTableCell-root": {
-                      paddingTop: 0, // Remove top padding from cells
-                      paddingBottom: 0, // Remove bottom padding from cells
-                    },
-                  }}
-                >
-                  <TableCell
-                    sx={{
-                      fontWeight: "bold",
-                      color: "#424242",
-                      borderRight: "1px solid #e0e0e0",
-                      width: "15%",
-                    }}
-                  >
-                    Item Code
-                  </TableCell>
-                  <TableCell
-                    sx={{
-                      fontWeight: "bold",
-                      color: "#424242",
-                      borderRight: "1px solid #e0e0e0",
-                      width: "35%",
-                    }}
-                  >
-                    Item Name
-                  </TableCell>
-                  <TableCell
-                    sx={{
-                      fontWeight: "bold",
-                      color: "#424242",
-                      borderRight: "1px solid #e0e0e0",
-                      width: "18%",
-                    }}
-                  >
-                    Quantity
-                  </TableCell>
-                  <TableCell
-                    sx={{
-                      fontWeight: "bold",
-                      color: "#424242",
-                      borderRight: "1px solid #e0e0e0",
-                      width: "18%",
-                    }}
-                  >
-                    Rate
-                  </TableCell>
-                  <TableCell
-                    sx={{ fontWeight: "bold", color: "#424242", width: "10%" }}
-                  >
-                    Action
-                  </TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {formData.details.map((product, index) => {
-                  const isDropdownOpen = dropdownState[index] || false; // Moved outside JSX
-                  return (
-                    <TableRow
-                      key={index}
-                      sx={{
-                        "&:nth-of-type(odd)": { backgroundColor: "#fafafa" },
-                        "& .MuiTableCell-root": {
-                          paddingTop: 0,
-                          paddingBottom: 0,
-                        },
-                      }}
-                    >
-                      <TableCell sx={{ borderRight: "1px solid #e0e0e0" }}>
-                        <TextField
-                          ref={(el) => (itemRefs.current[index] = el)}
-                          id={`xitem-${index}`}
-                          name={`details[${index}].xitem`}
-                          // label="Item Code"
-                          size="small"
-                          value={formData.details[index].xitem || ""}
-                          variant="outlined"
-                          fullWidth
-                          onChange={(e) => handleItemSearch(index, e)}
-                          sx={{
-                            "& .MuiInputBase-root": {
-                              border: "none",
-                            },
-                          }}
-                        />
-
-                        <DynamicDropdown
-                          isOpen={isDropdownOpen}
-                          onClose={() => {
-                            const newState = [...dropdownState];
-                            newState[index] = false;
-                            setDropdownState(newState);
-                          }}
-                          triggerRef={itemRefs.current[index]}
-                          data={searchResults}
-                          headers={itemConfig.map((config) => config.header)}
-                          onSelect={(selectedItem) => {
-                            const updatedProducts = [...formData.details];
-                            updatedProducts[index].xitem = selectedItem.xitem;
-                            updatedProducts[index].xdesc = selectedItem.xdesc; // Update description
-                            setFormData((prevData) => ({
-                              ...prevData,
-                              details: updatedProducts,
-                            }));
-                            const newState = [...dropdownState];
-                            newState[index] = false;
-                            setDropdownState(newState);
-                          }}
-                          dropdownWidth={800}
-                          dropdownHeight={400}
-                          dropdownPosition={itemdropdownPosition}
-                        />
-                      </TableCell>
-                      <TableCell sx={{ borderRight: "1px solid #e0e0e0" }}>
-                        <TextField
-                          // label="Name"
-                          type="text"
-                          name={`details[${index}].xdesc`}
-                          value={formData.details[index].xdesc || ""}
-                          fullWidth
-                          size="small"
-                          InputProps={{
-                            readOnly: true,
-                          }}
-                        />
-                      </TableCell>
-
-                      <TableCell sx={{ borderRight: "1px solid #e0e0e0" }}>
-                        <TextField
-                          // label="Quantity"
-                          type="number"
-                          name={`details[${index}].xqtygrn`}
-                          value={product.xqtygrn || ""}
-                          fullWidth
-                          size="small"
-                          onChange={(e) =>
-                            handleProductChange(index, e, "xqtygrn")
-                          }
-                          error={Boolean(errors[`product[${index}].xqtygrn`])}
-                          helperText={errors[`product[${index}].xqtygrn`] || ""}
-                          sx={{
-                            "& input[type='number']": {
-                              appearance: "none", // Standard for modern browsers
-                            },
-                          }}
-                        />
-                      </TableCell>
-                      <TableCell sx={{ borderRight: "1px solid #e0e0e0" }}>
-                        <TextField
-                          // label="Rate"
-                          type="number"
-                          name={`details[${index}].xrate`}
-                          value={product.xrate || ""}
-                          fullWidth
-                          size="small"
-                          onChange={(e) =>
-                            handleProductChange(index, e, "xrate")
-                          }
-                          error={Boolean(errors[`product[${index}].xrate`])}
-                          helperText={errors[`product[${index}].xrate`] || ""}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <IconButton
-                          onClick={() => handleProductRemove(index)}
-                          sx={{
-                            fontSize: "2rem",
-                          }}
-                        >
-                          <MdDeleteForever color="red" />
-                        </IconButton>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-            <IconButton
-              onClick={handleProductAdd}
-              sx={{
-                fontSize: "2rem",
-                marginLeft: 1,
-              }}
-            >
-              <MdAddCircleOutline color="green" />
-            </IconButton>
-          </TableContainer> */}
+          
 
           <Grid container mb={4}></Grid>
           <Box

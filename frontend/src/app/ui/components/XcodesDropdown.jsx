@@ -67,8 +67,6 @@ const XcodesDropdown = ({
     <FormControl fullWidth variant="outlined" size="small" error={error}>
       <InputLabel
         sx={{
-        //   fontSize: "1rem",
-        //   fontWeight: fontWeight,
         }}
       >
         {label}
@@ -105,7 +103,7 @@ const XcodesDropdown = ({
                 fontSize,
               }}
             >
-              {option.xcode}-{option.xlong}
+              {option.xcode}
             </MenuItem>
           ))}
         </Select>

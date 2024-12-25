@@ -8,7 +8,10 @@ export const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
 
 export const AuthProvider = ({ children }) => {
-    const [zid,setZid]=useState(localStorage.getItem('zid'))
+    const [zid, setZid] = useState(() => {
+        const storedZid = localStorage.getItem('zid');
+        return storedZid ? parseInt(storedZid) : null; // or set a default value
+      });
     const [authData, setAuthData] = useState({
         token: null,
         zid: null,
