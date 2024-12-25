@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import Link from "next/link";
-import { menuitems } from "@/app/ui/Staticitems/menuitems"; // Update path as needed
+import { menuitems } from "@/app/utils/menuitems"; // Update path as needed
 import {
   TextField,
   Box,
@@ -50,7 +50,7 @@ export default function SideNav() {
     return items.map((item, index) => (
       <Box key={`${item.title}-${index}`} sx={{ py: 1 }}>
         <ListItem
-          button
+          button="true"
           onClick={() =>
             item.submenu?.length > 0 ? toggleSubmenu(item.title) : null
           }

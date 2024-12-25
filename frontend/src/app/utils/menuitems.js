@@ -1,26 +1,23 @@
 export const menuitems = [
   {
     title: "Administration",
-    // to: "/main/administrations", 
     icon: "/icons/admin.png",
     submenu: [
       {
         title: "Master Setup",
-        // to: "/administrations/master", 
         submenu: [
-          { title: "Item", to: "/home/master/item" }, 
-          { title: "Party", to: "/home/master/party" }, 
+          { title: "Item", to: "/home/master/item" },
+          { title: "Party", to: "/home/master/party" },
+          { title: "Employee", to: "/home/master/employee" },
+          { title: "User", to: "/home/master/user" },
+          { title: "Store", to: "/home/master/store" },
         ],
       },
-      {
-        title: "Codes & Parameters",
-        to: "/administrations/codes", // Add leading '/'
 
-        submenu: [
-          { title: "Process Name", to: "/administrations/codes/processname" }, // Add leading '/'
-          { title: "Store", to: "/administrations/codes/store" }, // Add leading '/'
-        ],
-      },
+
+      { title: "Code Entry", to: "/home/codes" },
+
+
     ],
   },
   {

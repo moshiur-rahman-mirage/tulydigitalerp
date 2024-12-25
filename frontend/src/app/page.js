@@ -29,14 +29,13 @@ export default function LoginForm() {
     if (res.ok && data.token) {
 
       document.cookie = `token=${data.token}; path=/; secure; samesite=strict`; // for cookies
-      // Or use localStorage (if you prefer not using cookies)
       localStorage.setItem("token", data.token);
       localStorage.setItem("zid", data.zid);
       localStorage.setItem("xwh", data.xwh);
       localStorage.setItem("xname", data.xname);
-      localStorage.setItem("xroles", data.xrole); // Store xroles as a JSON string
+      localStorage.setItem("xroles", data.xrole); 
       localStorage.setItem("zorg", data.zorg);
-      // Redirect to the dashboard or protected page
+
       router.push("/home");
     } else {
       setError("Invalid credentials");

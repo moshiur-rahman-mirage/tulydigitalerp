@@ -8,6 +8,7 @@ export const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
 
 export const AuthProvider = ({ children }) => {
+    const [zid,setZid]=useState(localStorage.getItem('zid'))
     const [authData, setAuthData] = useState({
         token: null,
         zid: null,
@@ -26,6 +27,7 @@ export const AuthProvider = ({ children }) => {
         const storedXname = localStorage.getItem("xname");
         const storedXroles = localStorage.getItem("xroles");
         const storedZorg = localStorage.getItem("zorg");
+        setZid(storedZid)
 
         if (storedToken && storedZid && storedXwh && storedXname && storedXroles && storedZorg) {
             setAuthData({
@@ -95,7 +97,7 @@ export const AuthProvider = ({ children }) => {
     }, [authData.token]);
 
     return (
-        <AuthContext.Provider value={{ authData, login, logout }}>
+        <AuthContext.Provider value={{ authData,zid, login, logout }}>
             {isLoading ? <div>Loading...</div> : children}
         </AuthContext.Provider>
     );
