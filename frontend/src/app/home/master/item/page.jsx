@@ -14,12 +14,11 @@ import {
 } from "@mui/material";
 import SortableList from "@/app/ui/components/SortableList";
 
-
 import axiosInstance from "@/app/utils/axiosInstance";
 import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
 import ItemUpdate from "./ItemUpdate";
 import { handleSearch } from "@/app/utils/handleSearch";
-
+import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
 
 export default function Item() {
   const zid = localStorage.getItem("zid");
@@ -28,12 +27,12 @@ export default function Item() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isReceiveUpdateModalOpen, setIsReceiveUpdateModalOpen] =
     useState(false);
-  const [selectedGrnNumber, setSelectedGrnNumber] = useState(null);
-  const [grnData, setGrnData] = useState(null);
+  const [selectedTrnNumber, setSelectedTrnNumber] = useState(null);
+  const [trnData, setTrnData] = useState(null);
   const [filters, setFilters] = useState({
     xitem: "",
     xgitem: "",
-    xcatitem: ""
+    xcatitem: "",
   });
   const [searchResults, setSearchResults] = useState([]);
 
@@ -45,9 +44,9 @@ export default function Item() {
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 
-
   const columns = [
     { field: "xitem", title: "Item Code" },
+    { field: "xdesc", title: "Item Name" },
     { field: "xgitem", title: "Group" },
     { field: "xcatitem", title: "Category" },
     { field: "xunit", title: "Unit" },
@@ -74,15 +73,16 @@ export default function Item() {
   const handlePageSizeChange = (event) => {
     setPageSize(event.target.value);
   };
-
+  
   const handleUpdate = async (row) => {
-    setSelectedGrnNumber(row.xgrnnum);
+    setSelectedTrnNumber(row.xitem);
+    console.log(row.xitem)
     try {
       const response = await axiosInstance.get(
-        `/api/grn/${zid}/${row.xgrnnum}`
+        `/api/items/${zid}/transaction?column=xitem&transactionNumber=${row.xitem}`
       );
-      console.log(response);
-      setGrnData(response.data);
+      console.log(response.data);
+      setTrnData(response.data);
       setIsReceiveUpdateModalOpen(true);
     } catch (error) {
       console.error("Failed to fetch GRN data:", error);
@@ -95,9 +95,9 @@ export default function Item() {
     setIsModalOpen(false);
   };
 
-  const handlePrintPdf=(row)=>{
-    console.log("pdf called "+row.xgrnnum)
-  }
+  const handlePrintPdf = (row) => {
+    console.log("pdf called " + row.xitem);
+  };
 
   const handleReceiveUpdateCloseModal = () => {
     setIsReceiveUpdateModalOpen(false);
@@ -111,17 +111,16 @@ export default function Item() {
     }));
   };
 
-
   const handleResultClick = (result) => {
     setFilters((prevFilters) => ({
       ...prevFilters,
-      xcus: result.xcus,
+      xitem: result.xitem,
     }));
     setItemDropDownOpen(false);
   };
 
   const handleDropdownSelect = (field, value) => {
-    console.log(field,value)
+    console.log(field, value);
     setFilters((prevFilters) => ({
       ...prevFilters,
       [field]: value,
@@ -129,13 +128,12 @@ export default function Item() {
   };
 
   const handleFilterSearch = async () => {
-
     setAdditionalParams(filters);
-    console.log(filters)
     setSearchClicked((prev) => prev + 1);
-    
+
     try {
       const response = await axiosInstance.get(apiUrl, { params: filters });
+      console.log(response);
       setFilteredData(response.data); // Update search results based on the response
     } catch (error) {
       console.error("Failed to fetch filtered data:", error);
@@ -209,12 +207,24 @@ export default function Item() {
           onSelect={(value) => handleDropdownSelect("xcatitem", value)}
           value={filters.xcatitem}
         />
-        
+
+        <DynamicDropdown
+          isOpen={itemDropDownOpen}
+          onClose={() => setItemDropDownOpen(false)}
+          triggerRef={itemRef}
+          data={searchResults}
+          headers={itemConfig.map((config) => config.header)}
+          onSelect={handleResultClick}
+          dropdownWidth={800}
+          dropdownHeight={400}
+          dropdownPosition={dropdownPosition}
+        />
+
         <TextField
           ref={itemRef}
           id="xitem"
-          name="item"
-          label="Item Code"
+          name="Product"
+          label="Product Code"
           size="small"
           value={filters.xitem || ""}
           variant="outlined"
@@ -222,7 +232,7 @@ export default function Item() {
           onChange={(e) => {
             handleFilterChange("xitem", e.target.value);
             const query = e.target.value;
-            const apiSearchUrl = `api/products/${zid}/search?searchText=${query}&searchFields=xitem,xdesc`;
+            const apiSearchUrl = `api/products/${zid}/search?searchText=${query}&searchFields=xitem,xdesc,xgitem`;
             handleSearch(
               e.target.value,
               apiSearchUrl,
@@ -230,12 +240,12 @@ export default function Item() {
               setSearchResults,
               setItemDropDownOpen,
               itemRef,
+              // setDropdownPosition,
               { zid }
             );
           }}
         />
 
-       
         <Button
           variant="contained"
           color="success"
@@ -289,9 +299,6 @@ export default function Item() {
         searchInput={localSearch}
         pageSize={pageSize}
         printPdf={handlePrintPdf}
-
-        
-        
       />
 
       <Modal open={isModalOpen} onClose={handleCloseModal}>
@@ -327,8 +334,8 @@ export default function Item() {
         >
           <ItemUpdate
             onClose={handleReceiveUpdateCloseModal}
-            grnData={grnData}
-            grnNumber={selectedGrnNumber}
+            itemData={trnData}
+            itemNumber={selectedTrnNumber}
           />
         </Box>
       </Modal>

@@ -10,8 +10,8 @@ export const useAuth = () => useContext(AuthContext);
 export const AuthProvider = ({ children }) => {
     const [zid, setZid] = useState(() => {
         const storedZid = localStorage.getItem('zid');
-        return storedZid ? parseInt(storedZid) : null; // or set a default value
-      });
+        return storedZid ? parseInt(storedZid) : null;
+    });
     const [authData, setAuthData] = useState({
         token: null,
         zid: null,
@@ -22,6 +22,17 @@ export const AuthProvider = ({ children }) => {
     });
 
     const [isLoading, setIsLoading] = useState(true);
+
+    useEffect(() => {
+        if (authData.token) {
+            localStorage.setItem("token", authData.token);
+            localStorage.setItem("zid", authData.zid);
+            localStorage.setItem("xwh", authData.xwh);
+            localStorage.setItem("xname", authData.xname);
+            localStorage.setItem("xroles", authData.xroles);
+            localStorage.setItem("zorg", authData.zorg);
+        }
+    }, [authData]);
 
     useEffect(() => {
         const storedToken = localStorage.getItem("token");
@@ -46,16 +57,7 @@ export const AuthProvider = ({ children }) => {
         setIsLoading(false);
     }, []);
 
-    useEffect(() => {
-        if (authData.token) {
-            localStorage.setItem("token", authData.token);
-            localStorage.setItem("zid", authData.zid);
-            localStorage.setItem("xwh", authData.xwh);
-            localStorage.setItem("xname", authData.xname);
-            localStorage.setItem("xroles", authData.xroles);
-            localStorage.setItem("zorg", authData.zorg);
-        }
-    }, [authData]);
+
 
     const login = (data) => {
         setAuthData({
@@ -69,6 +71,7 @@ export const AuthProvider = ({ children }) => {
     };
 
     const logout = () => {
+        localStorage.clear();
         setAuthData({
             token: null,
             zid: null,
@@ -100,7 +103,7 @@ export const AuthProvider = ({ children }) => {
     }, [authData.token]);
 
     return (
-        <AuthContext.Provider value={{ authData,zid, login, logout }}>
+        <AuthContext.Provider value={{ authData, zid, login, logout }}>
             {isLoading ? <div>Loading...</div> : children}
         </AuthContext.Provider>
     );

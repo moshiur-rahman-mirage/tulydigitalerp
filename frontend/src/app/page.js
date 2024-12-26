@@ -9,6 +9,7 @@ import { Button } from './ui/button';
 import { useState } from 'react';
 
 export default function LoginForm() {
+  localStorage.clear();
   const router = useRouter(); // Initialize the router
   const [zemail, setZemail] = useState('');
   const [error,setError]=useState('')

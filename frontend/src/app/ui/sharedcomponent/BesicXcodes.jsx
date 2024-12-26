@@ -194,6 +194,7 @@ const BesicXcodes = ({ title, xtype }) => {
                   <MenuItem value="Product Group">Product Group</MenuItem>
                   <MenuItem value="Product Category">Product Category</MenuItem>
                   <MenuItem value="Product Unit">Product Unit</MenuItem>
+                  <MenuItem value="Store">Store</MenuItem>
                 </Select>
               </FormControl>
 

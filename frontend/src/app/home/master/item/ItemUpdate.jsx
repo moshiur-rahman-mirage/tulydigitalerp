@@ -25,6 +25,7 @@ import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
 import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
 import { handleSearch } from "@/app/utils/handleSearch";
 import axiosInstance from "@/app/utils/axiosInstance";
+import Swal from "sweetalert2";
 
 export default function ItemUpdate({ onClose, itemData, itemNumber }) {
   const [supDropdownOpen, setSupDropdownOpen] = useState("");
@@ -55,9 +56,8 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
       xgitem: "",
       xcatitem: "",
       xcfpur: 1,
-      xunit:"",
-      xunitpur:""
-
+      xunit: "",
+      xunitpur: "",
     },
   });
 
@@ -76,8 +76,9 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
           ztime: itemData.ztime || "",
           xitem: itemData.xitem || itemNumber,
           xdesc: itemData.xdesc || "",
-          xunit:itemData.xunit || "",
-          xunitpur:itemData.xunitpur || "",
+          xcfpur: itemData.xcfpur || 1,
+          xunit: itemData.xunit || "",
+          xunitpur: itemData.xunitpur || "",
           xgitem: itemData.xgitem || "",
           xcatitem: itemData.xcatitem || "",
         },
@@ -86,7 +87,6 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
   }, [itemData, itemNumber]);
 
   const [itemdropdownPosition, setItemDropdownPosition] = useState({});
-
 
   const itemConfig = [
     { header: "Item Code", field: "xitem" },
@@ -151,8 +151,6 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
       details: updatedProducts,
     }));
   };
-
-
 
   useLayoutEffect(() => {
     const handlePositionUpdate = () => {
@@ -231,8 +229,6 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
     };
   }, [formData.details]);
 
-
-
   const handleClearForm = () => {
     if (window.confirm("Are you sure you want to clear the form?")) {
       setFormData({
@@ -246,15 +242,25 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
           xcatitem: "",
           xcfpur: 1,
         },
-
       });
     }
   };
 
   const handleSubmit = async (e) => {
-    console.log("Form submitted!");
-    console.log(formData)
     e.preventDefault();
+
+    if (!validateForm()) {
+      Swal.fire({
+        title: "Validation Error",
+        text: "Please check the form and fill out all required fields.",
+        icon: "error",
+        confirmButtonText: "OK",
+        customClass: {
+          popup: "my-swal-popup",
+        },
+      });
+      return;
+    }
 
     const transformFormData = (formData) => ({
       xitem: formData.heading.xitem,
@@ -266,15 +272,15 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
       xcatitem: formData.heading.xcatitem,
       xcfpur: formData.heading.xcfpur,
       zauserid: localStorage.getItem("zemail"),
-
     });
-    
+
     const requestBody = transformFormData(formData);
-    console.log("request body")
-    console.log(requestBody)
+    console.log("Request Body:", requestBody);
+
     try {
       const response = await axiosInstance.post(
-        "/api/items/createOrUpdate", requestBody,
+        "/api/items/createOrUpdate",
+        requestBody,
         {
           headers: {
             "Content-Type": "application/json",
@@ -292,61 +298,67 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
         },
       }));
 
-      setAlertInfo({
-        open: true,
-        severity: "success",
-        message: `GRN Number: ${response.data} Created.`,
+      const alertTitle = itemNumber ? "Item Updated" : "Item Created";
+      const alertMessage = itemNumber
+        ? "The item was updated successfully."
+        : `Product: ${response.data} Created.`;
+
+      Swal.fire({
+        title: alertTitle,
+        text: alertMessage,
+        icon: "success",
+        confirmButtonText: "OK",
+        customClass: {
+          popup: "my-swal-popup",
+        },
       });
 
       setErrors({});
     } catch (error) {
       console.error("Error during form submission:", error);
 
-      if (error.response && error.response.data) {
-        setAlertInfo({
-          open: true,
-          severity: "error",
-          message: `Error: ${error.response.data.message || "An error occurred."
-            }`,
-        });
-      } else {
-        setAlertInfo({
-          open: true,
-          severity: "error",
-          message: "Failed to submit the form. Please try again.",
-        });
-      }
+      const errorMessage =
+        error.response && error.response.data
+          ? error.response.data.message || "An error occurred."
+          : "Failed to submit the form. Please try again.";
+
+      Swal.fire({
+        title: "Submission Error",
+        text: errorMessage,
+        icon: "error",
+        confirmButtonText: "OK",
+        customClass: {
+          popup: "my-swal-popup",
+        },
+      });
     }
   };
 
-
-
   const validateForm = () => {
     const errors = {};
-    const { heading, details } = formData;
+    const { heading } = formData;
 
-    // Heading Validation
-    if (!heading.xcus) errors.xcus = "Supplier ID is required";
-    if (!heading.xdate) errors.xdate = "Date is required";
-    if (!heading.xwh) errors.xwh = "Store is required";
+    if (!formData.heading.xdesc) errors.xdesc = "Item Name is required";
+    if (!formData.heading.xgitem) errors.xgitem = "Group is required";
+    if (!formData.heading.xcfpur || isNaN(heading.xcfpur))
+      errors.xcfpur = "Conversion Factor must be a number";
 
-    // Product Validation
-    details.forEach((product, index) => {
-      if (!product.xitem)
-        errors[`product[${index}].xitem`] = "Product ID is required";
-      if (product.xqtygrn <= 0)
-        errors[`product[${index}].xqtygrn`] = "Quantity must be greater than 0";
-      if (product.xrate < 0)
-        errors[`product[${index}].xrate`] = "Rate must be non-negative";
-    });
-
-    return errors;
+    setErrors(errors);
+    console.log(errors);
+    return Object.keys(errors).length === 0; // Returns true if no errors
   };
 
-
-
   return (
-    <Modal open={true} onClose={onClose}>
+    <Modal
+      open={true}
+      onClose={(event, reason) => {
+        if (reason === "backdropClick" || reason === "escapeKeyDown") {
+          return;
+        }
+        onClose();
+      }}
+      shouldCloseOnOverlayClick={false}
+    >
       <Box
         sx={{
           position: "absolute",
@@ -408,7 +420,7 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
                 size="small"
                 // InputLabelProps={{ shrink: true }}
                 onChange={(e) => handleInputChange(e, "heading", "xdesc")}
-                error={Boolean(errors.xdesc)}
+                error={!!errors.xdesc}
                 helperText={errors.xdesc}
               />
             </Grid>
@@ -425,7 +437,7 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
             </Grid>
 
             <Grid item xs={6}>
-            <XcodesDropdown
+              <XcodesDropdown
                 id="xunitpur"
                 name="xunitpur"
                 label="Purchase Unit"
@@ -435,7 +447,7 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
               />
             </Grid>
             <Grid item xs={6}>
-            <XcodesDropdown
+              <XcodesDropdown
                 id="xgitem"
                 name="xgitem"
                 label="Product Group"
@@ -446,7 +458,7 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
             </Grid>
 
             <Grid item xs={6}>
-            <XcodesDropdown
+              <XcodesDropdown
                 id="xcatitem"
                 name="xcatitem"
                 label="Product Category"
@@ -469,7 +481,6 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
               />
             </Grid>
           </Grid>
-          
 
           <Grid container mb={4}></Grid>
           <Box
@@ -495,14 +506,6 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
               style={{ backgroundColor: "#1976D2", width: "120px" }}
             >
               Save
-            </Button>
-            <Button
-              type="submit"
-              variant="contained"
-              color="success"
-              style={{ backgroundColor: "#388E3C", width: "120px" }}
-            >
-              Confirm
             </Button>
           </Box>
         </form>

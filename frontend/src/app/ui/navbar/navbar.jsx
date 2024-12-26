@@ -1,16 +1,23 @@
-import React from 'react';
+"use client";
+import React from "react";
+import AppBar from "@mui/material/AppBar";
+import Toolbar from "@mui/material/Toolbar";
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
+import ProfileDropdown from "@/app/ui/navbar/ProfileDropdown";
 
 const Navbar = () => {
   return (
-    <nav className="bg-[#003366] p-4 text-white">
-      <div className="flex justify-between items-center">
-        {/* <div className="text-lg font-semibold">Tuly Digital Studio</div> */}
-         <div className="text-lg font-semibold">BIWTA</div>
-        <div className="space-x-4">
-          <a href="#" className="hover:text-gray-300">Profile</a>
-        </div>
-      </div>
-    </nav>
+    <AppBar position="static" sx={{ bgcolor: "#4d4896" }}>
+      <Toolbar>
+        <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
+          Tuly Digital Studio
+        </Typography>
+        <Box>
+          <ProfileDropdown />
+        </Box>
+      </Toolbar>
+    </AppBar>
   );
 };
 
