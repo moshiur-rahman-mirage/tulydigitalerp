@@ -21,10 +21,14 @@ public interface CaitemRepository extends JpaRepository<Caitem, CaitemId> {
 
 
     Page<Caitem> findByZid(int zid, Pageable pageable);
-    String findByZidAndXitem(int zid,String xitem);
+    Caitem findByZidAndXitem(int zid,String xitem);
+
+
 
     @Query("SELECT d, i FROM Pogrndetail d JOIN Caitem i ON d.xitem = i.xitem and d.zid=i.zid " +
             "WHERE d.zid = :zid AND d.xgrnnum = :xgrnnum")
     List<Object[]> findDetailsWithItem(@Param("zid") int zid, @Param("xgrnnum") String xgrnnum);
+
+    boolean existsByXdescAndZidAndXitemNot(String xdesc, Integer zid, String xitem);
 }
 

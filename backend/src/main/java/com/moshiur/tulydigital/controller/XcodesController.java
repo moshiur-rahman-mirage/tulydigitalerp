@@ -26,6 +26,11 @@ public class XcodesController {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body("Validation failed: A code with the same type already exists.");
         }
+
+        if (xcodes.getXcode()=="") {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body("Validation failed: Blank name is not accepted.");
+        }
         Xcodes savedXcodes = service.save(xcodes);
         return ResponseEntity.ok(savedXcodes);
     }
@@ -59,9 +64,11 @@ public class XcodesController {
 
     @DeleteMapping
     public ResponseEntity<Void> deleteXcodes(
-            @RequestParam int zid,
-            @RequestParam String xtype,
-            @RequestParam String xcode) {
+            @RequestBody Xcodes xcodes) {
+            int zid=xcodes.getZid();
+            String xtype=xcodes.getXtype();
+            String xcode=xcodes.getXcode();
+
         XcodesId id = new XcodesId(zid, xtype, xcode);
 
         if (service.findById(id).isPresent()) {

@@ -31,6 +31,7 @@ public abstract class BaseController<T, Id> {
             @PathVariable int zid,
             @RequestParam String column,
             @RequestParam String transactionNumber) {
+        System.out.println("1@");
         Optional<T> result = getService().findByZidAndTransactionNumber(zid, column, transactionNumber);
         if (result.isPresent()) {
             return ResponseEntity.ok(result);
@@ -59,6 +60,7 @@ public abstract class BaseController<T, Id> {
             @PathVariable int zid,
             @RequestParam String column,
             @RequestParam String transactionNumber) {
+
         getService().deleteByZidAndTransactionNumber(zid, column, transactionNumber);
         return ResponseEntity.noContent().build();
     }
@@ -111,8 +113,9 @@ public abstract class BaseController<T, Id> {
             @RequestParam List<String> searchFields) {
 
 
-        List<T> result = getService().getBySearchTextAndZid(zid, searchText, searchFields);
 
+        List<T> result = getService().getBySearchTextAndZid(zid, searchText, searchFields);
+        System.out.println("here called");
         if (result == null || result.isEmpty()) {
             return ResponseEntity.ok(Collections.emptyList());
         } else {

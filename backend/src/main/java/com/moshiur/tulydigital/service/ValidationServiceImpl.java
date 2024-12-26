@@ -1,5 +1,6 @@
 package com.moshiur.tulydigital.service;
 
+import com.moshiur.tulydigital.model.Caitem;
 import com.moshiur.tulydigital.repository.CacusRepository;
 import com.moshiur.tulydigital.repository.CaitemRepository;
 import com.moshiur.tulydigital.repository.PdmstRepository;
@@ -32,8 +33,8 @@ public class ValidationServiceImpl implements ValidationService {
 
     @Override
     public boolean isValidProductId(int zid,String xitem) {
-        String itemPresent=caitem.findByZidAndXitem(zid,xitem);
-        if(itemPresent.equals("")){
+        Caitem itemPresent=caitem.findByZidAndXitem(zid,xitem);
+        if(itemPresent==null){
             return false;
         }else{
             return true;
