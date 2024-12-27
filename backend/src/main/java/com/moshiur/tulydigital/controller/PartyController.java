@@ -32,7 +32,8 @@ public class PartyController  {
     public ResponseEntity<String> createParty(@RequestBody PartyDTO partyDTO) {
         String type;
         String typetrn;
-        if(partyDTO.getXtype()=="Supplier"){
+        System.out.println(partyDTO.getXtype());
+        if(partyDTO.getXtype().equals("Supplier")){
             type="SUP-";
             typetrn="Supplier Code";
         }else{
@@ -67,7 +68,7 @@ public class PartyController  {
             String xcus = partyDTO.getXcus();
 
             if (xcus == null || xcus.isEmpty()) {
-                throw new IllegalArgumentException("Party Code (xcus) is required for update.");
+                throw new IllegalArgumentException("Party Code  is required for update.");
             }
 
             // Fetch the existing party
@@ -79,7 +80,7 @@ public class PartyController  {
             // Check if the new xorg is already in use by another party
             boolean isXorgUsed = repository.existsByXorgAndZidAndXcusNot(partyDTO.getXorg(), partyDTO.getZid(), xcus);
             if (isXorgUsed) {
-                throw new IllegalArgumentException("The provided organization name (xorg) is already in use by another party.");
+                throw new IllegalArgumentException("The provided organization name is already in use by another party.");
             }
 
             // Update party fields

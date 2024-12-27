@@ -34,13 +34,13 @@ public class Cacus {
     private String xbin;
     private String xlicense;
     private String xtin;
+    private String xgtype;
     private String xircno;
     private String xpaymenttype;
     private String xcontact;
     private String xcontactmobile;
     private String xstatuscus;
     private String xtype;
-    private String xgtype;
     private String zactive;
     private String xstatus;
 
