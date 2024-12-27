@@ -7,7 +7,8 @@ export const menuitems = [
         title: "Master Setup",
         submenu: [
           { title: "Products", to: "/home/master/item" },
-          { title: "Party", to: "/home/master/party" },
+          { title: "Supplier", to: "/home/master/supplier" },
+          { title: "Customer", to: "/home/master/customer" },
           { title: "Employee", to: "/home/master/employee" },
           { title: "User", to: "/home/master/user" },
           { title: "Store", to: "/home/master/store" },

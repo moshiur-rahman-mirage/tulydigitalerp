@@ -101,7 +101,7 @@ export default function Item() {
 
   const handleReceiveUpdateCloseModal = () => {
     setIsReceiveUpdateModalOpen(false);
-    // setSearchClicked((prev) => !prev);
+    setSearchClicked((prev) => prev + 1);
   };
 
   const handleFilterChange = (field, value) => {

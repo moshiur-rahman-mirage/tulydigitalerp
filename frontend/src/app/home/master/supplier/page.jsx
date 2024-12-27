@@ -40,15 +40,15 @@ export default function Item() {
   const [additionalParams, setAdditionalParams] = useState({});
   const [searchClicked, setSearchClicked] = useState(0);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = `api/cacus/filteredItem/${zid}`;
+  const apiUrl = `api/cacus/filteredCus/Supplier/${zid}`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 
   const supConfig = [
-    { field: "xcus", title: "Party ID" },
-    { field: "xorg", title: "Party Name" },
-    { field: "xtype", title: "Type" },
-    { field: "xmobile", title: "Mobile" }
+    { field: "xcus", title: "Supplier ID" },
+    { field: "xorg", title: "Supplier Name" },
+    { field: "xphone", title: "Mobile" },
+    { field: "xcontact", title: "Contact Person" }
   ];
 
 
@@ -76,6 +76,7 @@ export default function Item() {
       );
       console.log(response.data);
       setTrnData(response.data);
+      console.log(trnData)
       setIsReceiveUpdateModalOpen(true);
     } catch (error) {
       console.error("Failed to fetch GRN data:", error);
@@ -94,7 +95,7 @@ export default function Item() {
 
   const handleReceiveUpdateCloseModal = () => {
     setIsReceiveUpdateModalOpen(false);
-    // setSearchClicked((prev) => !prev);
+    setSearchClicked((prev) => prev + 1);
   };
 
   const handleFilterChange = (field, value) => {
@@ -168,7 +169,7 @@ export default function Item() {
     <Box sx={{ p: 3, bgcolor: "#fff", minHeight: "100vh" }}>
       <Box sx={{ display: "flex", justifyContent: "space-between", mb: 3 }}>
         <Typography variant="h5" fontWeight="bold" color="textPrimary">
-          Party List
+          Supplier List
         </Typography>
         <Button variant="contained" color="primary" onClick={handleOpenModal}>
           + Add New
@@ -183,28 +184,8 @@ export default function Item() {
           mb: 3,
         }}
       >
-        <FormControl variant="outlined" size="small" fullWidth>
-          <InputLabel>Type</InputLabel>
-          <Select
-            label="Status"
-            value={filters.xtype}
-            onChange={(value) => handleDropdownSelect("xtype", value)}
-          >
-            <MenuItem value="">All</MenuItem>
-            <MenuItem value="Supplier">Supplier</MenuItem>
-            <MenuItem value="Customer">Customer</MenuItem>
-           
-          </Select>
-        </FormControl>
 
-        <XcodesDropdown
-          id="xgcus"
-          name="xgcus"
-          label="Group"
-          type="Party Group"
-          onSelect={(value) => handleDropdownSelect("xgcus", value)}
-          value={filters.xgcus}
-        />
+        
 
 
 
@@ -213,7 +194,7 @@ export default function Item() {
           onClose={() => setSupDropDownOpen(false)}
           triggerRef={supRef}
           data={searchResults}
-          headers={supConfig.map((config) => config.header)}
+          headers={supConfig.map((config) => config.title)}
           onSelect={handleResultClick}
           dropdownWidth={800}
           dropdownHeight={400}
@@ -223,8 +204,8 @@ export default function Item() {
         <TextField
           ref={supRef}
           id="xcus"
-          name="Product"
-          label="Party Code"
+          name="Supplier"
+          label="Supplier Code"
           size="small"
           value={filters.xcus || ""}
           variant="outlined"
@@ -232,11 +213,11 @@ export default function Item() {
           onChange={(e) => {
             handleFilterChange("xcus", e.target.value);
             const query = e.target.value;
-            const apiSearchUrl = `api/products/${zid}/search?searchText=${query}&searchFields=xcus,xdesc,xgitem`;
+            const apiSearchUrl = `api/cacus/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xmobile,xcontact`;
             handleSearch(
               e.target.value,
               apiSearchUrl,
-              itemConfig,
+              supConfig,
               setSearchResults,
               setSupDropDownOpen,
               supRef,
@@ -245,6 +226,10 @@ export default function Item() {
             );
           }}
         />
+
+        <div></div>
+   
+        <div></div>
 
         <Button
           variant="contained"

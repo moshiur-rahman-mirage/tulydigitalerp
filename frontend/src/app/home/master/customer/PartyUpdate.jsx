@@ -9,19 +9,14 @@ import {
   IconButton,
   Grid,
   Snackbar,
-  Alert,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
+  Alert
 } from "@mui/material";
 
 import { Close as CloseIcon } from "@mui/icons-material";
-import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
 import axiosInstance from "@/app/utils/axiosInstance";
 import Swal from "sweetalert2";
 
-export default function PartyUpdate({ onClose, partyData, partyNumber }) {
+export default function PartyUpdate({ onClose, itemData, itemNumber }) {
   const [supDropdownOpen, setSupDropdownOpen] = useState("");
   const id = localStorage.getItem("zid");
 
@@ -42,10 +37,10 @@ export default function PartyUpdate({ onClose, partyData, partyNumber }) {
       zid: id,
       zauserid: "",
       ztime: "",
-      xcus: partyNumber,
+      xcus: itemNumber,
       xorg: "",
-      xgcus: "",
-      xtype: "Supplier",
+      xgtype: "Local",
+      xtype: "Customer",
       xmadd: "",
       xphone: "",
       xemail: "",
@@ -61,22 +56,23 @@ export default function PartyUpdate({ onClose, partyData, partyNumber }) {
   });
 
   useEffect(() => {
-    if (partyData) {
+    if (itemData) {
       setFormData({
         heading: {
           zid: id,
-          xorg: partyData.xorg,
-          xgcus: partyData.xgcus,
-          xtype: partyData,
-          xmadd: partyData.xmadd,
-          xphone: partyData.xphone,
-          xemail: partyData.xemail,
-          xcontact: partyData.xcontact,
-          xcontactmobile: partyData.xcontactmobile,
+          xcus: itemData.xcus || itemNumber,
+          xorg: itemData.xorg,
+          xgtype: itemData.xgtype,
+          xtype: itemData.xtype,
+          xmadd: itemData.xmadd,
+          xphone: itemData.xphone,
+          xemail: itemData.xemail,
+          xcontact: itemData.xcontact,
+          xcontactmobile: itemData.xcontactmobile,
         },
       });
     }
-  }, [partyData, partyNumber]);
+  }, [itemData, itemNumber]);
 
   const [itemdropdownPosition, setItemDropdownPosition] = useState({});
 
@@ -252,11 +248,12 @@ export default function PartyUpdate({ onClose, partyData, partyNumber }) {
       xcus: formData.heading.xcus,
       zid: localStorage.getItem("zid"),
       xorg: formData.heading.xorg,
-      xunit: formData.heading.xunit,
-      xunitpur: formData.heading.xunitpur,
-      xgitem: formData.heading.xgitem,
-      xcatitem: formData.heading.xcatitem,
-      xcfpur: formData.heading.xcfpur,
+      xmadd: formData.heading.xmadd,
+      xtype:"Customer",
+      xgtype:"Local",
+      xphone: formData.heading.xphone,
+      xcontact: formData.heading.xcontact,
+      xcontactmobile: formData.heading.xcontactmobile,
       zauserid: localStorage.getItem("zemail"),
     });
 
@@ -284,8 +281,8 @@ export default function PartyUpdate({ onClose, partyData, partyNumber }) {
         },
       }));
 
-      const alertTitle = partyNumber ? "Item Updated" : "Item Created";
-      const alertMessage = partyNumber
+      const alertTitle = itemNumber ? "Item Updated" : "Item Created";
+      const alertMessage = itemNumber
         ? "Party updated successfully."
         : `Party: ${response.data} Created.`;
 
@@ -325,7 +322,7 @@ export default function PartyUpdate({ onClose, partyData, partyNumber }) {
     const { heading } = formData;
 
     if (!formData.heading.xorg) errors.xorg = "Item Name is required";
-    // if (!formData.heading.xgcus) errors.xgcus = "Group is required";
+    // if (!formData.heading.xgtype) errors.xgtype = "Group is required";
     if (!formData.heading.xphone) errors.xphone = "Conversion Factor must be a number";
 
     setErrors(errors);
@@ -373,12 +370,12 @@ export default function PartyUpdate({ onClose, partyData, partyNumber }) {
 
         <form onSubmit={handleSubmit} className=" bg-[#FCFCFC]">
           <Typography variant="h6" mb={2}>
-            Supplier Information Entry
+            Customer Information Entry
           </Typography>
           <Grid container spacing={2} mb={4}>
             <Grid item xs={6}>
               <TextField
-                label="Supplier Code"
+                label="Customer Code"
                 name="heading.xcus"
                 value={formData.heading.xcus}
                 fullWidth
@@ -403,38 +400,12 @@ export default function PartyUpdate({ onClose, partyData, partyNumber }) {
                 value={formData.heading.xorg}
                 fullWidth
                 size="small"
-                // InputLabelProps={{ shrink: true }}
                 onChange={(e) => handleInputChange(e, "heading", "xorg")}
                 error={!!errors.xorg}
                 helperText={errors.xorg}
               />
             </Grid>
 
-            <Grid item xs={6}>
-              <FormControl variant="outlined" size="small" fullWidth>
-                <InputLabel>Type</InputLabel>
-                <Select
-                  label="Type"
-                  value={formData.heading.xtype}
-                  onChange={(e) => handleInputChange(e, "heading", "xtype")}
-                >
-                  <MenuItem value="">All</MenuItem>
-                  <MenuItem value="Supplier">Supplier</MenuItem>
-                  <MenuItem value="Customer">Customer</MenuItem>
-                </Select>
-              </FormControl>
-            </Grid>
-
-            <Grid item xs={6}>
-              <XcodesDropdown
-                id="xgcus"
-                name="xgcus"
-                label="Group"
-                type="Supplier Group"
-                onSelect={(value) => handleDropdownSelect("xgcus", value)}
-                value={formData.heading.xgcus}
-              />
-            </Grid>
             <Grid item xs={6}>
               <TextField
                 label="Mobile Number"
@@ -479,7 +450,7 @@ export default function PartyUpdate({ onClose, partyData, partyNumber }) {
             <Grid item xs={6}>
               <TextField
                 label="Contact Person Address"
-                name="heading.xcontact"
+                name="heading.xcontactmobile"
                 value={formData.heading.xcontactmobile}
                 fullWidth
                 multiline
