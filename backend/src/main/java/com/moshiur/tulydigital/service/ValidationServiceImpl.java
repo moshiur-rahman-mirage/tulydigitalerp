@@ -1,5 +1,6 @@
 package com.moshiur.tulydigital.service;
 
+import com.moshiur.tulydigital.model.Cacus;
 import com.moshiur.tulydigital.model.Caitem;
 import com.moshiur.tulydigital.repository.CacusRepository;
 import com.moshiur.tulydigital.repository.CaitemRepository;
@@ -26,9 +27,16 @@ public class ValidationServiceImpl implements ValidationService {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+
+
     @Override
     public boolean isValidParty(int zid, String xcus) {
-        return cacusRepository.findByZidAndXcus(zid,xcus);
+        Cacus cusPresent = cacusRepository.findByZidAndXcus(zid,xcus);
+        if (cusPresent==null){
+            return false;
+        }else{
+            return true;
+        }
     }
 
     @Override
