@@ -11,7 +11,6 @@ export const menuitems = [
           { title: "Customer", to: "/home/master/customer" },
           { title: "Employee", to: "/home/master/employee" },
           { title: "User", to: "/home/master/user" },
-          { title: "Store", to: "/home/master/store" },
         ],
       },
 

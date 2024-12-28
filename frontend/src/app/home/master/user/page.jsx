@@ -1,0 +1,367 @@
+"use client";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import {
+  TextField,
+  Box,
+  Checkbox,
+  FormControlLabel,
+  Button,
+} from "@mui/material";
+import { useAuth } from "@/app/utils/authProvider";
+import LoadingPage from "@/app/ui/sharedcomponent/LoadingPage";
+import Caption from "@/app/utils/Caption";
+import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
+import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
+import { handleSearch } from "@/app/utils/handleSearch";
+import SortableList from "@/app/ui/components/SortableList";
+import GenericList from "@/app/ui/sharedcomponent/GenericList";
+import Swal from "sweetalert2";
+import axiosInstance from "@/app/utils/axiosInstance";
+
+const User = () => {
+  const { zid } = useAuth();
+  const apiUrl = `api/xusers?zid=${zid}`;
+  const [selectedItem, setSelectedItem] = useState(null);
+
+  const [formData, setFormData] = useState({
+    zid: 100000,
+    zemail: "",
+    xpassword: "",
+    xrole: "",
+    xwh: "",
+    xposition: "",
+    zactive: false,
+  });
+  const [searchResults, setSearchResults] = useState([]);
+  const [staffResult, setStaffResult] = useState([]);
+  const [isDropdownOpen, setDropdownOpen] = useState(false);
+  const [isStaffOpen, setStaffOpen] = useState(false);
+  const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0 });
+  const [loading, setLoading] = useState(true);
+  const triggerRef = useRef(null);
+  const staffRef = useRef(null);
+  const [refreshCallback, setRefreshCallback] = useState(null);
+
+  const variant = "outlined";
+  const apiBaseUrl = `api/xusers/search?zid=${zid}&searchtext={query}`;
+  const apiStaffUrl = `/api/employee/searchtext?zid=${zid}&searchText={query}`;
+  const fieldConfig = [
+    { header: "Login ID", field: "zemail" },
+    { header: "Store", field: "xwh" },
+    { header: "Role", field: "xrole" },
+    { header: "Employee ID", field: "xposition" },
+  ];
+  const staffConfig = [
+    { header: "Employee ID", field: "xposition" },
+    { header: "Name", field: "xname" },
+    { header: "Department", field: "xdeptname" },
+  ];
+
+  const handleItemSelect = useCallback((item) => {
+    setSelectedItem(item);
+  }, []);
+
+  useEffect(() => {
+    if (selectedItem) {
+      setFormData({
+        ...selectedItem,
+      });
+    }
+  }, [selectedItem]);
+
+  useEffect(() => {
+    if (zid) setLoading(false);
+  }, [zid]);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => {
+      if (prev[name] !== value) {
+        return { ...prev, [name]: value };
+      }
+      return prev;
+    });
+  };
+
+  const handleOnRefresh = useCallback((refreshFn) => {
+    setRefreshCallback(() => refreshFn);
+  }, []);
+
+  const handleCheckboxChange = (event) => {
+    const isChecked = event.target.checked;
+    setFormData((prevState) => ({
+      ...prevState,
+      zid: zid,
+      zactive: isChecked ? 1 : 0,
+    }));
+  };
+
+  const handleResultClick = (result) => {
+    setFormData((prev) => ({
+      ...prev,
+      ...result,
+      zid,
+      zactive: parseInt(result.zactive) === 1,
+    }));
+    setDropdownOpen(false);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    try {
+      const response = await axiosInstance.post("/api/xusers", formData, {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      Swal.fire({
+        title: alertTitle,
+        text: alertMessage,
+        icon: "success",
+        confirmButtonText: "OK",
+        customClass: {
+          popup: "my-swal-popup",
+        },
+      });
+
+      setErrors({});
+    } catch (error) {
+      console.error("Error during form submission:", error);
+
+      const errorMessage =
+        error.response && error.response.data
+          ? error.response.data.message || "An error occurred."
+          : "Failed to submit the form. Please try again.";
+
+      Swal.fire({
+        title: "Submission Error",
+        text: errorMessage,
+        icon: "error",
+        confirmButtonText: "OK",
+        customClass: {
+          popup: "my-swal-popup",
+        },
+      });
+    }
+  };
+
+  const handleStaffClick = (result) => {
+    setFormData((prev) => ({
+      ...prev,
+      ...result,
+      zid,
+      zactive: parseInt(result.zactive) === 1,
+    }));
+    setStaffOpen(false);
+  };
+
+  const handleDropdownSelect = (fieldName, value) => {
+    setFormData((prevState) => ({
+      ...prevState,
+      [fieldName]: value,
+    }));
+  };
+
+  if (loading) {
+    return <LoadingPage />;
+  }
+
+  return (
+    <div className="grid grid-cols-12 gap-5">
+      <Box
+        sx={{
+          gridColumn: "span 6",
+          borderRadius: "8px",
+        }}
+      >
+        <div className="shadow-lg rounded">
+          <div className="w-full px-4 py-4 mx-auto">
+            <Caption title="User Entry" />
+            <Box
+              component="form"
+              sx={{
+                "& > :not(style)": { my: 1 },
+                mx: "auto",
+                gap: 2,
+                borderRadius: 2,
+                bgcolor: "white",
+              }}
+              autoComplete="off"
+              onSubmit={handleSubmit}
+            >
+              <Box
+                display="grid"
+                gridTemplateColumns="repeat(2, 1fr)"
+                gap={2}
+                mb={2}
+              >
+                <DynamicDropdown
+                  isOpen={isDropdownOpen}
+                  onClose={() => setDropdownOpen(false)}
+                  triggerRef={triggerRef}
+                  data={searchResults}
+                  headers={fieldConfig.map((config) => config.header)}
+                  onSelect={handleResultClick}
+                  dropdownWidth={800}
+                  dropdownHeight={400}
+                />
+                <TextField
+                  ref={triggerRef}
+                  id="zemail"
+                  name="zemail"
+                  label="Login ID"
+                  size="small"
+                  value={formData.zemail}
+                  variant={variant}
+                  fullWidth
+                  onChange={(e) => {
+                    handleChange(e);
+                    handleSearch(
+                      e.target.value,
+                      apiBaseUrl,
+                      fieldConfig,
+                      setSearchResults,
+                      setDropdownOpen,
+                      triggerRef,
+                      setDropdownPosition
+                    );
+                  }}
+                  sx={{ gridColumn: "span 1" }}
+                />
+                <TextField
+                  id="xpassword"
+                  name="xpassword"
+                  label="Password"
+                  type="password"
+                  size="small"
+                  value={formData.xpassword}
+                  variant={variant}
+                  fullWidth
+                  onChange={handleChange}
+                  sx={{ gridColumn: "span 1" }}
+                />
+              </Box>
+              <Box
+                display="grid"
+                gridTemplateColumns="repeat(2, 1fr)"
+                gap={2}
+                mb={2}
+              >
+                <TextField
+                  id="xrole"
+                  name="xrole"
+                  label="Role"
+                  size="small"
+                  value={formData.xrole}
+                  variant={variant}
+                  fullWidth
+                  onChange={handleChange}
+                  sx={{ gridColumn: "span 1" }}
+                />
+                <XcodesDropdown
+                  id="xmstat"
+                  name="xmstat"
+                  variant={variant}
+                  label="Store"
+                  size="small"
+                  type="Branch"
+                  apiUrl={apiBaseUrl}
+                  onSelect={(value) => handleDropdownSelect("Store", value)}
+                  value={formData.xwh}
+                  defaultValue=""
+                />
+              </Box>
+              <Box
+                display="grid"
+                gridTemplateColumns="repeat(2, 1fr)"
+                gap={2}
+                mb={2}
+              >
+                <TextField
+                  id="xposition"
+                  ref={staffRef}
+                  name="xposition"
+                  label="Employee ID"
+                  size="small"
+                  value={formData.xposition}
+                  variant={variant}
+                  fullWidth
+                  onChange={(e) => {
+                    handleChange(e);
+                    handleSearch(
+                      e.target.value,
+                      apiStaffUrl,
+                      staffConfig,
+                      setStaffResult,
+                      setStaffOpen,
+                      staffRef,
+                      setDropdownPosition
+                    );
+                  }}
+                  sx={{ gridColumn: "span 1" }}
+                />
+                <DynamicDropdown
+                  isOpen={isStaffOpen}
+                  onClose={() => setStaffOpen(false)}
+                  triggerRef={staffRef}
+                  data={staffResult}
+                  headers={staffConfig.map((config) => config.header)}
+                  onSelect={handleStaffClick}
+                  dropdownWidth={800}
+                  dropdownHeight={400}
+                />
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      checked={formData.zactive || false}
+                      onChange={handleCheckboxChange}
+                      name="Activate?"
+                      disableRipple
+                      color="primary"
+                    />
+                  }
+                  label="Active?"
+                />
+              </Box>
+              <Box display="flex" justifyContent="space-between" mt={3}>
+                <Button type="submit" variant="contained" color="primary">
+                  Save
+                </Button>
+                <Button variant="outlined" color="secondary">
+                  Clear
+                </Button>
+              </Box>
+            </Box>
+          </div>
+        </div>
+      </Box>
+      <Box
+        sx={{
+          gridColumn: "span 6",
+          borderRadius: "8px",
+        }}
+      >
+        <GenericList
+          apiUrl={apiUrl}
+          caption="User List"
+          columns={[
+            { field: "zemail", title: "User ID", width: "30%" },
+            { field: "xstaff", title: "Employee ID", width: "30%" },
+            { field: "xwh", title: "Store", width: "20%" },
+            { field: "xroles", title: "Role", width: "20%" },
+          ]}
+          onItemSelect={handleItemSelect}
+          onRefresh={() => console.log("Data refreshed")}
+          additionalParams={{ someParam: "value" }}
+          captionFont="1rem"
+          bodyFont="0.875rem"
+          xclass="custom-class"
+        />
+      </Box>
+    </div>
+  );
+};
+
+export default User;
