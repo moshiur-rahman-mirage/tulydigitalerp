@@ -1,8 +1,14 @@
 package com.moshiur.tulydigital.controller;
 
+import com.moshiur.tulydigital.dto.PartyDTO;
+import com.moshiur.tulydigital.dto.ProductDTO;
+import com.moshiur.tulydigital.dto.XusersDTO;
 import com.moshiur.tulydigital.id.XusersId;
+import com.moshiur.tulydigital.model.Caitem;
 import com.moshiur.tulydigital.model.Xusers;
+import com.moshiur.tulydigital.service.CommonService;
 import com.moshiur.tulydigital.service.XusersService;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -10,10 +16,11 @@ import org.springframework.web.bind.annotation.*;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/xusers")
-public class XusersController {
+public class XusersController extends BaseController<Xusers,XusersId>{
 
     private final XusersService service;
 
@@ -123,6 +130,36 @@ public class XusersController {
             return ResponseEntity.status(401).body(errorResponse);
         }
     }
+
+    @GetMapping("/filteredUser/{zid}")
+    public Page<XusersDTO> getFilteredItem(
+            @PathVariable int zid,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "zemail") String sortBy,
+            @RequestParam(defaultValue = "true") boolean ascending) {
+
+
+
+
+
+        return service.getAllUsers(zid,page, size, sortBy, ascending);
+    }
+
+
+    @Override
+    protected CommonService<Xusers, XusersId> getService() {
+        return service;
+    }
+
+    @GetMapping()
+    public Iterable<Xusers> getItemsByZid(@RequestParam int zid) {
+        return service.findByZid(zid);
+    }
+
+
+
+
 }
 
 

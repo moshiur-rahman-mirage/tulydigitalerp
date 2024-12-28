@@ -100,8 +100,7 @@ public abstract class BaseController<T, Id> {
                 requestBody.getZid(), columnName, columnValue, requestBody.getPage(), requestBody.getSize(),
                 requestBody.getSortBy(), requestBody.isAscending()
         );
-//        System.out.println(result.stream().toArray());
-        // Return the result wrapped in a ResponseEntity
+
         return ResponseEntity.ok(result);
     }
 
