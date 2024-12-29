@@ -68,7 +68,7 @@ public class PdmstService extends CommonServiceImpl<Pdmst, PdmstId> {
 
 
 
-    public Pdmst findByZidAndXposition(int zid, String xposition) {
-        return repository.findByZidAndXposition(zid, xposition);
+    public Pdmst findByZidAndXstaff(int zid, String xstaff) {
+        return repository.findByZidAndXstaff(zid, xstaff);
     }
 }

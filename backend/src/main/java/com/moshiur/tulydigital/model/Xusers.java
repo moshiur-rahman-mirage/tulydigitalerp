@@ -41,6 +41,9 @@ public class Xusers {
 
     @Column(name="xposition")
     private String xposition;
+    
+    @Column(name="xstaff")
+    private String xstaff;
 
     @Column(name = "xoldpass")
     private String xoldpass;

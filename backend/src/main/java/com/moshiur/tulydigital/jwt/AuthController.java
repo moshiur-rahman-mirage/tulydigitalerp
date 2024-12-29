@@ -73,7 +73,7 @@ public class AuthController {
 
         // Fetch the user details from the database
         Xusers user = service.findByZemail(username);
-        Pdmst pdmst = pdmstService.findByZidAndXposition(user.getZid(),user.getXposition());
+        Pdmst pdmst = pdmstService.findByZidAndXstaff(user.getZid(),user.getXstaff());
         Zbusiness zbusiness = zbusinessService.findByZid(user.getZid());
 
         // Generate the JWT token

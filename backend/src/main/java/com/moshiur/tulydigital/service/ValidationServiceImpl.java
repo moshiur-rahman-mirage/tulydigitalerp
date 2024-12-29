@@ -50,8 +50,8 @@ public class ValidationServiceImpl implements ValidationService {
     }
 
     @Override
-    public boolean isValidEmp(int zid,String xposition){
-        return pdmst.existsByZidAndXposition(zid,xposition);
+    public boolean isValidEmp(int zid,String xstaff){
+        return pdmst.existsByZidAndXstaff(zid,xstaff);
     }
 
     @Override

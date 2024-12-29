@@ -32,17 +32,17 @@ public class XusersController extends BaseController<Xusers,XusersId>{
     @PostMapping
     public ResponseEntity<?> createXusers(@RequestBody Xusers xusers) {
 
-        if (service.existsByZidAndZemailAndXposition(xusers.getZid(), xusers.getZemail(), xusers.getXposition())) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("Validation failed: A user with the same Position already exists.");
-        }
-
-        if (service.existsByZidAndZemail(xusers.getZid(), xusers.getZemail())) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("Validation failed: A user with the same Login Id already exists.");
-        }
+//        if (service.existsByZidAndZemailAndXposition(xusers.getZid(), xusers.getZemail(), xusers.getXposition())) {
+//            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+//                    .body("Validation failed: A user with the same Position already exists.");
+//        }
+//
+//        if (service.existsByZidAndZemail(xusers.getZid(), xusers.getZemail())) {
+//            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+//                    .body("Validation failed: A user with the same Login Id already exists.");
+//        }
         // Validate xusername
-        if (xusers.getXposition() == null || xusers.getXposition().isBlank()) {
+        if (xusers.getXstaff() == null || xusers.getXstaff().isBlank()) {
             return ResponseEntity.badRequest().body("Validation failed: User ID cannot be blank.");
         }
 
@@ -50,8 +50,8 @@ public class XusersController extends BaseController<Xusers,XusersId>{
         if (xusers.getXpassword() == null || xusers.getXpassword().isBlank()) {
             return ResponseEntity.badRequest().body("Validation failed: Password cannot be blank.");
         }
-        if (xusers.getXpassword().length() < 8) {
-            return ResponseEntity.badRequest().body("Validation failed: Password must be at least 8 characters long.");
+        if (xusers.getXpassword().length() < 4) {
+            return ResponseEntity.badRequest().body("Validation failed: Password must be at least 4 characters long.");
         }
 
         // Save the entity if validation passes

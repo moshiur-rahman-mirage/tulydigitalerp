@@ -18,16 +18,16 @@ public interface PdmstRepository extends JpaRepository<Pdmst, PdmstId>, JpaSpeci
             " e.xmobile LIKE %:searchText% OR e.xjobtitle LIKE %:searchText%")
     List<Pdmst> findBySearchTextAndZid(@Param("zid") String zid, @Param("searchText") String searchText);
 
-    boolean existsByZidAndXstaffAndXposition(Integer zid, String xstaff, String xposition);
 
-    boolean existsByZidAndXposition(int zid,String xposition);
+
+    boolean existsByZidAndXstaff(int zid,String xstaff);
 
 
     boolean existsByZidAndXmobile(Integer zid, String xmobile);
 
     List <Pdmst> findByZidAndZactive(int zid,String zactive);
 
-    Pdmst findByZidAndXposition(int zid, String xposition);
+    Pdmst findByZidAndXstaff(int zid, String xstaff);
 
 
 }
