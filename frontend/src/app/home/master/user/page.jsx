@@ -1,5 +1,5 @@
 "use client";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   TextField,
   Box,
@@ -19,43 +19,78 @@ import Swal from "sweetalert2";
 import axiosInstance from "@/app/utils/axiosInstance";
 
 const User = () => {
-  const { zid } = useAuth();
+  const { zid } = useAuth(localStorage.getItem("zid"));
   const apiUrl = `api/xusers?zid=${zid}`;
   const [selectedItem, setSelectedItem] = useState(null);
 
   const [formData, setFormData] = useState({
-    zid: 100000,
+    zid: zid,
     zemail: "",
     xpassword: "",
     xrole: "",
     xwh: "",
-    xposition: "",
+    xstaff: "",
     zactive: false,
   });
   const [searchResults, setSearchResults] = useState([]);
   const [staffResult, setStaffResult] = useState([]);
   const [isDropdownOpen, setDropdownOpen] = useState(false);
+  const [errors, setErrors] = useState({});
   const [isStaffOpen, setStaffOpen] = useState(false);
-  const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0 });
+  const [dropdownPosition, setDropdownPosition] = useState({
+    top: 0,
+    left: 0,
+    width: 0,
+  });
   const [loading, setLoading] = useState(true);
   const triggerRef = useRef(null);
   const staffRef = useRef(null);
   const [refreshCallback, setRefreshCallback] = useState(null);
 
   const variant = "outlined";
-  const apiBaseUrl = `api/xusers/search?zid=${zid}&searchtext={query}`;
-  const apiStaffUrl = `/api/employee/searchtext?zid=${zid}&searchText={query}`;
+  const apiBaseUrl = `api/xusers/search?zid=${parseInt(zid)}&searchtext={query}`;
+  const apiStaffUrl = `api/employee/${zid}/search?searchText={query}&searchFields=xstaff,xname,xmobile`;
   const fieldConfig = [
     { header: "Login ID", field: "zemail" },
     { header: "Store", field: "xwh" },
     { header: "Role", field: "xrole" },
-    { header: "Employee ID", field: "xposition" },
+    { header: "Employee ID", field: "xstaff" },
   ];
   const staffConfig = [
-    { header: "Employee ID", field: "xposition" },
+    { header: "Employee ID", field: "xstaff" },
     { header: "Name", field: "xname" },
     { header: "Department", field: "xdeptname" },
   ];
+
+  useLayoutEffect(() => {
+    const handlePositionUpdate = () => {
+      if (triggerRef.current) {
+        const triggerRect = triggerRef.current.getBoundingClientRect();
+        const parentScrollTop =
+          document.documentElement.scrollTop || document.body.scrollTop;
+        const parentScrollLeft =
+          document.documentElement.scrollLeft || document.body.scrollLeft;
+
+        if (triggerRect) {
+          setDropdownPosition({
+            top: parentScrollTop + triggerRect.bottom,
+            left: parentScrollLeft + triggerRect.left,
+            width: triggerRect.width + 300,
+          });
+        }
+      }
+    };
+
+    handlePositionUpdate();
+
+    window.addEventListener("resize", handlePositionUpdate);
+    window.addEventListener("scroll", handlePositionUpdate);
+
+    return () => {
+      window.removeEventListener("resize", handlePositionUpdate);
+      window.removeEventListener("scroll", handlePositionUpdate);
+    };
+  }, [formData.zemail,isDropdownOpen]);
 
   const handleItemSelect = useCallback((item) => {
     setSelectedItem(item);
@@ -68,6 +103,8 @@ const User = () => {
       });
     }
   }, [selectedItem]);
+
+  console.log(formData);
 
   useEffect(() => {
     if (zid) setLoading(false);
@@ -116,9 +153,11 @@ const User = () => {
         },
       });
 
+
+
       Swal.fire({
-        title: alertTitle,
-        text: alertMessage,
+        title: "Process Done",
+        text: "Done",
         icon: "success",
         confirmButtonText: "OK",
         customClass: {
@@ -213,7 +252,7 @@ const User = () => {
                   name="zemail"
                   label="Login ID"
                   size="small"
-                  value={formData.zemail}
+                  value={formData.zemail || ""}
                   variant={variant}
                   fullWidth
                   onChange={(e) => {
@@ -236,7 +275,7 @@ const User = () => {
                   label="Password"
                   type="password"
                   size="small"
-                  value={formData.xpassword}
+                  value={formData.xpassword || ""}
                   variant={variant}
                   fullWidth
                   onChange={handleChange}
@@ -254,7 +293,7 @@ const User = () => {
                   name="xrole"
                   label="Role"
                   size="small"
-                  value={formData.xrole}
+                  value={formData.xrole || ""}
                   variant={variant}
                   fullWidth
                   onChange={handleChange}
@@ -262,14 +301,14 @@ const User = () => {
                 />
                 <XcodesDropdown
                   id="xmstat"
-                  name="xmstat"
+                  name="xmsxwtat"
                   variant={variant}
                   label="Store"
                   size="small"
-                  type="Branch"
+                  type="Store"
                   apiUrl={apiBaseUrl}
                   onSelect={(value) => handleDropdownSelect("Store", value)}
-                  value={formData.xwh}
+                  value={formData.xwh || ""}
                   defaultValue=""
                 />
               </Box>
@@ -280,12 +319,12 @@ const User = () => {
                 mb={2}
               >
                 <TextField
-                  id="xposition"
+                  id="xstaff"
                   ref={staffRef}
-                  name="xposition"
+                  name="xstaff"
                   label="Employee ID"
                   size="small"
-                  value={formData.xposition}
+                  value={formData.xstaff || ""}
                   variant={variant}
                   fullWidth
                   onChange={(e) => {
