@@ -25,6 +25,7 @@ public class XusersController extends BaseController<Xusers,XusersId>{
     private final XusersService service;
 
 
+
     public XusersController(XusersService service) {
         this.service = service;
     }
@@ -83,7 +84,7 @@ public class XusersController extends BaseController<Xusers,XusersId>{
 
 
     @DeleteMapping("/{zid}/{zemail}")
-    public ResponseEntity<Void> deleteXcodes(
+    public ResponseEntity<Void> deleteXusers(
             @PathVariable int zid,
             @PathVariable String zemail) {
         XusersId id = new XusersId(zid, zemail);
