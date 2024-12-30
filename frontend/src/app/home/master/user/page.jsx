@@ -1,11 +1,18 @@
 "use client";
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   TextField,
   Box,
   Checkbox,
   FormControlLabel,
   Button,
+  Grid,
 } from "@mui/material";
 import { useAuth } from "@/app/utils/authProvider";
 import LoadingPage from "@/app/ui/sharedcomponent/LoadingPage";
@@ -23,6 +30,8 @@ const User = () => {
   const apiUrl = `api/xusers?zid=${zid}`;
   const [selectedItem, setSelectedItem] = useState(null);
 
+  const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0 });
+  const [staffDropdownPosition, setStaffDropdownPosition] = useState({ top: 0, left: 0 });
   const [formData, setFormData] = useState({
     zid: zid,
     zemail: "",
@@ -37,18 +46,15 @@ const User = () => {
   const [isDropdownOpen, setDropdownOpen] = useState(false);
   const [errors, setErrors] = useState({});
   const [isStaffOpen, setStaffOpen] = useState(false);
-  const [dropdownPosition, setDropdownPosition] = useState({
-    top: 0,
-    left: 0,
-    width: 0,
-  });
-  const [loading, setLoading] = useState(true);
+
   const triggerRef = useRef(null);
   const staffRef = useRef(null);
   const [refreshCallback, setRefreshCallback] = useState(null);
 
   const variant = "outlined";
-  const apiBaseUrl = `api/xusers/search?zid=${parseInt(zid)}&searchtext={query}`;
+  const apiBaseUrl = `api/xusers/search?zid=${parseInt(
+    zid
+  )}&searchtext={query}`;
   const apiStaffUrl = `api/employee/${zid}/search?searchText={query}&searchFields=xstaff,xname,xmobile`;
   const fieldConfig = [
     { header: "Login ID", field: "zemail" },
@@ -65,6 +71,7 @@ const User = () => {
   useLayoutEffect(() => {
     const handlePositionUpdate = () => {
       if (triggerRef.current) {
+       
         const triggerRect = triggerRef.current.getBoundingClientRect();
         const parentScrollTop =
           document.documentElement.scrollTop || document.body.scrollTop;
@@ -90,7 +97,44 @@ const User = () => {
       window.removeEventListener("resize", handlePositionUpdate);
       window.removeEventListener("scroll", handlePositionUpdate);
     };
-  }, [formData.zemail,isDropdownOpen]);
+  }, [formData.zemail, isDropdownOpen, triggerRef]);
+
+
+
+
+
+
+  useLayoutEffect(() => {
+    const handlePositionUpdate = () => {
+      if (staffRef.current) {
+     
+        const staffRect = staffRef.current.getBoundingClientRect();
+        const parentScrollTop =
+          document.documentElement.scrollTop || document.body.scrollTop;
+        const parentScrollLeft =
+          document.documentElement.scrollLeft || document.body.scrollLeft;
+      
+        if (staffRect) {
+          setStaffDropdownPosition({
+            top: parentScrollTop + staffRect.bottom,
+            left: parentScrollLeft + staffRect.left,
+            width: staffRect.width + 300,
+          });
+        }
+      }
+    };
+
+    handlePositionUpdate();
+
+    window.addEventListener("resize", handlePositionUpdate);
+    window.addEventListener("scroll", handlePositionUpdate);
+
+    return () => {
+      window.removeEventListener("resize", handlePositionUpdate);
+      window.removeEventListener("scroll", handlePositionUpdate);
+    };
+  }, [formData.xstaff, isDropdownOpen, staffRef]);
+
 
   const handleItemSelect = useCallback((item) => {
     setSelectedItem(item);
@@ -103,12 +147,6 @@ const User = () => {
       });
     }
   }, [selectedItem]);
-
-  console.log(formData);
-
-  useEffect(() => {
-    if (zid) setLoading(false);
-  }, [zid]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -153,8 +191,6 @@ const User = () => {
         },
       });
 
-
-
       Swal.fire({
         title: "Process Done",
         text: "Done",
@@ -196,16 +232,36 @@ const User = () => {
     setStaffOpen(false);
   };
 
+  const handleDelete = async () => {
+    try {
+      const response = await axiosInstance.delete(`/api/xusers/${formData.zid}/${formData.zemail}`, {
+        method: "DELETE",
+      });
+  
+      if (response.status === 204) {
+        alert("Deleted successfully!");
+      } else if (response.status === 404) {
+        alert("Record not found!");
+      } else {
+        alert("Failed to delete! Something went wrong.");
+      }
+    } catch (error) {
+      console.error("Error while deleting:", error);
+      alert("Error occurred while deleting the record.");
+    }
+  };
+  
+
+  const handleClear=()=>{
+    console.log("Clear clicked")
+  }
+
   const handleDropdownSelect = (fieldName, value) => {
     setFormData((prevState) => ({
       ...prevState,
       [fieldName]: value,
     }));
   };
-
-  if (loading) {
-    return <LoadingPage />;
-  }
 
   return (
     <div className="grid grid-cols-12 gap-5">
@@ -241,6 +297,7 @@ const User = () => {
                   onClose={() => setDropdownOpen(false)}
                   triggerRef={triggerRef}
                   data={searchResults}
+                  dropdownPosition={dropdownPosition}
                   headers={fieldConfig.map((config) => config.header)}
                   onSelect={handleResultClick}
                   dropdownWidth={800}
@@ -264,11 +321,11 @@ const User = () => {
                       setSearchResults,
                       setDropdownOpen,
                       triggerRef,
-                      setDropdownPosition
                     );
                   }}
                   sx={{ gridColumn: "span 1" }}
                 />
+
                 <TextField
                   id="xpassword"
                   name="xpassword"
@@ -282,6 +339,19 @@ const User = () => {
                   sx={{ gridColumn: "span 1" }}
                 />
               </Box>
+              {/* <div
+                style={{
+                  position: "absolute",
+                  top: `${boxPosition.top}px`,
+                  left: `${boxPosition.left}px`,
+                  width: "200px",
+                  height: "100px",
+                  backgroundColor: "lightblue",
+                  border: "1px solid blue",
+                }}
+              >
+                Positioned Box
+              </div> */}
               <Box
                 display="grid"
                 gridTemplateColumns="repeat(2, 1fr)"
@@ -345,6 +415,7 @@ const User = () => {
                   isOpen={isStaffOpen}
                   onClose={() => setStaffOpen(false)}
                   triggerRef={staffRef}
+                  dropdownPosition={staffDropdownPosition}
                   data={staffResult}
                   headers={staffConfig.map((config) => config.header)}
                   onSelect={handleStaffClick}
@@ -368,7 +439,10 @@ const User = () => {
                 <Button type="submit" variant="contained" color="primary">
                   Save
                 </Button>
-                <Button variant="outlined" color="secondary">
+                <Button variant="contained" color="warning" onClick={handleDelete}>
+                  Delete
+                </Button>
+                <Button variant="outlined" color="secondary" onClick={handleClear}>
                   Clear
                 </Button>
               </Box>

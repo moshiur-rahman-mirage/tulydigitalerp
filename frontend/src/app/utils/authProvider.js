@@ -68,6 +68,7 @@ export const AuthProvider = ({ children }) => {
             xroles: data.xroles,
             zorg: data.zorg,
         });
+        setZid(data.zid)
     };
 
     const logout = () => {
