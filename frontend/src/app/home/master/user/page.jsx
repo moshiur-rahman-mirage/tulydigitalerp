@@ -26,12 +26,17 @@ import Swal from "sweetalert2";
 import axiosInstance from "@/app/utils/axiosInstance";
 
 const User = () => {
-  const { zid } = useAuth(localStorage.getItem("zid"));
+  const { authData } = useAuth();
+  const { zid } = authData;
+  console.log(authData);
   const apiUrl = `api/xusers?zid=${zid}`;
   const [selectedItem, setSelectedItem] = useState(null);
 
   const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0 });
-  const [staffDropdownPosition, setStaffDropdownPosition] = useState({ top: 0, left: 0 });
+  const [staffDropdownPosition, setStaffDropdownPosition] = useState({
+    top: 0,
+    left: 0,
+  });
   const [formData, setFormData] = useState({
     zid: zid,
     zemail: "",
@@ -55,7 +60,9 @@ const User = () => {
   const apiBaseUrl = `api/xusers/search?zid=${parseInt(
     zid
   )}&searchtext={query}`;
-  const apiStaffUrl = `api/employee/${zid}/search?searchText={query}&searchFields=xstaff,xname,xmobile`;
+  const apiStaffUrl = `api/employee/${parseInt(
+    zid
+  )}/search?searchText={query}&searchFields=xstaff,xname,xmobile`;
   const fieldConfig = [
     { header: "Login ID", field: "zemail" },
     { header: "Store", field: "xwh" },
@@ -71,7 +78,6 @@ const User = () => {
   useLayoutEffect(() => {
     const handlePositionUpdate = () => {
       if (triggerRef.current) {
-       
         const triggerRect = triggerRef.current.getBoundingClientRect();
         const parentScrollTop =
           document.documentElement.scrollTop || document.body.scrollTop;
@@ -99,21 +105,15 @@ const User = () => {
     };
   }, [formData.zemail, isDropdownOpen, triggerRef]);
 
-
-
-
-
-
   useLayoutEffect(() => {
     const handlePositionUpdate = () => {
       if (staffRef.current) {
-     
         const staffRect = staffRef.current.getBoundingClientRect();
         const parentScrollTop =
           document.documentElement.scrollTop || document.body.scrollTop;
         const parentScrollLeft =
           document.documentElement.scrollLeft || document.body.scrollLeft;
-      
+
         if (staffRect) {
           setStaffDropdownPosition({
             top: parentScrollTop + staffRect.bottom,
@@ -134,7 +134,6 @@ const User = () => {
       window.removeEventListener("scroll", handlePositionUpdate);
     };
   }, [formData.xstaff, isDropdownOpen, staffRef]);
-
 
   const handleItemSelect = useCallback((item) => {
     setSelectedItem(item);
@@ -234,10 +233,13 @@ const User = () => {
 
   const handleDelete = async () => {
     try {
-      const response = await axiosInstance.delete(`/api/xusers/${formData.zid}/${formData.zemail}`, {
-        method: "DELETE",
-      });
-  
+      const response = await axiosInstance.delete(
+        `/api/xusers/${formData.zid}/${formData.zemail}`,
+        {
+          method: "DELETE",
+        }
+      );
+
       if (response.status === 204) {
         alert("Deleted successfully!");
       } else if (response.status === 404) {
@@ -250,11 +252,10 @@ const User = () => {
       alert("Error occurred while deleting the record.");
     }
   };
-  
 
-  const handleClear=()=>{
-    console.log("Clear clicked")
-  }
+  const handleClear = () => {
+    console.log("Clear clicked");
+  };
 
   const handleDropdownSelect = (fieldName, value) => {
     setFormData((prevState) => ({
@@ -277,11 +278,14 @@ const User = () => {
             <Box
               component="form"
               sx={{
-                "& > :not(style)": { my: 1 },
+                "& > :not(style)": { my: 2 },
                 mx: "auto",
-                gap: 2,
+                gap: 3,
                 borderRadius: 2,
-                bgcolor: "white",
+                bgcolor: "background.paper", // Soft background color
+                boxShadow: 1, // Soft shadow for depth
+                padding: 3, // Added padding to the form container
+                maxWidth: "600px", // Limiting form width for better layout
               }}
               autoComplete="off"
               onSubmit={handleSubmit}
@@ -289,8 +293,8 @@ const User = () => {
               <Box
                 display="grid"
                 gridTemplateColumns="repeat(2, 1fr)"
-                gap={2}
-                mb={2}
+                gap={3}
+                mb={3}
               >
                 <DynamicDropdown
                   isOpen={isDropdownOpen}
@@ -310,7 +314,7 @@ const User = () => {
                   label="Login ID"
                   size="small"
                   value={formData.zemail || ""}
-                  variant={variant}
+                  variant="outlined" // A cleaner and more modern outline variant
                   fullWidth
                   onChange={(e) => {
                     handleChange(e);
@@ -320,7 +324,7 @@ const User = () => {
                       fieldConfig,
                       setSearchResults,
                       setDropdownOpen,
-                      triggerRef,
+                      triggerRef
                     );
                   }}
                   sx={{ gridColumn: "span 1" }}
@@ -333,30 +337,18 @@ const User = () => {
                   type="password"
                   size="small"
                   value={formData.xpassword || ""}
-                  variant={variant}
+                  variant="outlined"
                   fullWidth
                   onChange={handleChange}
                   sx={{ gridColumn: "span 1" }}
                 />
               </Box>
-              {/* <div
-                style={{
-                  position: "absolute",
-                  top: `${boxPosition.top}px`,
-                  left: `${boxPosition.left}px`,
-                  width: "200px",
-                  height: "100px",
-                  backgroundColor: "lightblue",
-                  border: "1px solid blue",
-                }}
-              >
-                Positioned Box
-              </div> */}
+
               <Box
                 display="grid"
                 gridTemplateColumns="repeat(2, 1fr)"
-                gap={2}
-                mb={2}
+                gap={3}
+                mb={3}
               >
                 <TextField
                   id="xrole"
@@ -364,7 +356,7 @@ const User = () => {
                   label="Role"
                   size="small"
                   value={formData.xrole || ""}
-                  variant={variant}
+                  variant="outlined"
                   fullWidth
                   onChange={handleChange}
                   sx={{ gridColumn: "span 1" }}
@@ -372,7 +364,7 @@ const User = () => {
                 <XcodesDropdown
                   id="xmstat"
                   name="xmsxwtat"
-                  variant={variant}
+                  variant="outlined"
                   label="Store"
                   size="small"
                   type="Store"
@@ -382,11 +374,12 @@ const User = () => {
                   defaultValue=""
                 />
               </Box>
+
               <Box
                 display="grid"
                 gridTemplateColumns="repeat(2, 1fr)"
-                gap={2}
-                mb={2}
+                gap={3}
+                mb={3}
               >
                 <TextField
                   id="xstaff"
@@ -395,7 +388,7 @@ const User = () => {
                   label="Employee ID"
                   size="small"
                   value={formData.xstaff || ""}
-                  variant={variant}
+                  variant="outlined"
                   fullWidth
                   onChange={(e) => {
                     handleChange(e);
@@ -433,16 +426,49 @@ const User = () => {
                     />
                   }
                   label="Active?"
+                  sx={{ gridColumn: "span 1",  }} 
                 />
               </Box>
-              <Box display="flex" justifyContent="space-between" mt={3}>
-                <Button type="submit" variant="contained" color="primary">
+
+              <Box display="flex" justifyContent="space-between" mt={4}>
+                <Button
+                  type="submit"
+                  variant="contained"
+                  color="primary"
+                  sx={{
+                    borderRadius: "20px", // Rounded corners for a modern look
+                    "&:hover": {
+                      bgcolor: "primary.dark", // Darker shade on hover
+                    },
+                  }}
+                >
                   Save
                 </Button>
-                <Button variant="contained" color="warning" onClick={handleDelete}>
+                <Button
+                  variant="contained"
+                  color="warning"
+                  onClick={handleDelete}
+                  sx={{
+                    borderRadius: "20px",
+                    "&:hover": {
+                      bgcolor: "warning.dark",
+                    },
+                  }}
+                >
                   Delete
                 </Button>
-                <Button variant="outlined" color="secondary" onClick={handleClear}>
+                <Button
+                  variant="outlined"
+                  color="secondary"
+                  onClick={handleClear}
+                  sx={{
+                    borderRadius: "20px",
+                    "&:hover": {
+                      bgcolor: "secondary.main",
+                      color: "white", // Change text color on hover
+                    },
+                  }}
+                >
                   Clear
                 </Button>
               </Box>

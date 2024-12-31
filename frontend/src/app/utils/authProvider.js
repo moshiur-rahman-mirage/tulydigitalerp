@@ -8,71 +8,62 @@ export const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
 
 export const AuthProvider = ({ children }) => {
-    const [zid, setZid] = useState(() => {
-        const storedZid = localStorage.getItem('zid');
-        return storedZid ? parseInt(storedZid) : null;
-    });
-    const [authData, setAuthData] = useState({
-        token: null,
-        zid: null,
-        xwh: null,
-        xname: null,
-        xroles: null,
-        zorg: null,
-    });
-
+    const [authData, setAuthData] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
+    const [isInitialized, setIsInitialized] = useState(false);
 
+    // Initialize authData from localStorage on mount
     useEffect(() => {
-        if (authData.token) {
-            localStorage.setItem("token", authData.token);
-            localStorage.setItem("zid", authData.zid);
-            localStorage.setItem("xwh", authData.xwh);
-            localStorage.setItem("xname", authData.xname);
-            localStorage.setItem("xroles", authData.xroles);
-            localStorage.setItem("zorg", authData.zorg);
-        }
-    }, [authData]);
+        if (isInitialized) return;
 
-    useEffect(() => {
-        const storedToken = localStorage.getItem("token");
-        const storedZid = localStorage.getItem("zid");
-        const storedXwh = localStorage.getItem("xwh");
-        const storedXname = localStorage.getItem("xname");
-        const storedXroles = localStorage.getItem("xroles");
-        const storedZorg = localStorage.getItem("zorg");
-        setZid(storedZid)
+        const initializeAuthData = () => {
+            console.log("Initializing auth data...");
+            const token = localStorage.getItem("token");
+            const zid = localStorage.getItem("zid");
+            const xwh = localStorage.getItem("xwh");
+            const xname = localStorage.getItem("xname");
+            const xroles = localStorage.getItem("xroles");
+            const zorg = localStorage.getItem("zorg");
 
-        if (storedToken && storedZid && storedXwh && storedXname && storedXroles && storedZorg) {
-            setAuthData({
-                token: storedToken,
-                zid: storedZid,
-                xwh: storedXwh,
-                xname: storedXname,
-                xroles: storedXroles,
-                zorg: storedZorg,
-            });
-        }
+            if (token && zid) {
+                setAuthData({ token, zid, xwh, xname, xroles, zorg });
+            } else {
+                setAuthData({
+                    token: null,
+                    zid: null,
+                    xwh: null,
+                    xname: null,
+                    xroles: null,
+                    zorg: null,
+                });
+            }
 
-        setIsLoading(false);
-    }, []);
+            setIsInitialized(true);
+            setIsLoading(false);
+        };
 
-
+        initializeAuthData();
+    }, [isInitialized]);
 
     const login = (data) => {
-        setAuthData({
-            token: data.token,
-            zid: data.zid,
-            xwh: data.xwh,
-            xname: data.xname,
-            xroles: data.xroles,
-            zorg: data.zorg,
-        });
-        setZid(data.zid)
+        console.log("Login function called with data:", data);
+        const { token, zid, xwh, xname, xroles, zorg } = data;
+
+        // Save data to localStorage
+        localStorage.setItem("token", token);
+        localStorage.setItem("zid", zid);
+        localStorage.setItem("xwh", xwh);
+        localStorage.setItem("xname", xname);
+        localStorage.setItem("xroles", xroles);
+        localStorage.setItem("zorg", zorg);
+
+        // Update state
+        setAuthData({ token, zid, xwh, xname, xroles, zorg });
+        console.log("Auth data after login:", { token, zid, xwh, xname, xroles, zorg });
     };
 
     const logout = () => {
-        localStorage.clear();
+        console.log("Logout function called");
         setAuthData({
             token: null,
             zid: null,
@@ -88,6 +79,8 @@ export const AuthProvider = ({ children }) => {
 
     useEffect(() => {
         const validateUser = async () => {
+            if (!authData?.token) return;
+
             try {
                 await axiosInstance.get("/auth/validate", {
                     headers: { Authorization: `Bearer ${authData.token}` },
@@ -98,14 +91,20 @@ export const AuthProvider = ({ children }) => {
             }
         };
 
-        if (authData.token) {
-            validateUser();
-        }
-    }, [authData.token]);
+        validateUser();
+    }, [authData?.token]);
+
+    useEffect(() => {
+        console.log("Auth data state updated:", authData);
+    }, [authData]);
+
+    if (isLoading) {
+        return <div>Loading...</div>;
+    }
 
     return (
-        <AuthContext.Provider value={{ authData, zid, login, logout }}>
-            {isLoading ? <div>Loading...</div> : children}
+        <AuthContext.Provider value={{ authData, logout, login }}>
+            {children}
         </AuthContext.Provider>
     );
 };
