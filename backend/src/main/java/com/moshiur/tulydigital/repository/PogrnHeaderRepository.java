@@ -43,7 +43,7 @@ public interface PogrnHeaderRepository extends JpaRepository<Pogrnheader, PogrnH
             "p.zid, p.xgrnnum, p.xdate, s.xcus, s.xorg, p.xwh, x.xlong, p.xstatus, p.xstatusgrn, p.zauserid,pd.xname) " +
             "FROM Pogrnheader p " +
             "JOIN Cacus s ON p.zid = s.zid AND p.xcus = s.xcus " +
-            "JOIN Pdmst pd ON p.zid = pd.zid AND p.xpreparer = pd.xstaff " +
+            "JOIN Employee pd ON p.zid = pd.zid AND p.xpreparer = pd.xstaff " +
             "JOIN Xcodes x ON p.zid = x.zid AND p.xwh = x.xcode and x.xtype='Branch' " +
             "WHERE p.zid=:zid and p.xgrnnum  like %:searchText% or s.xorg like %:searchText%")
     List<PogrnheaderXcusdto> findGrnWithZidAndSearchText(@Param("zid") int zid, @Param("searchText") String searchText);

@@ -1,10 +1,10 @@
 package com.moshiur.tulydigital.jwt;
 
-import com.moshiur.tulydigital.model.Pdmst;
+import com.moshiur.tulydigital.model.Employee;
 import com.moshiur.tulydigital.model.Xusers;
 import com.moshiur.tulydigital.model.Zbusiness;
 import com.moshiur.tulydigital.service.ZbusinessService;
-import com.moshiur.tulydigital.service.PdmstService;
+import com.moshiur.tulydigital.service.EmpService;
 import com.moshiur.tulydigital.service.XusersService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -28,16 +28,16 @@ public class AuthController {
     @Autowired
     private final XusersService service;
 
-    @Autowired final PdmstService pdmstService;
+    @Autowired final EmpService empService;
 
     @Autowired final ZbusinessService zbusinessService;
 
 
-    public AuthController(AuthenticationManager authenticationManager, JwtTokenUtil jwtTokenUtil, XusersService service, PdmstService pdmstService, ZbusinessService zbusinessService) {
+    public AuthController(AuthenticationManager authenticationManager, JwtTokenUtil jwtTokenUtil, XusersService service, EmpService empService, ZbusinessService zbusinessService) {
         this.authenticationManager = authenticationManager;
         this.jwtTokenUtil = jwtTokenUtil;
         this.service = service;
-        this.pdmstService = pdmstService;
+        this.empService = empService;
         this.zbusinessService = zbusinessService;
     }
 
@@ -73,7 +73,7 @@ public class AuthController {
 
         // Fetch the user details from the database
         Xusers user = service.findByZemail(username);
-        Pdmst pdmst = pdmstService.findByZidAndXstaff(user.getZid(),user.getXstaff());
+        Employee Employee = empService.findByZidAndXstaff(user.getZid(),user.getXstaff());
         Zbusiness zbusiness = zbusinessService.findByZid(user.getZid());
 
         // Generate the JWT token
@@ -84,7 +84,7 @@ public class AuthController {
         response.put("token", token);
         response.put("zid", user.getZid());
         response.put("xwh", user.getXwh());
-        response.put("xname", pdmst != null ? pdmst.getXname() : user.getZemail());
+        response.put("xname", Employee != null ? Employee.getXname() : user.getZemail());
         response.put("xroles", user.getXrole());
         response.put("zorg",zbusiness.getZorg());
         // Return the response as JSON
