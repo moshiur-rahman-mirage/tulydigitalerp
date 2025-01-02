@@ -10,14 +10,13 @@ import com.moshiur.tulydigital.service.PrimaryKeyService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/emplyee")
+@RequestMapping("/api/employee")
 public class EmpController extends BaseController<Employee, EmpId>{
 
     @Autowired
@@ -37,12 +36,13 @@ public class EmpController extends BaseController<Employee, EmpId>{
     @PostMapping("/create")
     public ResponseEntity<String> createEmp(@RequestBody EmployeeDTO employeeDTO) {
 
-        String generatedKey = primaryKeyService.getGeneratedPrimaryKey(employeeDTO.getZid(), "Employee ID", "EMP-", 6);
-
+        String generatedKey = primaryKeyService.getGeneratedPrimaryKey(employeeDTO.getZid(), "Employee ID", "EID-", 6);
+        System.out.println(employeeDTO.getZid());
+        System.out.println("Generated Key "+generatedKey);
         // Create Party object
         Employee employee = new Employee();
         employee.setZid(employeeDTO.getZid());
-        employee.setXstaff(employeeDTO.getXstaff());
+        employee.setXstaff(generatedKey);
         employee.setXname(employeeDTO.getXname());
         employee.setXmobile(employeeDTO.getXmobile());
         employee.setXmadd(employeeDTO.getXmadd());
@@ -51,7 +51,7 @@ public class EmpController extends BaseController<Employee, EmpId>{
         employee.setXdeptname(employeeDTO.getXdeptname());
         employee.setXdesignation(employeeDTO.getXdesignation());
         employee.setXbirthdate(employeeDTO.getXbirthdate());
-        employee.setIsActive(employeeDTO.getIsActive());
+        employee.set_active(employeeDTO.is_active());
         employee.setXnid(employeeDTO.getXnid());
 
         repository.save(employee);
@@ -88,7 +88,7 @@ public class EmpController extends BaseController<Employee, EmpId>{
             existsEmployee.setXdeptname(employeeDTO.getXdeptname());
             existsEmployee.setXdesignation(employeeDTO.getXdesignation());
             existsEmployee.setXbirthdate(employeeDTO.getXbirthdate());
-            existsEmployee.setIsActive(employeeDTO.getIsActive());
+            existsEmployee.set_active(employeeDTO.is_active());
             existsEmployee.setXnid(employeeDTO.getXnid());
 
             repository.save(existsEmployee);

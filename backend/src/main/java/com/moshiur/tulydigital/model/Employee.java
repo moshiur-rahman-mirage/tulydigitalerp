@@ -42,32 +42,13 @@ public class Employee extends BaseEntity {
     private String xhomephone;
     private String xmadd;
     private String xpadd;
-    private int isActive;
+    private boolean is_active;
     private String xnid;
 
     @Column(name = "xbirthdate")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
     private Date xbirthdate;
 
-
-
-
-
-
-
-
-
-
-
-//    @PrePersist
-//    protected void onCreate() {
-//        this.ztime = LocalDateTime.now();
-//    }
-//
-//    @PreUpdate
-//    protected void onUpdate() {
-//        this.zutime = LocalDateTime.now();
-//    }
 
 }
 

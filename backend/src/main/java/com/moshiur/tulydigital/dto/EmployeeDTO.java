@@ -19,6 +19,6 @@ public class EmployeeDTO {
     private String xpadd;
     private Date xbirthdate;
     private String xnid;
-    private int isActive;
+    private boolean is_active;
 
 }
