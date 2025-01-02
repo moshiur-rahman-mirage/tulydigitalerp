@@ -29,7 +29,8 @@ const BesicXcodes = ({ title, xtype }) => {
   const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0 });
   const [loading, setLoading] = useState(true);
   const [refreshList, setRefreshList] = useState(() => () => {});
-  const { zid } = useAuth();
+  const { authData } = useAuth();
+  const {zid}=authData
 
   const [formData, setFormData] = useState({
     zid: zid,
@@ -77,7 +78,7 @@ const BesicXcodes = ({ title, xtype }) => {
     }
     try {
       const response = await axiosInstance.get(
-        `/api/xcodes/search?zid=${zid}&xtype=${formData.xtype}&searchText=${query}`
+        `/api/xcodes/search?zid=${parseInt(zid)}&xtype=${formData.xtype}&searchText=${query}`
       );
       setSearchResults(response.data);
       setListOpen(true);
@@ -195,6 +196,8 @@ const BesicXcodes = ({ title, xtype }) => {
                   <MenuItem value="Product Category">Product Category</MenuItem>
                   <MenuItem value="Product Unit">Product Unit</MenuItem>
                   <MenuItem value="Store">Store</MenuItem>
+                  <MenuItem value="Department">Department</MenuItem>
+                  <MenuItem value="Designation">Designation</MenuItem>
                   {/* <MenuItem value="Customer Group">Customer Group</MenuItem>
                   <MenuItem value="Supplier Group">Supplier Group</MenuItem> */}
                 </Select>

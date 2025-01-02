@@ -9,12 +9,12 @@ const withPrivateRoute = (WrappedComponent) => {
   const HOC = (props) => {
     const [loading, setLoading] = useState(true);
     const [isClient, setIsClient] = useState(false);
-     const { token } = useAuth(); 
+    const { authData } = useAuth();
+
+    const { token } = authData
 
 
-   
-  
-    
+
     const pathname = usePathname();
 
     useEffect(() => {
