@@ -20,7 +20,7 @@ import axiosInstance from "@/app/utils/axiosInstance";
 import Swal from "sweetalert2";
 import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
 
-export default function PartyUpdate({ onClose, itemData, itemNumber }) {
+export default function EmpUpdate({ onClose, itemData, itemNumber }) {
   const [supDropdownOpen, setSupDropdownOpen] = useState("");
   const id = localStorage.getItem("zid");
 
@@ -37,21 +37,19 @@ export default function PartyUpdate({ onClose, itemData, itemNumber }) {
   const today = new Date().toISOString().split("T")[0];
 
   const [formData, setFormData] = useState({
-   
-      zid: id,
-      zauserid: "",
-      ztime: "",
-      xstaff: itemNumber,
-      xname: "",
-      xdeptname: "",
-      xdesignation: "",
-      xmobile: "",
-      xhomephone: "",
-      xnid: "",
-      xmadd: "",
-      xpadd: "",
-      is_active: "",
-   
+    zid: id,
+    zauserid: "",
+    ztime: "",
+    xstaff: itemNumber,
+    xname: "",
+    xdeptname: "",
+    xdesignation: "",
+    xmobile: "",
+    xhomephone: "",
+    xnid: "",
+    xmadd: "",
+    xpadd: "",
+    is_active: "",
   });
 
   const [dropdownPosition, setDropdownPosition] = useState({
@@ -63,20 +61,18 @@ export default function PartyUpdate({ onClose, itemData, itemNumber }) {
   useEffect(() => {
     if (itemData) {
       setFormData({
-       
-          zid: id,
-          xstaff: itemData.xstaff || itemNumber,
-          xdeptname: itemData.xdeptname,
-          xname: itemData.xname,
-          xdesignation: itemData.xdesignation,
-          xmobile: itemData.xmobile,
-          xhomephone: itemData.xhomephone,
-          xnid: itemData.xnid,
-          xemail: itemData.xemail,
-          xmadd: itemData.xmadd,
-          xpadd: itemData.xpadd,
-          is_active: itemData.is_active,
-       
+        zid: id,
+        xstaff: itemData.xstaff || itemNumber,
+        xdeptname: itemData.xdeptname,
+        xname: itemData.xname,
+        xdesignation: itemData.xdesignation,
+        xmobile: itemData.xmobile,
+        xhomephone: itemData.xhomephone,
+        xnid: itemData.xnid,
+        xemail: itemData.xemail,
+        xmadd: itemData.xmadd,
+        xpadd: itemData.xpadd,
+        is_active: itemData.is_active,
       });
     }
   }, [itemData, itemNumber]);
@@ -94,18 +90,24 @@ export default function PartyUpdate({ onClose, itemData, itemNumber }) {
   //   }));
   // };
 
-  const handleInputChange = (e,  field) => {
-    const { value } = e.target;
+  const handleInputChange = (e, field) => {
+    // Retrieve the target element from the event
+    const target = e.target;
+  
+    // Determine the value based on input type
+    const value = target.type === "checkbox" ? target.checked : target.value;
+  
+    // Update formData state
     setFormData((prevData) => {
       const updatedData = {
         ...prevData,
-          [field]: value,
+        [field]: value,
       };
-      console.log("Updated formData:", updatedData); 
+
       return updatedData;
     });
   };
-
+  
   const handleCloseAlert = () => {
     setAlertInfo({ ...alertInfo, open: false });
   };
@@ -113,21 +115,19 @@ export default function PartyUpdate({ onClose, itemData, itemNumber }) {
   const handleClearForm = () => {
     if (window.confirm("Are you sure you want to clear the form?")) {
       setFormData({
-      
-          zid: id,
-          zauserid: "",
-          ztime: "",
-          xstaff: "",
-          xname: "",
-          xdeptname: "",
-          xdesignation: "",
-          xmobile: "",
-          xhomephone: "",
-          xnid: "",
-          xmadd: "",
-          xpadd: "",
-          is_active: "",
-    
+        zid: id,
+        zauserid: "",
+        ztime: "",
+        xstaff: "",
+        xname: "",
+        xdeptname: "",
+        xdesignation: "",
+        xmobile: "",
+        xhomephone: "",
+        xnid: "",
+        xmadd: "",
+        xpadd: "",
+        is_active: "",
       });
     }
   };
@@ -147,7 +147,7 @@ export default function PartyUpdate({ onClose, itemData, itemNumber }) {
       });
       return;
     }
-    console.log("formData is:", JSON.stringify(formData, null, 2));
+
 
     try {
       const response = await axiosInstance.post(
@@ -164,6 +164,7 @@ export default function PartyUpdate({ onClose, itemData, itemNumber }) {
 
       setFormData((prevFormData) => ({
         ...prevFormData,
+        xstaff:createItem,
       }));
 
       const alertTitle = itemNumber ? "Item Updated" : "Item Created";
@@ -204,13 +205,12 @@ export default function PartyUpdate({ onClose, itemData, itemNumber }) {
 
   const validateForm = () => {
     const errors = {};
-  
 
     if (!formData.xname) errors.xname = "Name is required";
     if (!formData.xnid) errors.xnid = "Nid is required";
 
     setErrors(errors);
-    console.log(errors);
+
     return Object.keys(errors).length === 0; // Returns true if no errors
   };
 
@@ -263,7 +263,7 @@ export default function PartyUpdate({ onClose, itemData, itemNumber }) {
                 value={formData.xstaff}
                 fullWidth
                 size="small"
-                onChange={(e) => handleInputChange(e,  "xstaff")}
+                onChange={(e) => handleInputChange(e, "xstaff")}
                 error={Boolean(errors.xstaff)}
                 helperText={errors.xstaff}
                 InputProps={{
@@ -283,9 +283,12 @@ export default function PartyUpdate({ onClose, itemData, itemNumber }) {
                 value={formData.xname}
                 fullWidth
                 size="small"
-                onChange={(e) => handleInputChange(e,  "xname")}
+                onChange={(e) => handleInputChange(e, "xname")}
                 error={!!errors.xname}
                 helperText={errors.xname}
+                InputLabelProps={{
+                  shrink: Boolean(formData.xname),
+                }}
               />
             </Grid>
 
@@ -296,7 +299,7 @@ export default function PartyUpdate({ onClose, itemData, itemNumber }) {
                 label="Department"
                 type="Department"
                 onSelect={(value) => {
-                  console.log("Selected value:", value);
+
                   handleInputChange(
                     { target: { name: "xdeptname", value } },
                     "xdeptname"
@@ -315,7 +318,7 @@ export default function PartyUpdate({ onClose, itemData, itemNumber }) {
                 onSelect={(value) =>
                   handleInputChange(
                     { target: { name: "xdesignation", value } },
-                   
+
                     "xdesignation"
                   )
                 }
@@ -332,7 +335,7 @@ export default function PartyUpdate({ onClose, itemData, itemNumber }) {
                 InputLabelProps={{
                   shrink: Boolean(formData.xmobile),
                 }}
-                onChange={(e) => handleInputChange(e,  "xmobile")}
+                onChange={(e) => handleInputChange(e, "xmobile")}
               />
             </Grid>
             <Grid item xs={6}>
@@ -361,7 +364,7 @@ export default function PartyUpdate({ onClose, itemData, itemNumber }) {
                 InputLabelProps={{
                   shrink: Boolean(formData.xmadd),
                 }}
-                onChange={(e) => handleInputChange(e,  "xmadd")}
+                onChange={(e) => handleInputChange(e, "xmadd")}
               />
             </Grid>
             <Grid item xs={6}>
@@ -376,7 +379,7 @@ export default function PartyUpdate({ onClose, itemData, itemNumber }) {
                 InputLabelProps={{
                   shrink: Boolean(formData.xpadd),
                 }}
-                onChange={(e) => handleInputChange(e,"xpadd")}
+                onChange={(e) => handleInputChange(e, "xpadd")}
               />
             </Grid>
 
@@ -391,7 +394,7 @@ export default function PartyUpdate({ onClose, itemData, itemNumber }) {
                 InputLabelProps={{
                   shrink: Boolean(formData.xnid),
                 }}
-                onChange={(e) => handleInputChange(e,  "xnid")}
+                onChange={(e) => handleInputChange(e, "xnid")}
               />
             </Grid>
 
@@ -401,9 +404,7 @@ export default function PartyUpdate({ onClose, itemData, itemNumber }) {
                   control={
                     <Checkbox
                       checked={formData.is_active || false}
-                      onChange={(e) =>
-                        handleInputChange(e,  "is_active")
-                      }
+                      onChange={(e) => handleInputChange(e, "is_active")}
                       name="Activate?"
                       size="small"
                       color="primary"

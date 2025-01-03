@@ -178,7 +178,6 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
           document.documentElement.scrollLeft || document.body.scrollLeft;
 
         if (triggerRect) {
-          //   console.log(triggerRect.bottom);
           setDropdownPosition({
             top: parentScrollTop + triggerRect.bottom - 25,
             left: parentScrollLeft + triggerRect.left - 285,
@@ -274,7 +273,7 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
   };
 
   const handleSubmit = async (e) => {
-    console.log("Form submitted!");
+
     e.preventDefault();
 
     const transformFormData = (formData) => ({
@@ -294,7 +293,7 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
     });
 
     const requestBody = transformFormData(formData);
-    console.log("Submitting Form Data:", requestBody);
+
 
     try {
       const response = await axiosInstance.post(
@@ -305,7 +304,7 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
           },
         }
       );
-      console.log(response)
+
       const createdGrnNumber = response.data;
 
       setFormData((prevFormData) => ({

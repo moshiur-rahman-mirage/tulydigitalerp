@@ -33,7 +33,7 @@ const SortableList = ({
   conditionColumn,
   conditionStatus,
 }) => {
-  console.log(searchClicked, additionalParams);
+  // console.log(searchClicked, additionalParams);
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(1);
@@ -63,7 +63,7 @@ const SortableList = ({
       const response = await axiosInstance.get(constructApiUrl, {
         params: { ...additionalParams },
       });
-      console.log(response);
+      // console.log(response);
       const fetchedRows = response.data.content || [];
       setOriginalRows(fetchedRows); // Store the full dataset
       setRows(fetchedRows);
@@ -190,7 +190,7 @@ const SortableList = ({
                   ))}
                   <TableCell>
                     <Box sx={{ display: "flex", gap: 1 }}>
-                      {console.log(row)}
+                      {/* {console.log(row)} */}
                       {row[conditionColumn] === conditionStatus ? (
                         <>
                           <IconButton

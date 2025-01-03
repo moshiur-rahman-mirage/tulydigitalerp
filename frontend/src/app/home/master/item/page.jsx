@@ -76,12 +76,12 @@ export default function Item() {
   
   const handleUpdate = async (row) => {
     setSelectedTrnNumber(row.xitem);
-    console.log(row.xitem)
+
     try {
       const response = await axiosInstance.get(
         `/api/items/${zid}/transaction?column=xitem&transactionNumber=${row.xitem}`
       );
-      console.log(response.data);
+
       setTrnData(response.data);
       setIsReceiveUpdateModalOpen(true);
     } catch (error) {
@@ -96,7 +96,7 @@ export default function Item() {
   };
 
   const handlePrintPdf = (row) => {
-    console.log("pdf called " + row.xitem);
+
   };
 
   const handleReceiveUpdateCloseModal = () => {
@@ -120,7 +120,7 @@ export default function Item() {
   };
 
   const handleDropdownSelect = (field, value) => {
-    console.log(field, value);
+
     setFilters((prevFilters) => ({
       ...prevFilters,
       [field]: value,
@@ -133,7 +133,7 @@ export default function Item() {
 
     try {
       const response = await axiosInstance.get(apiUrl, { params: filters });
-      console.log(response);
+
       setFilteredData(response.data); // Update search results based on the response
     } catch (error) {
       console.error("Failed to fetch filtered data:", error);

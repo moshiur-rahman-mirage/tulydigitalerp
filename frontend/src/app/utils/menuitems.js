@@ -21,14 +21,6 @@ export const menuitems = [
     ],
   },
   {
-    title: "Employee Info",
-    to: "/main/hr", // Add leading '/'
-    icon: "/icons/employee.png",
-    submenu: [
-      { title: "Employee Information", to: "/hr/personalinfo" }, // Add leading '/'
-    ],
-  },
-  {
     title: "Sales",
     icon: "/icons/warehouse.png",
     submenu: [

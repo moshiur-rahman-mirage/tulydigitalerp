@@ -3,21 +3,25 @@ import React, { useEffect, useState } from "react";
 import {
   Box,
   Typography,
-  Divider,
   Card,
-  CardContent,
   CircularProgress,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
   Paper,
 } from "@mui/material";
 import axiosInstance from "@/app/utils/axiosInstance";
 import Caption from "@/app/utils/Caption";
 
 const GenericList = ({
-  apiUrl, // API endpoint for fetching data
-  caption, // Caption for the list
-  columns, // Array of column configurations (field and title)
-  onItemSelect, // Callback when an item is selected
-  onRefresh, // Callback for refreshing data
+  apiUrl,
+  caption,
+  columns,
+  onItemSelect,
+  onRefresh,
   additionalParams = {},
   captionFont,
   bodyFont,
@@ -26,30 +30,24 @@ const GenericList = ({
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [hoveredIndex, setHoveredIndex] = useState(null);
-
-  const handleMouseEnter = (index) => setHoveredIndex(index);
-  const handleMouseLeave = () => setHoveredIndex(null);
 
   const fetchData = async () => {
     try {
       setLoading(true);
-      setError(null); // Reset error state on each fetch attempt
+      setError(null);
       const response = await axiosInstance.get(apiUrl, {
         params: additionalParams,
       });
       setItems(response.data.data || response.data || []);
     } catch (error) {
-      setError("No items available"); // Set error state if fetching fails
+      setError("No items available");
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (onRefresh) {
-      onRefresh(() => fetchData());
-    }
+    fetchData();
   }, [onRefresh]);
 
   useEffect(() => {
@@ -58,46 +56,14 @@ const GenericList = ({
 
   return (
     <Card
-      className={`${xclass} w-full px-4 py-4 mx-auto shadow-lg rounded`}
-      sx={{ overflowY: "auto", borderRadius: 2 }}
+      className={`${xclass} w-full mx-auto shadow-lg rounded`}
+      sx={{ overflowY: "auto", borderRadius: 2, padding: 0 }}
     >
       <Caption title={caption} />
 
-      {columns && columns.length > 0 && (
-        <Box
-          display="flex"
-          justifyContent="space-between"
-          mt={2}
-          mb={1}
-          borderBottom={1}
-          pb={1}
-        >
-          {columns.map((col, idx) => (
-            <Typography
-              key={idx}
-              variant="subtitle1"
-              sx={{
-                fontWeight: "bold",
-                fontSize: captionFont || "1rem",
-                width: col.width || "20%",
-                color: "#3f51b5",
-              }}
-            >
-              {col.title}
-            </Typography>
-          ))}
-        </Box>
-      )}
-
-      {/* Loading/Error/Content */}
       {loading ? (
-        <Box
-          display="flex"
-          justifyContent="center"
-          alignItems="center"
-          height="200px"
-        >
-          <CircularProgress />
+        <Box display="flex" justifyContent="center" alignItems="center" height="150px">
+          <CircularProgress size={24} />
         </Box>
       ) : error ? (
         <Typography variant="body1" color="error" align="center">
@@ -108,54 +74,51 @@ const GenericList = ({
           No items available
         </Typography>
       ) : (
-        <Box>
-          {items.map((item, index) => (
-            <Paper
-              key={index}
-              onClick={() => onItemSelect(item)}
-              onMouseEnter={() => handleMouseEnter(index)}
-              onMouseLeave={handleMouseLeave}
-              sx={{
-                backgroundColor:
-                  hoveredIndex === index ? "#f5f5f5" : "transparent",
-                cursor: "pointer",
-                padding: "12px 16px",
-                marginBottom: "8px",
-                boxShadow: hoveredIndex === index ? 2 : 1,
-                borderRadius: 2,
-                transition: "all 0.2s ease",
-              }}
-            >
-              <Box display="flex" justifyContent="space-between" mb={1}>
+        <TableContainer component={Paper}>
+          <Table size="small">
+            <TableHead>
+              <TableRow>
                 {columns.map((col, idx) => (
-                  <Box
+                  <TableCell
                     key={idx}
-                    flex={col.flex || "1"}
                     sx={{
-                      width: col.width || "auto",
-                      fontSize: bodyFont || "1rem",
+                      fontWeight: "bold",
+                      fontSize: captionFont || "0.9rem",
+                      color: "#3f51b5",
                     }}
                   >
-                    <Typography
-                      sx={{
-                        fontSize: bodyFont || "1rem",
-                        fontWeight: "normal",
-                        color: "#333",
-                      }}
-                      variant="body1"
-                      align={col.align || "left"}
-                    >
-                      {item && item[col.field] !== undefined
-                        ? item[col.field]
-                        : "N/A"}
-                    </Typography>
-                  </Box>
+                    {col.title}
+                  </TableCell>
                 ))}
-              </Box>
-              {index < items.length - 1 && <Divider />}
-            </Paper>
-          ))}
-        </Box>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {items.map((item, index) => (
+                <TableRow
+                  key={index}
+                  onClick={() => onItemSelect(item)}
+                  sx={{
+                    cursor: "pointer",
+                    "&:hover": {
+                      backgroundColor: "#f5f5f5",
+                    },
+                  }}
+                >
+                  {columns.map((col, idx) => (
+                    <TableCell key={idx} align={col.align || "left"}>
+                      <Typography
+                        sx={{ fontSize: bodyFont || "0.9rem", color: "#333" }}
+                        variant="body2"
+                      >
+                        {item && item[col.field] !== undefined ? item[col.field] : "N/A"}
+                      </Typography>
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
       )}
     </Card>
   );

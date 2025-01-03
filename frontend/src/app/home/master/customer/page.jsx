@@ -69,14 +69,14 @@ export default function Item() {
 
   const handleUpdate = async (row) => {
     setSelectedTrnNumber(row.xcus);
-    console.log(row.xcus);
+
     try {
       const response = await axiosInstance.get(
         `/api/cacus/${zid}/transaction?column=xcus&transactionNumber=${row.xcus}`
       );
-      console.log(response.data);
+
       setTrnData(response.data);
-      console.log(trnData)
+
       setIsReceiveUpdateModalOpen(true);
     } catch (error) {
       console.error("Failed to fetch GRN data:", error);
@@ -90,7 +90,7 @@ export default function Item() {
   };
 
   const handlePrintPdf = (row) => {
-    console.log("pdf called " + row.xcus);
+
   };
 
   const handleReceiveUpdateCloseModal = () => {
@@ -114,7 +114,7 @@ export default function Item() {
   };
 
   const handleDropdownSelect = (field, value) => {
-    console.log(field, value);
+
     setFilters((prevFilters) => ({
       ...prevFilters,
       [field]: value,
@@ -127,7 +127,7 @@ export default function Item() {
 
     try {
       const response = await axiosInstance.get(apiUrl, { params: filters });
-      console.log(response);
+
       setFilteredData(response.data); // Update search results based on the response
     } catch (error) {
       console.error("Failed to fetch filtered data:", error);

@@ -81,7 +81,6 @@ export default function Receive() {
       const response = await axiosInstance.get(
         `/api/grn/${zid}/${row.xgrnnum}`
       );
-      console.log(response);
       setGrnData(response.data);
       setIsReceiveUpdateModalOpen(true);
     } catch (error) {
@@ -96,7 +95,7 @@ export default function Receive() {
   };
 
   const handlePrintPdf=(row)=>{
-    console.log("pdf called "+row.xgrnnum)
+    
   }
 
   const handleReceiveUpdateCloseModal = () => {
@@ -111,8 +110,6 @@ export default function Receive() {
     }));
   };
 
-  console.log("here")
-  console.log(pageSize)
   const handleResultClick = (result) => {
     setFilters((prevFilters) => ({
       ...prevFilters,
@@ -129,10 +126,8 @@ export default function Receive() {
   };
 
   const handleFilterSearch = async () => {
-    console.log("handleFilterSearch Called")
     // setCurrentIndex(1);
     setAdditionalParams(filters);
-    console.log(filters)
     setSearchClicked((prev) => !prev);
     
     try {
@@ -153,7 +148,6 @@ export default function Receive() {
           document.documentElement.scrollLeft || document.body.scrollLeft;
 
         if (triggerRect) {
-          //   console.log(triggerRect.bottom);
           setDropdownPosition({
             top: parentScrollTop + triggerRect.bottom,
             left: parentScrollLeft + triggerRect.left,

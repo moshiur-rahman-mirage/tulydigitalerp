@@ -51,7 +51,7 @@ const ProfileDropdown = () => {
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    console.log("Password reset submitted.");
+
     // Add your password reset logic here
     handleCloseModal();
   };

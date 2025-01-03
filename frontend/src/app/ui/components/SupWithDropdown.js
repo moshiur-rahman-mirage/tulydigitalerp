@@ -20,7 +20,7 @@ const SupWithDropdown = ({
 
     const handleSearch = async (query) => {
         const apiSupUrl = `api/cacus/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xmobile`;
-        console.log(apiSupUrl);
+
         try {
             const results = await fetchSearchResults(query, apiSupUrl, supConfig);
             setSearchResults(results);

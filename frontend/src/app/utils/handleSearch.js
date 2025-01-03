@@ -18,8 +18,6 @@ export const handleSearch = async (
     fieldConfig,
     setSearchResults,
     setListOpen,
-    inputRef,
-    setDropdownPosition
 ) => {
     if (!query.trim()) {
         setSearchResults([]);
@@ -29,8 +27,8 @@ export const handleSearch = async (
 
     try {
         const results = await fetchSearchResults(query, apiEndpoint, fieldConfig);
-        console.log(results)
-        console.log("moshiur")
+
+
         setSearchResults(results);
         setListOpen(true);
 

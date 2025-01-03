@@ -21,7 +21,7 @@ const ItemWithDropdown = ({
     const handleSearch = async (query) => {
 
         const apiSupUrl = `api/products/${zid}/search?searchText=${query}&searchFields=xitem,xdesc`;
-        console.log(apiSupUrl)
+
         try {
             const results = await fetchSearchResults(query, apiSupUrl, supConfig);
             setSearchResults(results);
@@ -39,7 +39,7 @@ const ItemWithDropdown = ({
         // console.log(query)
         const rect = itemRef.current.getBoundingClientRect();
         setDropdownPosition(rect);
-        console.log(rect)
+
         if (query.trim() === '') {
             setSupDropdownOpen(false);
         } else {

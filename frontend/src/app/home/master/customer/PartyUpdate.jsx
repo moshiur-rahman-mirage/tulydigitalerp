@@ -258,7 +258,7 @@ export default function PartyUpdate({ onClose, itemData, itemNumber }) {
     });
 
     const requestBody = transformFormData(formData);
-    console.log("Request Body:", requestBody);
+
 
     try {
       const response = await axiosInstance.post(
@@ -326,7 +326,7 @@ export default function PartyUpdate({ onClose, itemData, itemNumber }) {
     if (!formData.heading.xphone) errors.xphone = "Conversion Factor must be a number";
 
     setErrors(errors);
-    console.log(errors);
+
     return Object.keys(errors).length === 0; // Returns true if no errors
   };
 

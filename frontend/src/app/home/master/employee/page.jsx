@@ -16,12 +16,12 @@ import SortableList from "@/app/ui/components/SortableList";
 
 import axiosInstance from "@/app/utils/axiosInstance";
 import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
-import ItemUpdate from "./PartyUpdate";
+import EmpUpdate from "./EmpUpdate";
 import { handleSearch } from "@/app/utils/handleSearch";
 import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
 
 export default function Item() {
-  const zid = localStorage.getItem("zid");
+  const zid = parseInt(localStorage.getItem("zid"));
   const supRef = useRef(null);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -30,27 +30,28 @@ export default function Item() {
   const [selectedTrnNumber, setSelectedTrnNumber] = useState(null);
   const [trnData, setTrnData] = useState(null);
   const [filters, setFilters] = useState({
-    xcus: "",
-    xgitem: "",
-    xcatitem: "",
+    xstaff: "",
+    xdeptname: "",
+    xdesignation: "",
   });
   const [searchResults, setSearchResults] = useState([]);
 
-  const [supDropDownOpen, setSupDropDownOpen] = useState(false);
+  const [empDropdownOpen, setEmpDropdownOpen] = useState(false);
   const [additionalParams, setAdditionalParams] = useState({});
   const [searchClicked, setSearchClicked] = useState(0);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = `api/cacus/filteredCus/Supplier/${zid}`;
+  const apiUrl = `api/employee/filteredEmployee/${parseInt(zid)}`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 
-  const supConfig = [
-    { field: "xcus", title: "Supplier ID" },
-    { field: "xorg", title: "Supplier Name" },
-    { field: "xphone", title: "Mobile" },
-    { field: "xcontact", title: "Contact Person" }
+  const empConfig = [
+    { field: "xstaff", title: "Employee ID" },
+    { field: "xname", title: "Name" },
+    { field: "xdeptname", title: "Department" },
+    { field: "xdesignation", title: "Designation" },
+    { field: "xmobile", title: "Mobile" },
+    { field: "xmadd", title: "Address" },
   ];
-
 
   const [dropdownPosition, setDropdownPosition] = useState({
     top: 0,
@@ -68,15 +69,15 @@ export default function Item() {
   };
 
   const handleUpdate = async (row) => {
-    setSelectedTrnNumber(row.xcus);
-    console.log(row.xcus);
+    setSelectedTrnNumber(row.xstaff);
+
     try {
       const response = await axiosInstance.get(
-        `/api/cacus/${zid}/transaction?column=xcus&transactionNumber=${row.xcus}`
+        `/api/employee/${zid}/transaction?column=xstaff&transactionNumber=${row.xstaff}`
       );
-      console.log(response.data);
+
       setTrnData(response.data);
-      console.log(trnData)
+
       setIsReceiveUpdateModalOpen(true);
     } catch (error) {
       console.error("Failed to fetch GRN data:", error);
@@ -89,9 +90,7 @@ export default function Item() {
     setIsModalOpen(false);
   };
 
-  const handlePrintPdf = (row) => {
-    console.log("pdf called " + row.xcus);
-  };
+  const handlePrintPdf = (row) => {};
 
   const handleReceiveUpdateCloseModal = () => {
     setIsReceiveUpdateModalOpen(false);
@@ -108,13 +107,12 @@ export default function Item() {
   const handleResultClick = (result) => {
     setFilters((prevFilters) => ({
       ...prevFilters,
-      xcus: result.xcus,
+      xstaff: result.xstaff,
     }));
-    setSupDropDownOpen(false);
+    setEmpDropdownOpen(false);
   };
 
   const handleDropdownSelect = (field, value) => {
-    console.log(field, value);
     setFilters((prevFilters) => ({
       ...prevFilters,
       [field]: value,
@@ -127,7 +125,7 @@ export default function Item() {
 
     try {
       const response = await axiosInstance.get(apiUrl, { params: filters });
-      console.log(response);
+
       setFilteredData(response.data); // Update search results based on the response
     } catch (error) {
       console.error("Failed to fetch filtered data:", error);
@@ -184,17 +182,12 @@ export default function Item() {
           mb: 3,
         }}
       >
-
-        
-
-
-
         <DynamicDropdown
-          isOpen={supDropDownOpen}
-          onClose={() => setSupDropDownOpen(false)}
+          isOpen={empDropdownOpen}
+          onClose={() => setEmpDropdownOpen(false)}
           triggerRef={supRef}
           data={searchResults}
-          headers={supConfig.map((config) => config.title)}
+          headers={empConfig.map((config) => config.title)}
           onSelect={handleResultClick}
           dropdownWidth={800}
           dropdownHeight={400}
@@ -203,23 +196,23 @@ export default function Item() {
 
         <TextField
           ref={supRef}
-          id="xcus"
-          name="Supplier"
-          label="Supplier Code"
+          id="xstaff"
+          name="Employee"
+          label="Employee Code"
           size="small"
-          value={filters.xcus || ""}
+          value={filters.xstaff || ""}
           variant="outlined"
           fullWidth
           onChange={(e) => {
-            handleFilterChange("xcus", e.target.value);
+            handleFilterChange("xstaff", e.target.value);
             const query = e.target.value;
-            const apiSearchUrl = `api/cacus/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xmobile,xcontact`;
+            const apiSearchUrl = `api/employee/${zid}/search?searchText=${query}&searchFields=xstaff,xname,xmobile,xmadd`;
             handleSearch(
               e.target.value,
               apiSearchUrl,
-              supConfig,
+              empConfig,
               setSearchResults,
-              setSupDropDownOpen,
+              setEmpDropdownOpen,
               supRef,
               // setDropdownPosition,
               { zid }
@@ -227,9 +220,23 @@ export default function Item() {
           }}
         />
 
-        <div></div>
-   
-        <div></div>
+        <XcodesDropdown
+          id="xdeptname"
+          name="xdeptname"
+          label="Department"
+          type="Department"
+          onSelect={(value) => handleDropdownSelect("xdeptname", value)}
+          value={filters.xdeptname}
+        />
+
+        <XcodesDropdown
+          id="xdesignation"
+          name="xdesignation"
+          label="Designation"
+          type="Designation"
+          onSelect={(value) => handleDropdownSelect("xdesignation", value)}
+          value={filters.xdesignation}
+        />
 
         <Button
           variant="contained"
@@ -277,7 +284,7 @@ export default function Item() {
 
       <SortableList
         apiUrl={apiUrl}
-        columns={supConfig}
+        columns={empConfig}
         onUpdate={handleUpdate}
         additionalParams={additionalParams}
         searchClicked={searchClicked}
@@ -298,7 +305,7 @@ export default function Item() {
             borderRadius: 2,
           }}
         >
-          <ItemUpdate onClose={handleCloseModal} />
+          <EmpUpdate onClose={handleCloseModal} />
         </Box>
       </Modal>
 
@@ -317,7 +324,7 @@ export default function Item() {
             borderRadius: 2,
           }}
         >
-          <ItemUpdate
+          <EmpUpdate
             onClose={handleReceiveUpdateCloseModal}
             itemData={trnData}
             itemNumber={selectedTrnNumber}

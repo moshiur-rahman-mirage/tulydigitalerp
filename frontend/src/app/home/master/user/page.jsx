@@ -1,3 +1,5 @@
+
+
 "use client";
 import React, {
   useCallback,
@@ -28,7 +30,7 @@ import axiosInstance from "@/app/utils/axiosInstance";
 const User = () => {
   const { authData } = useAuth();
   const { zid } = authData;
-  console.log(authData);
+
   const apiUrl = `api/xusers?zid=${zid}`;
   const [selectedItem, setSelectedItem] = useState(null);
 
@@ -51,11 +53,11 @@ const User = () => {
   const [isDropdownOpen, setDropdownOpen] = useState(false);
   const [errors, setErrors] = useState({});
   const [isStaffOpen, setStaffOpen] = useState(false);
-
+  const [updateCount,setUpdateCount]=useState(0)
   const triggerRef = useRef(null);
   const staffRef = useRef(null);
-  const [refreshCallback, setRefreshCallback] = useState(null);
 
+  
   const variant = "outlined";
   const apiBaseUrl = `api/xusers/search?zid=${parseInt(
     zid
@@ -157,9 +159,7 @@ const User = () => {
     });
   };
 
-  const handleOnRefresh = useCallback((refreshFn) => {
-    setRefreshCallback(() => refreshFn);
-  }, []);
+
 
   const handleCheckboxChange = (event) => {
     const isChecked = event.target.checked;
@@ -182,13 +182,15 @@ const User = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
+    console.log(formData)
     try {
       const response = await axiosInstance.post("/api/xusers", formData, {
         headers: {
           "Content-Type": "application/json",
         },
       });
+
+      setUpdateCount(prevCount => prevCount + 1);
 
       Swal.fire({
         title: "Process Done",
@@ -201,6 +203,7 @@ const User = () => {
       });
 
       setErrors({});
+      
     } catch (error) {
       console.error("Error during form submission:", error);
 
@@ -239,7 +242,8 @@ const User = () => {
           method: "DELETE",
         }
       );
-
+      setUpdateCount(prevCount => prevCount + 1);
+      
       if (response.status === 204) {
         alert("Deleted successfully!");
       } else if (response.status === 404) {
@@ -254,7 +258,7 @@ const User = () => {
   };
 
   const handleClear = () => {
-    console.log("Clear clicked");
+
   };
 
   const handleDropdownSelect = (fieldName, value) => {
@@ -273,7 +277,7 @@ const User = () => {
         }}
       >
         <div className="shadow-lg rounded">
-          <div className="w-full px-4 py-4 mx-auto">
+          <div className="w-full  mx-auto">
             <Caption title="User Entry" />
             <Box
               component="form"
@@ -362,14 +366,14 @@ const User = () => {
                   sx={{ gridColumn: "span 1" }}
                 />
                 <XcodesDropdown
-                  id="xmstat"
-                  name="xmsxwtat"
+                  id="xwh"
+                  name="xwh"
                   variant="outlined"
                   label="Store"
                   size="small"
                   type="Store"
                   apiUrl={apiBaseUrl}
-                  onSelect={(value) => handleDropdownSelect("Store", value)}
+                  onSelect={(value) => handleDropdownSelect("xwh", value)}
                   value={formData.xwh || ""}
                   defaultValue=""
                 />
@@ -486,13 +490,13 @@ const User = () => {
           apiUrl={apiUrl}
           caption="User List"
           columns={[
-            { field: "zemail", title: "User ID", width: "30%" },
-            { field: "xstaff", title: "Employee ID", width: "30%" },
-            { field: "xwh", title: "Store", width: "20%" },
-            { field: "xroles", title: "Role", width: "20%" },
+            { field: "zemail", title: "User ID" },
+            { field: "xstaff", title: "Employee ID" },
+            { field: "xwh", title: "Store" },
+            { field: "xroles", title: "Role" },
           ]}
           onItemSelect={handleItemSelect}
-          onRefresh={() => console.log("Data refreshed")}
+          onRefresh={updateCount}
           additionalParams={{ someParam: "value" }}
           captionFont="1rem"
           bodyFont="0.875rem"

@@ -17,7 +17,7 @@ export const AuthProvider = ({ children }) => {
         if (isInitialized) return;
 
         const initializeAuthData = () => {
-            console.log("Initializing auth data...");
+
             const token = localStorage.getItem("token");
             const zid = localStorage.getItem("zid");
             const xwh = localStorage.getItem("xwh");
@@ -46,7 +46,7 @@ export const AuthProvider = ({ children }) => {
     }, [isInitialized]);
 
     const login = (data) => {
-        console.log("Login function called with data:", data);
+
         const { token, zid, xwh, xname, xroles, zorg } = data;
 
         // Save data to localStorage
@@ -59,11 +59,11 @@ export const AuthProvider = ({ children }) => {
 
         // Update state
         setAuthData({ token, zid, xwh, xname, xroles, zorg });
-        console.log("Auth data after login:", { token, zid, xwh, xname, xroles, zorg });
+
     };
 
     const logout = () => {
-        console.log("Logout function called");
+
         setAuthData({
             token: null,
             zid: null,
@@ -95,7 +95,7 @@ export const AuthProvider = ({ children }) => {
     }, [authData?.token]);
 
     useEffect(() => {
-        console.log("Auth data state updated:", authData);
+
     }, [authData]);
 
     if (isLoading) {
