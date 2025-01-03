@@ -1,12 +1,9 @@
 package com.moshiur.tulydigital.dto;
 
-import lombok.AllArgsConstructor;
 import lombok.Data;
-
 import java.util.Date;
 
 @Data
-@AllArgsConstructor
 public class EmployeeDTO {
     private int zid;
     private String xstaff;
@@ -19,6 +16,22 @@ public class EmployeeDTO {
     private String xpadd;
     private Date xbirthdate;
     private String xnid;
-    private boolean is_active;
+    private Boolean is_active;
 
+    public EmployeeDTO(int zid, String xstaff, String xname, String xdeptname, String xdesignation,
+                       String xmobile, String xhomephone, String xmadd, String xpadd,
+                       Date xbirthdate, String xnid, boolean is_active) {
+        this.zid = zid;
+        this.xstaff = xstaff;
+        this.xname = xname;
+        this.xdeptname = xdeptname;
+        this.xdesignation = xdesignation;
+        this.xmobile = xmobile;
+        this.xhomephone = xhomephone;
+        this.xmadd = xmadd;
+        this.xpadd = xpadd;
+        this.xbirthdate = xbirthdate;
+        this.xnid = xnid;
+        this.is_active = is_active;
+    }
 }

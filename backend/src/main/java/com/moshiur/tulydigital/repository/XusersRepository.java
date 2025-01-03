@@ -12,14 +12,11 @@ import java.util.List;
 
 public interface XusersRepository extends JpaRepository<Xusers, XusersId>, JpaSpecificationExecutor<Xusers> {
 
-    boolean existsByZidAndZemailAndXposition(Integer zid, String zemail, String xposition);
+
     boolean existsByZidAndZemail(Integer zid, String zemail);
 
     Xusers findByZemail(String zemail);
 
-    @Query("SELECT e FROM Xusers e WHERE e.zid = :zid and  e.xposition LIKE %:searchText% OR e.zemail LIKE %:searchText% OR" +
-            " e.xwh LIKE %:searchText%")
-    List<Xusers> findBySearchTextAndZid(@Param("zid") int zid, @Param("searchText") String searchText);
 
-
+    boolean existsByZidAndZemailAndXstaff(Integer zid, String zemail, String xstaff);
 }

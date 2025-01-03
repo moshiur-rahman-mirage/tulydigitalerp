@@ -11,7 +11,7 @@ import java.util.Date;
 
 @Entity
 @Data
-@Table(name = "pdmst")
+@Table(name = "employee")
 @IdClass(EmpId.class)
 public class Employee extends BaseEntity {
 
@@ -42,7 +42,7 @@ public class Employee extends BaseEntity {
     private String xhomephone;
     private String xmadd;
     private String xpadd;
-    private boolean is_active;
+    private Boolean is_active;
     private String xnid;
 
     @Column(name = "xbirthdate")

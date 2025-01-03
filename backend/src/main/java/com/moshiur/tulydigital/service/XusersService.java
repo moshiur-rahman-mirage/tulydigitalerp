@@ -40,8 +40,8 @@ public class XusersService extends CommonServiceImpl<Xusers,XusersId>{
             this.repository = repository;
     }
 
-    public boolean existsByZidAndZemailAndXposition(Integer zid, String zemail, String xposition) {
-        return repository.existsByZidAndZemailAndXposition(zid, zemail, xposition);
+    public boolean existsByZidAndZemailAndXstaff(Integer zid, String zemail, String xstaff) {
+        return repository.existsByZidAndZemailAndXstaff(zid, zemail, xstaff);
     }
 
     public boolean existsByZidAndZemail(Integer zid, String zemail) {
@@ -117,9 +117,7 @@ public class XusersService extends CommonServiceImpl<Xusers,XusersId>{
         return repository.findByZemail(zemail);
     }
 
-    public List<Xusers> searchByText(int zid, String searchText) {
-        return repository.findBySearchTextAndZid(zid, searchText);
-    }
+
 
     public Page<XusersDTO> getAllUsers(
           int zid,  int page, int size, String sortBy, boolean ascending) {

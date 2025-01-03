@@ -33,27 +33,17 @@ public class XusersController extends BaseController<Xusers,XusersId>{
     @PostMapping
     public ResponseEntity<?> createXusers(@RequestBody Xusers xusers) {
 
-//        if (service.existsByZidAndZemailAndXposition(xusers.getZid(), xusers.getZemail(), xusers.getXposition())) {
-//            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-//                    .body("Validation failed: A user with the same Position already exists.");
-//        }
-//
-//        if (service.existsByZidAndZemail(xusers.getZid(), xusers.getZemail())) {
-//            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-//                    .body("Validation failed: A user with the same Login Id already exists.");
-//        }
-        // Validate xusername
+        System.out.println(xusers.getXwh());
         if (xusers.getXstaff() == null || xusers.getXstaff().isBlank()) {
             return ResponseEntity.badRequest().body("Validation failed: User ID cannot be blank.");
-        }
-
-        // Validate xpassword
-        if (xusers.getXpassword() == null || xusers.getXpassword().isBlank()) {
+        }else if (xusers.getXpassword() == null || xusers.getXpassword().isBlank()) {
             return ResponseEntity.badRequest().body("Validation failed: Password cannot be blank.");
-        }
-        if (xusers.getXpassword().length() < 4) {
+        } else if (xusers.getXpassword().length() < 4) {
             return ResponseEntity.badRequest().body("Validation failed: Password must be at least 4 characters long.");
         }
+//        else if (service.existsByZidAndZemail(xusers.getZid(), xusers.getZemail())) {
+//            return ResponseEntity.badRequest().body("Validation failed: Login Id Already in used!");
+//        }
 
         // Save the entity if validation passes
         Xusers savedUser = service.save(xusers);
@@ -66,7 +56,7 @@ public class XusersController extends BaseController<Xusers,XusersId>{
             @PathVariable String zemail,
             @RequestBody Xusers updatedXusers) {
 
-        if (updatedXusers.getXposition() == null || updatedXusers.getXposition().isBlank()) {
+        if (updatedXusers.getXstaff() == null || updatedXusers.getXstaff().isBlank()) {
             return ResponseEntity.badRequest()
                     .body("Validation failed: 'User Position' field is required.");
         }
@@ -97,12 +87,7 @@ public class XusersController extends BaseController<Xusers,XusersId>{
         }
     }
 
-    @GetMapping("/search")
-    public List<Xusers> searchXusers(
-            @RequestParam int zid,
-            @RequestParam(required = false) String searchtext) {
-        return service.searchByText(zid,searchtext);
-    }
+
 
 
     @PostMapping("/login")

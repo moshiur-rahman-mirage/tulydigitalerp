@@ -172,13 +172,13 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
                 .collect(Collectors.joining(" OR "));
 
         String sql = "SELECT * FROM " + getTableName() + " WHERE zid = :zid AND (" + whereClause + ")";
-
+        System.out.println(sql);
         Map<String, Object> params = Map.of(
                 "zid", zid,
                 "searchText", "%" + searchText + "%"
         );
         try {
-
+            System.out.println("nnnn");
             List<T> results = getNamedParameterJdbcTemplate().query(sql, params, getRowMapper());
             System.out.println(results);
             return results.isEmpty() ? Collections.emptyList() : results;

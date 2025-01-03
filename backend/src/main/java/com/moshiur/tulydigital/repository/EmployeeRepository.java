@@ -26,6 +26,13 @@ public interface EmployeeRepository extends JpaRepository<Employee, EmpId>, JpaS
     boolean existsByZidAndXmobile(Integer zid, String xmobile);
     boolean existsByZidAndXnid(Integer zid, String xnid);
 
+    @Query("SELECT COUNT(e) > 0 FROM Employee e WHERE e.xnid = :xnid AND e.zid = :zid and e.xstaff !=:xstaff")
+    boolean existsByZidAndXnidAndNotThisStaff(@Param("zid") Integer zid, @Param("xnid") String xnid,@Param("xstaff") String xstaff);
+
+    @Query("SELECT COUNT(e) > 0 FROM Employee e WHERE e.xmobile = :xmobile AND e.zid = :zid and e.xstaff !=:xstaff")
+    boolean existsByZidAndXmobileAndNotThisStaff(@Param("zid") Integer zid, @Param("xmobile") String xnid,@Param("xstaff") String xstaff);
+
+
     Employee findByZidAndXstaff(int zid, String xstaff);
 
 

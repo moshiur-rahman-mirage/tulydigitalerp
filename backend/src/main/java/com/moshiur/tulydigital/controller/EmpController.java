@@ -1,6 +1,7 @@
 package com.moshiur.tulydigital.controller;
 
 import com.moshiur.tulydigital.dto.EmployeeDTO;
+import com.moshiur.tulydigital.dto.PartyDTO;
 import com.moshiur.tulydigital.id.EmpId;
 import com.moshiur.tulydigital.model.Employee;
 import com.moshiur.tulydigital.repository.EmployeeRepository;
@@ -8,12 +9,12 @@ import com.moshiur.tulydigital.service.CommonService;
 import com.moshiur.tulydigital.service.EmpService;
 import com.moshiur.tulydigital.service.PrimaryKeyService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/employee")
@@ -36,9 +37,8 @@ public class EmpController extends BaseController<Employee, EmpId>{
     @PostMapping("/create")
     public ResponseEntity<String> createEmp(@RequestBody EmployeeDTO employeeDTO) {
 
-        String generatedKey = primaryKeyService.getGeneratedPrimaryKey(employeeDTO.getZid(), "Employee ID", "EID-", 6);
-        System.out.println(employeeDTO.getZid());
-        System.out.println("Generated Key "+generatedKey);
+        String generatedKey = primaryKeyService.getGeneratedPrimaryKey(employeeDTO.getZid(), "Employee ID", "EID-", 3);
+        generatedKey="1"+generatedKey.substring(4,7);
         // Create Party object
         Employee employee = new Employee();
         employee.setZid(employeeDTO.getZid());
@@ -51,7 +51,7 @@ public class EmpController extends BaseController<Employee, EmpId>{
         employee.setXdeptname(employeeDTO.getXdeptname());
         employee.setXdesignation(employeeDTO.getXdesignation());
         employee.setXbirthdate(employeeDTO.getXbirthdate());
-        employee.set_active(employeeDTO.is_active());
+        employee.setIs_active(employeeDTO.getIs_active());
         employee.setXnid(employeeDTO.getXnid());
 
         repository.save(employee);
@@ -62,24 +62,20 @@ public class EmpController extends BaseController<Employee, EmpId>{
     public ResponseEntity<String> updateEmployee(@RequestBody EmployeeDTO employeeDTO) {
         try {
             String xstaff = employeeDTO.getXstaff();
+            boolean isMobileUsed = repository.existsByZidAndXmobileAndNotThisStaff(employeeDTO.getZid(), employeeDTO.getXmobile(),employeeDTO.getXstaff());
+            Employee existsEmployee = repository.findByZidAndXstaff(employeeDTO.getZid(), xstaff);
+            boolean isNidUsed = repository.existsByZidAndXnidAndNotThisStaff(employeeDTO.getZid(), employeeDTO.getXnid(),employeeDTO.getXstaff());
 
             if (xstaff == null || xstaff.isEmpty()) {
                 throw new IllegalArgumentException("Employee ID  is required for update.");
-            }
-
-            // Fetch the existing party
-            Employee existsEmployee = repository.findByZidAndXstaff(employeeDTO.getZid(), xstaff);
-            if (existsEmployee == null) {
+            }else if (existsEmployee == null) {
                 throw new IllegalArgumentException("Employee not found.");
-            }
-
-            // Check if the new xorg is already in use by another party
-            boolean isXmobileUsed = repository.existsByZidAndXnid(employeeDTO.getZid(), employeeDTO.getXnid());
-            if (isXmobileUsed) {
+            }else if (isNidUsed) {
                 throw new IllegalArgumentException("The provided NID is already in use by another Employee.");
+            }else if (isMobileUsed) {
+                throw new IllegalArgumentException("The provided Mobile Number is already in use by another Employee.");
             }
 
-            // Update party fields
             existsEmployee.setXname(employeeDTO.getXname());
             existsEmployee.setXmobile(employeeDTO.getXmobile());
             existsEmployee.setXmadd(employeeDTO.getXmadd());
@@ -88,7 +84,7 @@ public class EmpController extends BaseController<Employee, EmpId>{
             existsEmployee.setXdeptname(employeeDTO.getXdeptname());
             existsEmployee.setXdesignation(employeeDTO.getXdesignation());
             existsEmployee.setXbirthdate(employeeDTO.getXbirthdate());
-            existsEmployee.set_active(employeeDTO.is_active());
+            existsEmployee.setIs_active(employeeDTO.getIs_active());
             existsEmployee.setXnid(employeeDTO.getXnid());
 
             repository.save(existsEmployee);
@@ -111,6 +107,27 @@ public class EmpController extends BaseController<Employee, EmpId>{
         } else {
             return updateEmployee(employeeDTO);
         }
+    }
+
+
+    @GetMapping("/filteredEmployee/{zid}")
+    public Page<EmployeeDTO> getFilteredItem(
+            @PathVariable int zid,
+            @RequestParam Optional<String> xdeptname,
+            @RequestParam Optional<String> xdesignation,
+            @RequestParam Optional<String> xstaff,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "xstaff") String sortBy,
+            @RequestParam(defaultValue = "true") boolean ascending) {
+
+            String finalStaff = xstaff.orElse("");
+            String finalDept = xdeptname.orElse("");
+            String finalDesig = xdesignation.orElse("");
+
+
+
+        return service.getFilteredEmp(zid,finalStaff,finalDept,finalDesig,page, size, sortBy, ascending);
     }
 
     @Override
