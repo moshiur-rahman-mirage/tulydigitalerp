@@ -33,7 +33,7 @@ public interface CommonService<T,Id> {
             Map<String, Object> whereConditions
     );
 
-
+    public String generateTransactionNumber( String tableName, String columnName, String prefix, int length);
 
     public boolean isDataPresent(int zid, String transactionColumn, String transactionNumber);
 

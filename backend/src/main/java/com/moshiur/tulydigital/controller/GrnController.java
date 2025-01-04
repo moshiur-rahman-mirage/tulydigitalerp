@@ -1,10 +1,9 @@
 package com.moshiur.tulydigital.controller;
 
 import com.moshiur.tulydigital.dto.*;
+import com.moshiur.tulydigital.model.Product;
 import com.moshiur.tulydigital.repository.CaitemRepository;
 import com.moshiur.tulydigital.repository.PogrnHeaderRepository;
-import com.moshiur.tulydigital.dto.*;
-import com.moshiur.tulydigital.model.Caitem;
 import com.moshiur.tulydigital.model.Pogrndetail;
 import com.moshiur.tulydigital.model.Pogrnheader;
 import com.moshiur.tulydigital.repository.PogrndetailRepository;
@@ -233,7 +232,7 @@ public class GrnController {
         List<GrnDetailResponse> detailResponses = detailsWithItems.stream()
                 .map(row -> {
                     Pogrndetail detail = (Pogrndetail) row[0];
-                    Caitem item = (Caitem) row[1];
+                    Product item = (Product) row[1];
 
                     // Create a response object with both Pogrndetail and Item data
                     GrnDetailResponse detailResponse = new GrnDetailResponse();

@@ -27,7 +27,7 @@ public interface PogrndetailRepository extends JpaRepository<Pogrndetail, Pogrnd
 
     @Query("SELECT new com.moshiur.tulydigital.dto.PogrndetailXitemdto(" +
             "p.zid, p.xgrnnum, p.xrow, p.xitem, c.xdesc, p.xdateexp, p.xbatch, p.xqtygrn, p.xrategrn, p.xlineamt) " +
-            "FROM Pogrndetail p join Caitem c on p.zid=c.zid and p.xitem=c.xitem " +
+            "FROM Pogrndetail p join Product c on p.zid=c.zid and p.xitem=c.xitem " +
             "WHERE p.zid = :zid and p.xgrnnum=:xgrnnum ") // You can adjust the condition as needed
     Page<PogrndetailXitemdto> findAllByZid(int zid, String xgrnnum, Pageable pageable);
 

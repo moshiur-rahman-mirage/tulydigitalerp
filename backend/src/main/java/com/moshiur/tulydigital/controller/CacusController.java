@@ -1,9 +1,8 @@
 package com.moshiur.tulydigital.controller;
 
 import com.moshiur.tulydigital.dto.PartyDTO;
-import com.moshiur.tulydigital.dto.ProductDTO;
-import com.moshiur.tulydigital.id.CacusId;
-import com.moshiur.tulydigital.model.Cacus;
+import com.moshiur.tulydigital.id.PartyId;
+import com.moshiur.tulydigital.model.Party;
 import com.moshiur.tulydigital.service.CacusService;
 import com.moshiur.tulydigital.service.PrimaryKeyService;
 import com.moshiur.tulydigital.service.CommonService;
@@ -17,7 +16,7 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/cacus")
-public class CacusController extends BaseController<Cacus, CacusId> {
+public class CacusController extends BaseController<Party, PartyId> {
 
     @Autowired
     private CacusService cacusService;
@@ -26,35 +25,19 @@ public class CacusController extends BaseController<Cacus, CacusId> {
     private PrimaryKeyService primaryKeyService;
 
     @Override
-    protected CommonService<Cacus, CacusId> getService() {
+    protected CommonService<Party, PartyId> getService() {
         return cacusService;
     }
 
     @PostMapping
-    public Cacus createCacus(@RequestBody Cacus cacus) {
-        String generatedKey = primaryKeyService.getGeneratedPrimaryKey(cacus.getZid(), "Party Code", "PAR-", 6);
-        cacus.setXcus(generatedKey);
-        cacus.setZtime(LocalDateTime.now());
-        cacus.setZauserid(SecurityContextHolder.getContext().getAuthentication().getName());
-        return cacusService.save(cacus);
+    public Party createCacus(@RequestBody Party party) {
+        String generatedKey = primaryKeyService.getGeneratedPrimaryKey(party.getZid(), "Party Code", "PAR-", 6);
+        party.setXcus(generatedKey);
+        party.setZtime(LocalDateTime.now());
+        party.setZauserid(SecurityContextHolder.getContext().getAuthentication().getName());
+        return cacusService.save(party);
     }
 
-    @GetMapping("/filteredCus/{xtype}/{zid}")
-    public Page<PartyDTO> getFilteredItem(
-            @PathVariable int zid,
-            @PathVariable Optional<String> xtype,
-            @RequestParam Optional<String> xcus,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size,
-            @RequestParam(defaultValue = "xcus") String sortBy,
-            @RequestParam(defaultValue = "true") boolean ascending) {
 
-        String finalXtype = xtype.orElse("");
-        String finalXcus = xcus.orElse("");
-
-
-
-        return cacusService.getAllFilteredCus(zid,finalXtype,finalXcus,page, size, sortBy, ascending);
-    }
 
 }

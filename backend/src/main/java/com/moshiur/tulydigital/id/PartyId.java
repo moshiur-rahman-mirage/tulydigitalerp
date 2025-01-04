@@ -7,13 +7,13 @@ import java.io.Serializable;
 import java.util.Objects;
 
 @Data
-public class CacusId implements Serializable {
+public class PartyId implements Serializable {
     private int zid;
     private String xcus;
 
-    public CacusId(){}
+    public PartyId(){}
 
-    public CacusId(int zid, String xcus) {
+    public PartyId(int zid, String xcus) {
         this.zid = zid;
         this.xcus = xcus;
     }
@@ -22,8 +22,8 @@ public class CacusId implements Serializable {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        CacusId cacusId = (CacusId) o;
-        return Objects.equals(zid, cacusId.zid) && Objects.equals(xcus, cacusId.xcus);
+        PartyId partyId = (PartyId) o;
+        return Objects.equals(zid, partyId.zid) && Objects.equals(xcus, partyId.xcus);
     }
 
     @Override

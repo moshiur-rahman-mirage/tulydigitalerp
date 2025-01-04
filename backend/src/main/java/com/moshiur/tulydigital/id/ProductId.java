@@ -5,16 +5,16 @@ package com.moshiur.tulydigital.id;
 import java.io.Serializable;
 import java.util.Objects;
 
-public class CaitemId implements Serializable {
+public class ProductId implements Serializable {
 
     private int zid; // Matches the field type in the `Caitem` entity
     private String xitem;
 
     // Default constructor
-    public CaitemId() {
+    public ProductId() {
     }
 
-    public CaitemId(int zid, String xitem) {
+    public ProductId(int zid, String xitem) {
         this.zid = zid;
         this.xitem = xitem;
     }
@@ -41,8 +41,8 @@ public class CaitemId implements Serializable {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        CaitemId caitemId = (CaitemId) o;
-        return zid == caitemId.zid && Objects.equals(xitem, caitemId.xitem);
+        ProductId productId = (ProductId) o;
+        return zid == productId.zid && Objects.equals(xitem, productId.xitem);
     }
 
     @Override

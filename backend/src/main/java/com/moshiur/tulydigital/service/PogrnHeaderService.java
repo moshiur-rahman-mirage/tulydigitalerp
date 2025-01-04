@@ -136,7 +136,7 @@ import java.util.*;
         StringBuilder sql = new StringBuilder("SELECT new com.moshiur.tulydigital.dto.PogrnheaderXcusdto(" +
                 "p.zid, p.xgrnnum, p.xdate, s.xcus, s.xorg, p.xwh, x.xlong, p.xstatus, p.xstatusdoc, p.zauserid, pd.xname) " +
                 "FROM Pogrnheader p " +
-                "JOIN Cacus s ON p.zid = s.zid AND p.xcus = s.xcus " +
+                "JOIN Party s ON p.zid = s.zid AND p.xcus = s.xcus " +
                 "JOIN Pdmst pd ON p.zid = pd.zid AND p.xpreparer = pd.xstaff " +
                 "JOIN Xcodes x ON p.zid = x.zid AND p.xwh = x.xcode AND x.xtype = 'Branch' " +
                 "WHERE p.zid = :zid");
@@ -187,7 +187,7 @@ import java.util.*;
                 "p.zid, p.xgrnnum, p.xdate, s.xcus, s.xorg, p.xwh, x.xlong, p.xstatus, " +
                 "p.xstatus, p.zauserid, p.zauserid) " +
                 "FROM Pogrnheader p " +
-                "left JOIN Cacus s ON p.zid = s.zid AND p.xcus = s.xcus " +
+                "left JOIN Party s ON p.zid = s.zid AND p.xcus = s.xcus " +
                 "left JOIN Xcodes x ON p.zid = x.zid AND p.xwh = x.xcode AND x.xtype = 'Branch' " +
                 "WHERE p.zid = :zid");
 
@@ -265,7 +265,7 @@ import java.util.*;
         StringBuilder sql = new StringBuilder("SELECT new com.moshiur.tulydigital.dto.PogrnheaderXcusdto(" +
                 "p.zid, p.xgrnnum, p.xdate, s.xcus, s.xorg, p.xwh, x.xlong, p.xstatus, p.xstatusdoc, p.zauserid, p.zauserid) " +
                 "FROM Pogrnheader p " +
-                "JOIN Cacus s ON p.zid = s.zid AND p.xcus = s.xcus " +
+                "JOIN Party s ON p.zid = s.zid AND p.xcus = s.xcus " +
                 "JOIN Xcodes x ON p.zid = x.zid AND p.xwh = x.xcode AND x.xtype = 'Branch' " +
                 "WHERE p.zid = :zid");
 

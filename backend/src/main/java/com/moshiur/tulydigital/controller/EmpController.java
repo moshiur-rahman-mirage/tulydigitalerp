@@ -37,8 +37,10 @@ public class EmpController extends BaseController<Employee, EmpId>{
     @PostMapping("/create")
     public ResponseEntity<String> createEmp(@RequestBody EmployeeDTO employeeDTO) {
 
-        String generatedKey = primaryKeyService.getGeneratedPrimaryKey(employeeDTO.getZid(), "Employee ID", "EID-", 3);
-        generatedKey="1"+generatedKey.substring(4,7);
+//        String generatedKey = primaryKeyService.getGeneratedPrimaryKey(employeeDTO.getZid(), "Employee ID", "EID-", 3);
+//        generatedKey="1"+generatedKey.substring(4,7);
+        String generatedKey=service.generateTransactionNumber("employee","xstaff","1",3);
+        System.out.println(generatedKey);
         // Create Party object
         Employee employee = new Employee();
         employee.setZid(employeeDTO.getZid());

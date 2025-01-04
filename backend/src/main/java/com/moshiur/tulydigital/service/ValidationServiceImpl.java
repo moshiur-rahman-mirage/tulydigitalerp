@@ -1,7 +1,7 @@
 package com.moshiur.tulydigital.service;
 
-import com.moshiur.tulydigital.model.Cacus;
-import com.moshiur.tulydigital.model.Caitem;
+import com.moshiur.tulydigital.model.Party;
+import com.moshiur.tulydigital.model.Product;
 import com.moshiur.tulydigital.repository.CacusRepository;
 import com.moshiur.tulydigital.repository.CaitemRepository;
 import com.moshiur.tulydigital.repository.EmployeeRepository;
@@ -31,7 +31,7 @@ public class ValidationServiceImpl implements ValidationService {
 
     @Override
     public boolean isValidParty(int zid, String xcus) {
-        Cacus cusPresent = cacusRepository.findByZidAndXcus(zid,xcus);
+        Party cusPresent = cacusRepository.findByZidAndXcus(zid,xcus);
         if (cusPresent==null){
             return false;
         }else{
@@ -41,7 +41,7 @@ public class ValidationServiceImpl implements ValidationService {
 
     @Override
     public boolean isValidProductId(int zid,String xitem) {
-        Caitem itemPresent=caitem.findByZidAndXitem(zid,xitem);
+        Product itemPresent=caitem.findByZidAndXitem(zid,xitem);
         if(itemPresent==null){
             return false;
         }else{

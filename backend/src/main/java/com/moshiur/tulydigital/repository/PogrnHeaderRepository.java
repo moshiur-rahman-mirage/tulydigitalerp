@@ -31,7 +31,7 @@ public interface PogrnHeaderRepository extends JpaRepository<Pogrnheader, PogrnH
 
 
     @Query("SELECT new com.moshiur.tulydigital.dto.GrnHeaderWithSupplierDto(h, c.xorg) " +
-            "FROM Pogrnheader h left JOIN Cacus c ON h.xcus = c.xcus and h.zid=c.zid " +
+            "FROM Pogrnheader h left JOIN Party c ON h.xcus = c.xcus and h.zid=c.zid " +
             "WHERE h.zid = :zid AND h.xgrnnum = :grnNumber")
     GrnHeaderWithSupplierDto findHeaderWithCustomerName(@Param("zid") int zid, @Param("grnNumber") String grnNumber);
 
@@ -42,7 +42,7 @@ public interface PogrnHeaderRepository extends JpaRepository<Pogrnheader, PogrnH
     @Query("SELECT new com.moshiur.tulydigital.dto.PogrnheaderXcusdto(" +
             "p.zid, p.xgrnnum, p.xdate, s.xcus, s.xorg, p.xwh, x.xlong, p.xstatus, p.xstatusgrn, p.zauserid,pd.xname) " +
             "FROM Pogrnheader p " +
-            "JOIN Cacus s ON p.zid = s.zid AND p.xcus = s.xcus " +
+            "JOIN Party s ON p.zid = s.zid AND p.xcus = s.xcus " +
             "JOIN Employee pd ON p.zid = pd.zid AND p.xpreparer = pd.xstaff " +
             "JOIN Xcodes x ON p.zid = x.zid AND p.xwh = x.xcode and x.xtype='Branch' " +
             "WHERE p.zid=:zid and p.xgrnnum  like %:searchText% or s.xorg like %:searchText%")

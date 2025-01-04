@@ -111,14 +111,10 @@ public abstract class BaseController<T, Id> {
             @RequestParam String searchText,
             @RequestParam List<String> searchFields) {
 
-
-
         List<T> result = getService().getBySearchTextAndZid(zid, searchText, searchFields);
-        System.out.println("here called");
         if (result == null || result.isEmpty()) {
             return ResponseEntity.ok(Collections.emptyList());
         } else {
-            System.out.println(result);
             return ResponseEntity.ok(result);
         }
     }
@@ -221,13 +217,6 @@ public abstract class BaseController<T, Id> {
         String status = confirmTrnDto.getStatus();
         String aprcs = confirmTrnDto.getRequest();
 
-        System.out.println("Details:");
-        System.out.println("ZID: " + zid);
-        System.out.println("User: " + user);
-        System.out.println("Position: " + position);
-        System.out.println("TORNUM: " + tornum);
-        System.out.println("status: " + status);
-        System.out.println("Request: " + aprcs);
 
         if (user == null || position == null || tornum == null || status == null || aprcs == null) {
             return "Error: Missing required fields";

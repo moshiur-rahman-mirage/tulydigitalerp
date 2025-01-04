@@ -1,10 +1,9 @@
 package com.moshiur.tulydigital.service;
 
-import com.moshiur.tulydigital.dto.PogrnheaderXcusdto;
 import com.moshiur.tulydigital.dto.ProductDTO;
 import com.moshiur.tulydigital.repository.CaitemRepository;
-import com.moshiur.tulydigital.id.CaitemId;
-import com.moshiur.tulydigital.model.Caitem;
+import com.moshiur.tulydigital.id.ProductId;
+import com.moshiur.tulydigital.model.Product;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
@@ -12,7 +11,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.RowMapper;
@@ -24,7 +22,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
-public class CaitemService extends CommonServiceImpl<Caitem, CaitemId> {
+public class CaitemService extends CommonServiceImpl<Product, ProductId> {
     private final CaitemRepository caitemRepository;
     private final PrimaryKeyService primaryKeyService;
     private final NamedParameterJdbcTemplate jdbcTemplate;
@@ -44,16 +42,16 @@ public class CaitemService extends CommonServiceImpl<Caitem, CaitemId> {
 
 
 
-    public Caitem createItem(Caitem caitem) {
+    public Product createItem(Product product) {
         String generatedKey = primaryKeyService.getGeneratedPrimaryKey(
-                caitem.getZid(), "Item Code", "IC--", 6);
-        caitem.setXitem(generatedKey.substring(4));
-        caitem.setZauserid(SecurityContextHolder.getContext().getAuthentication().getName());
-        caitem.setZtime(LocalDateTime.now());
-        return caitemRepository.save(caitem);
+                product.getZid(), "Item Code", "IC--", 6);
+        product.setXitem(generatedKey.substring(4));
+        product.setZauserid(SecurityContextHolder.getContext().getAuthentication().getName());
+        product.setZtime(LocalDateTime.now());
+        return caitemRepository.save(product);
     }
 
-    public List<Caitem> searchByText(int zid, String searchText) {
+    public List<Product> searchByText(int zid, String searchText) {
         return caitemRepository.findBySearchTextAndZid(zid,searchText);
     }
 
@@ -64,18 +62,18 @@ public class CaitemService extends CommonServiceImpl<Caitem, CaitemId> {
     }
 
     @Override
-    public JpaRepository<Caitem, CaitemId> getRepository() {
+    public JpaRepository<Product, ProductId> getRepository() {
         return caitemRepository;
     }
 
     @Override
     protected String getTableName() {
-        return "caitem"; // Replace with your actual table name if necessary.
+        return "product"; // Replace with your actual table name if necessary.
     }
 
     @Override
-    protected RowMapper<Caitem> getRowMapper() {
-        return new BeanPropertyRowMapper<>(Caitem.class);
+    protected RowMapper<Product> getRowMapper() {
+        return new BeanPropertyRowMapper<>(Product.class);
     }
 
 
@@ -87,7 +85,7 @@ public class CaitemService extends CommonServiceImpl<Caitem, CaitemId> {
         StringBuilder sql = new StringBuilder(
                 "SELECT new com.moshiur.tulydigital.dto.ProductDTO(" +
                         "p.zid, p.xitem, p.xdesc, p.xunit,p.xunit,p.xcfpur, p.xgitem, p.xcatitem) " + // Added closing parenthesis
-                        "FROM Caitem p " +
+                        "FROM Product p " +
                         "WHERE p.zid = :zid"
         );
 

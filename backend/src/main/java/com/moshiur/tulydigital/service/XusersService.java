@@ -1,10 +1,8 @@
 package com.moshiur.tulydigital.service;
 
 
-import com.moshiur.tulydigital.dto.PartyDTO;
 import com.moshiur.tulydigital.dto.XusersDTO;
 import com.moshiur.tulydigital.id.XusersId;
-import com.moshiur.tulydigital.model.Cacus;
 import com.moshiur.tulydigital.model.Xusers;
 import com.moshiur.tulydigital.repository.XusersRepository;
 import jakarta.persistence.EntityManager;

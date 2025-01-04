@@ -1,9 +1,8 @@
 package com.moshiur.tulydigital.controller;
 
-import com.moshiur.tulydigital.dto.PogrnheaderXcusdto;
 import com.moshiur.tulydigital.dto.ProductDTO;
-import com.moshiur.tulydigital.id.CaitemId;
-import com.moshiur.tulydigital.model.Caitem;
+import com.moshiur.tulydigital.id.ProductId;
+import com.moshiur.tulydigital.model.Product;
 import com.moshiur.tulydigital.service.CaitemService;
 import com.moshiur.tulydigital.service.PrimaryKeyService;
 import com.moshiur.tulydigital.service.CommonService;
@@ -17,7 +16,7 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/products")
-public class CaitemController extends BaseController<Caitem, CaitemId>{
+public class CaitemController extends BaseController<Product, ProductId>{
 
     private final CaitemService caitemService;
     private final PrimaryKeyService primaryKeyService;
@@ -28,19 +27,19 @@ public class CaitemController extends BaseController<Caitem, CaitemId>{
     }
 
     @PostMapping
-    public ResponseEntity<Caitem> createItem(@RequestBody Caitem caitem) {
-        Caitem createdItem = caitemService.createItem(caitem);
+    public ResponseEntity<Product> createItem(@RequestBody Product product) {
+        Product createdItem = caitemService.createItem(product);
         return ResponseEntity.ok(createdItem);
     }
 
     @Override
-    protected CommonService<Caitem, CaitemId> getService() {
+    protected CommonService<Product, ProductId> getService() {
         return caitemService;
     }
 
 
     @GetMapping("/search")
-    public List<Caitem> search(
+    public List<Product> search(
             @RequestParam("zid") int zid,
             @RequestParam("text") String searchText
     ) {

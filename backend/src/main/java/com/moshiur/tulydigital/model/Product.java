@@ -1,6 +1,6 @@
 package com.moshiur.tulydigital.model;
 
-import com.moshiur.tulydigital.id.CaitemId;
+import com.moshiur.tulydigital.id.ProductId;
 import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Data;
@@ -10,9 +10,9 @@ import java.time.LocalDateTime;
 
 @Entity
 @Data
-@Table(name = "caitem")
-@IdClass(CaitemId.class) // Link to the composite key class
-public class Caitem extends BaseEntity {
+@Table(name = "product")
+@IdClass(ProductId.class) // Link to the composite key class
+public class Product extends BaseEntity {
 
     @Column(name = "ztime")
     private LocalDateTime ztime;

@@ -7,6 +7,7 @@ import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -16,8 +17,11 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.core.namedparam.SqlParameterSource;
 import org.springframework.jdbc.core.simple.SimpleJdbcCall;
 
+import java.sql.SQLOutput;
 import java.sql.Types;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
@@ -40,8 +44,7 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
     private EntityManager entityManager;
 
 
-
-    public CommonServiceImpl(){
+    public CommonServiceImpl() {
     }
 
     @Autowired
@@ -68,10 +71,9 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
         return namedParameterJdbcTemplate.query(sql, params, getRowMapper());
     }
 
-    public Page<T> findByZidAndTrnnumWithPaginationAndSorting(int zid,String trnnum, int page, int size, String sortBy, boolean ascending){
+    public Page<T> findByZidAndTrnnumWithPaginationAndSorting(int zid, String trnnum, int page, int size, String sortBy, boolean ascending) {
         return null;
     }
-
 
 
     @Override
@@ -82,19 +84,17 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
     }
 
     @Override
-    public void deleteByZidAndTransactionNumber(int zid,String column,String transactionNumber) {
+    public void deleteByZidAndTransactionNumber(int zid, String column, String transactionNumber) {
         String sql = "DELETE FROM " + getTableName() + " WHERE zid = :zid AND " + column + " = :transactionNumber";
         Map<String, Object> params = Map.of("zid", zid, "transactionNumber", transactionNumber);
         namedParameterJdbcTemplate.update(sql, params);
     }
 
 
-
-
     @Override
-    public void deleteByConditions(int zid,String column,String transactionNumber,int row) {
+    public void deleteByConditions(int zid, String column, String transactionNumber, int row) {
         String sql = "DELETE FROM " + getTableName() + " WHERE zid = :zid AND " + column + " = :transactionNumber and xrow = :row ";
-        Map<String, Object> params = Map.of("zid", zid, "transactionNumber", transactionNumber,"row",row);
+        Map<String, Object> params = Map.of("zid", zid, "transactionNumber", transactionNumber, "row", row);
         namedParameterJdbcTemplate.update(sql, params);
     }
 
@@ -168,7 +168,7 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
         }
 
         String whereClause = searchFields.stream()
-                .map(field -> field + " LIKE :searchText")
+                .map(field -> field + " ILIKE :searchText")
                 .collect(Collectors.joining(" OR "));
 
         String sql = "SELECT * FROM " + getTableName() + " WHERE zid = :zid AND (" + whereClause + ")";
@@ -178,7 +178,6 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
                 "searchText", "%" + searchText + "%"
         );
         try {
-            System.out.println("nnnn");
             List<T> results = getNamedParameterJdbcTemplate().query(sql, params, getRowMapper());
             System.out.println(results);
             return results.isEmpty() ? Collections.emptyList() : results;
@@ -188,6 +187,7 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
     }
 
     protected abstract String getTableName();
+
     protected abstract org.springframework.jdbc.core.RowMapper<T> getRowMapper();
 
     @Override
@@ -294,18 +294,16 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
     }
 
 
-
-
-    public String confirmRequest(int zid, String user, String position,String wh,String tornum,String request) {
+    public String confirmRequest(int zid, String user, String position, String wh, String tornum, String request) {
         System.out.println("Executing procedure with params:");
-        System.out.println("zid: " + zid + ", user: " + user + ", tornum: " + tornum + ", wh: " + wh+", position "+position );
+        System.out.println("zid: " + zid + ", user: " + user + ", tornum: " + tornum + ", wh: " + wh + ", position " + position);
 
         try {
             // Prepare the SQL query
             String sql = "EXEC zabsp_Confirmed_Request_SAS @zid = ?, @user = ?, @position=?,@wh=?,@tornum=?,@request=?";
 
             // Execute the query with parameter binding
-            jdbcTemplate.update(sql, zid, user, position, wh, tornum,request);
+            jdbcTemplate.update(sql, zid, user, position, wh, tornum, request);
 
             return "Procedure executed successfully!";
         } catch (Exception e) {
@@ -348,8 +346,6 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
         }
 
     }
-
-
 
 
     @Transactional()
@@ -435,8 +431,6 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
     }
 
 
-
-
     @Override
     public boolean isDataPresent(int zid, String transactionColumn, String transactionNumber) {
         String query = String.format("SELECT COUNT(*) FROM %s WHERE zid = ? AND %s = ?", getTableName(), transactionColumn);
@@ -445,5 +439,55 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
     }
 
 
+    @Override
+    public String generateTransactionNumber(String tableName, String columnName, String prefix, int length) {
+        String transactionNumber = "";
+        System.out.println("Starting transaction number generation...");
 
+        try {
+            String query = String.format("SELECT %s FROM %s WHERE %s LIKE ? ORDER BY %s DESC LIMIT 1", columnName, tableName, columnName, columnName);
+            String likePattern = prefix + "%"; // Match values starting with the prefix
+            System.out.println("Query: " + query);
+            System.out.println("Like Pattern: " + likePattern);
+
+            // Execute the query
+            String latestValue = jdbcTemplate.queryForObject(query, new Object[]{likePattern}, String.class);
+            System.out.println("Latest Value: " + latestValue);
+
+            int nextValue = 1; // Default value if no rows are found
+
+            if (latestValue != null && !latestValue.isEmpty()) {
+                // Remove the prefix from the latest value if it matches
+                if (latestValue.startsWith(prefix)) {
+                    latestValue = latestValue.substring(prefix.length());
+                }
+
+                // Extract the numeric part from the latest value
+                Pattern pattern = Pattern.compile("\\d+$"); // Matches digits at the end of the string
+                Matcher matcher = pattern.matcher(latestValue);
+
+                if (matcher.find()) {
+                    String numericPart = matcher.group();
+                    nextValue = Integer.parseInt(numericPart) + 1; // Increment the numeric part
+                    System.out.println("Extracted Numeric Part: " + numericPart);
+                    System.out.println("Next Value: " + nextValue);
+                }
+            }
+
+            // Format the transaction number
+            String formattedNumber = String.format("%0" + length + "d", nextValue);
+            transactionNumber = prefix.toUpperCase() + formattedNumber;
+            System.out.println("Generated Transaction Number: " + transactionNumber);
+
+        } catch (EmptyResultDataAccessException e) {
+            System.out.println("No rows found. Using default value.");
+            int nextValue = 1; // Default value
+            String formattedNumber = String.format("%0" + length + "d", nextValue);
+            transactionNumber = prefix.toUpperCase() + formattedNumber;
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return transactionNumber;
+    }
 }

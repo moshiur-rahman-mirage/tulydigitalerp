@@ -1,22 +1,16 @@
 package com.moshiur.tulydigital.controller;
 
-import com.moshiur.tulydigital.dto.PartyDTO;
-import com.moshiur.tulydigital.dto.ProductDTO;
 import com.moshiur.tulydigital.dto.XusersDTO;
 import com.moshiur.tulydigital.id.XusersId;
-import com.moshiur.tulydigital.model.Caitem;
 import com.moshiur.tulydigital.model.Xusers;
 import com.moshiur.tulydigital.service.CommonService;
 import com.moshiur.tulydigital.service.XusersService;
 import org.springframework.data.domain.Page;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/xusers")

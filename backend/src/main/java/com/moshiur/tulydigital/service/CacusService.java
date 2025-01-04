@@ -1,14 +1,12 @@
 package com.moshiur.tulydigital.service;
 
 import com.moshiur.tulydigital.dto.PartyDTO;
-import com.moshiur.tulydigital.dto.ProductDTO;
-import com.moshiur.tulydigital.id.CacusId;
-import com.moshiur.tulydigital.model.Cacus;
+import com.moshiur.tulydigital.id.PartyId;
+import com.moshiur.tulydigital.model.Party;
 import com.moshiur.tulydigital.repository.CacusRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
-import jakarta.servlet.http.Part;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -22,7 +20,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 @Service
-public class CacusService extends CommonServiceImpl<Cacus, CacusId> {
+public class CacusService extends CommonServiceImpl<Party, PartyId> {
 
     private final CacusRepository cacusRepository;
     @PersistenceContext
@@ -39,23 +37,23 @@ public class CacusService extends CommonServiceImpl<Cacus, CacusId> {
     }
 
     @Override
-    public JpaRepository<Cacus, CacusId> getRepository() {
+    public JpaRepository<Party, PartyId> getRepository() {
         return cacusRepository;
     }
 
     @Override
     protected String getTableName() {
-        return "Cacus";
+        return "party";
     }
 
     @Override
-    protected RowMapper<Cacus> getRowMapper() {
+    protected RowMapper<Party> getRowMapper() {
 
-        return new BeanPropertyRowMapper<>(Cacus.class);
+        return new BeanPropertyRowMapper<>(Party.class);
     }
 
     @Override
-    public Cacus save(Cacus entity) {
+    public Party save(Party entity) {
         return cacusRepository.save(entity);
     }
 
@@ -67,12 +65,12 @@ public class CacusService extends CommonServiceImpl<Cacus, CacusId> {
         // Base query for data and count
         StringBuilder baseQuery = new StringBuilder(
                 "SELECT new com.moshiur.tulydigital.dto.PartyDTO(" +
-                        "zid, xcus, xorg, xmadd, xmobile, xphone, xtype, xgtype, xemail, xcontact, xcontactmobile) " +
-                        "FROM Cacus WHERE zid = :zid"
+                        "zid, xcus, xorg, xmadd, xphone, xtype, xgtype, xemail, xcontact, xcontactmobile) " +
+                        "FROM Party WHERE zid = :zid"
         );
 
         StringBuilder countQuery = new StringBuilder(
-                "SELECT COUNT(1) FROM Cacus WHERE zid = :zid"
+                "SELECT COUNT(1) FROM Party WHERE zid = :zid"
         );
 
         // Dynamic conditions

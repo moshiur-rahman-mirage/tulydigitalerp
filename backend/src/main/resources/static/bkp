@@ -95,10 +95,10 @@ SET default_table_access_method = heap;
 
 --
 -- TOC entry 226 (class 1259 OID 16479)
--- Name: cacus; Type: TABLE; Schema: public; Owner: postgres
+-- Name: party; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE public.cacus (
+CREATE TABLE public.party (
     ztime timestamp(3) without time zone,
     zutime timestamp(3) without time zone,
     zauserid character varying(50),
@@ -215,14 +215,14 @@ CREATE TABLE public.cacus (
 );
 
 
-ALTER TABLE public.cacus OWNER TO postgres;
+ALTER TABLE public.party OWNER TO postgres;
 
 --
 -- TOC entry 219 (class 1259 OID 16428)
--- Name: caitem; Type: TABLE; Schema: public; Owner: postgres
+-- Name: product; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE public.caitem (
+CREATE TABLE public.product (
     ztime timestamp(3) without time zone,
     zutime timestamp(3) without time zone,
     zauserid character varying(50),
@@ -294,7 +294,7 @@ CREATE TABLE public.caitem (
 );
 
 
-ALTER TABLE public.caitem OWNER TO postgres;
+ALTER TABLE public.product OWNER TO postgres;
 
 --
 -- TOC entry 218 (class 1259 OID 16421)
@@ -1543,20 +1543,20 @@ ALTER TABLE public.zusers OWNER TO postgres;
 --
 -- TOC entry 4937 (class 0 OID 16479)
 -- Dependencies: 226
--- Data for Name: cacus; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: party; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-COPY public.cacus (ztime, zutime, zauserid, zuuserid, zid, xcus, xorg, xmadd, xemail, xphone, xfax, xurl, xcrlimit, xgcus, xgsup, xstatuscus, xwh, xterritory, xmarket, xsp, xcrtermtype, xcrterms, xpaymentterm, xdateeff, xdateexp, xso, xroute, xlastcrdate, xinvtoinvcr, xallowcrinv, xallbndisc, xref, xcontact, xdisc, xtype, xsupcat, xmobile, xpaymenttype, xcusold, xvatregno, xvatdef, zactive, xcity, xcountry, xtin, xlicense, xpostcode, xcontactphn, xalias, xnum, xvatrate, xattn, xbank, xpadd, xoccupation, xregion, xdiscdetamt, xbranch, xporamt, xprdcounter, xdeliloc, xdesignation, xcustype, xdelicontact, xdelicontactphn, xsalesperson, xtransshipment, xunderateinv, xnid, xcuscomptype, xdateinactive, xlocation, xowner, xownerph, xbin, xircno, xerc, xownership, xecoact, xdistrict, xdivision, xdm, xstatus, xacc, xacctype, xrouting, xswiftcode, xcur, xthana, xbeneficiary, xstype, xpreparer, xsignatory1, xsigndate1, xsignatory2, xsigndate2, xsignatory3, xsigndate3, xsignatory4, xsigndate4, xsignatory5, xsigndate5, xsignatory6, xsigndate6, xsignatory7, xsigndate7, xsignreject, xdatereject, xidsup, xsuperior2, xsuperior3, xsignplace, xnote1) FROM stdin;
+COPY public.party (ztime, zutime, zauserid, zuuserid, zid, xcus, xorg, xmadd, xemail, xphone, xfax, xurl, xcrlimit, xgcus, xgsup, xstatuscus, xwh, xterritory, xmarket, xsp, xcrtermtype, xcrterms, xpaymentterm, xdateeff, xdateexp, xso, xroute, xlastcrdate, xinvtoinvcr, xallowcrinv, xallbndisc, xref, xcontact, xdisc, xtype, xsupcat, xmobile, xpaymenttype, xcusold, xvatregno, xvatdef, zactive, xcity, xcountry, xtin, xlicense, xpostcode, xcontactphn, xalias, xnum, xvatrate, xattn, xbank, xpadd, xoccupation, xregion, xdiscdetamt, xbranch, xporamt, xprdcounter, xdeliloc, xdesignation, xcustype, xdelicontact, xdelicontactphn, xsalesperson, xtransshipment, xunderateinv, xnid, xcuscomptype, xdateinactive, xlocation, xowner, xownerph, xbin, xircno, xerc, xownership, xecoact, xdistrict, xdivision, xdm, xstatus, xacc, xacctype, xrouting, xswiftcode, xcur, xthana, xbeneficiary, xstype, xpreparer, xsignatory1, xsigndate1, xsignatory2, xsigndate2, xsignatory3, xsigndate3, xsignatory4, xsigndate4, xsignatory5, xsigndate5, xsignatory6, xsigndate6, xsignatory7, xsigndate7, xsignreject, xdatereject, xidsup, xsuperior2, xsuperior3, xsignplace, xnote1) FROM stdin;
 \.
 
 
 --
 -- TOC entry 4930 (class 0 OID 16428)
 -- Dependencies: 219
--- Data for Name: caitem; Type: TABLE DATA; Schema: public; Owner: postgres
+-- Data for Name: product; Type: TABLE DATA; Schema: public; Owner: postgres
 --
 
-COPY public.caitem (ztime, zutime, zauserid, zuuserid, zid, xitem, xdesc, xgitem, xcitem, xcatitem, xrate, xunitpur, xcost, xvatamt, xrateexp, xhscode, xunit, xlong, xtitem, xstype, xmrp, xdealerp, xpacking, xdisc, xdateeff, xdateexp, xspecification, xpackqty, zactive, xdiscstatus, xpsize, xpnature, xbrand, xcfpur, xcfsel, xcfiss, xunitsel, xunitiss, xshelf, xvatrate, xminrate, xminqty, xunitpck, xtype, xcus, xitmedept, xitemsubdept, xpackweightnet, xstocktype, xstockcat, xnote, xmaxqty, xprodnature, xitemnew, xitemserial, xyesno, xgenericname, xgenericdesc, xtypeobj, xsumtype, xdrugtype, xstrength, xroute, xwh, xbatmg, xorg, xreordqty, xtypeitem) FROM stdin;
+COPY public.product (ztime, zutime, zauserid, zuuserid, zid, xitem, xdesc, xgitem, xcitem, xcatitem, xrate, xunitpur, xcost, xvatamt, xrateexp, xhscode, xunit, xlong, xtitem, xstype, xmrp, xdealerp, xpacking, xdisc, xdateeff, xdateexp, xspecification, xpackqty, zactive, xdiscstatus, xpsize, xpnature, xbrand, xcfpur, xcfsel, xcfiss, xunitsel, xunitiss, xshelf, xvatrate, xminrate, xminqty, xunitpck, xtype, xcus, xitmedept, xitemsubdept, xpackweightnet, xstocktype, xstockcat, xnote, xmaxqty, xprodnature, xitemnew, xitemserial, xyesno, xgenericname, xgenericdesc, xtypeobj, xsumtype, xdrugtype, xstrength, xroute, xwh, xbatmg, xorg, xreordqty, xtypeitem) FROM stdin;
 \.
 
 
@@ -1851,19 +1851,19 @@ SELECT pg_catalog.setval('public.zlogs_zerrorid_seq', 1, false);
 
 --
 -- TOC entry 4752 (class 2606 OID 16485)
--- Name: cacus cacus_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: party cacus_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.cacus
+ALTER TABLE ONLY public.party
     ADD CONSTRAINT cacus_pkey PRIMARY KEY (zid, xcus);
 
 
 --
 -- TOC entry 4738 (class 2606 OID 16434)
--- Name: caitem caitem_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: product caitem_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.caitem
+ALTER TABLE ONLY public.product
     ADD CONSTRAINT caitem_pkey PRIMARY KEY (zid, xitem);
 
 

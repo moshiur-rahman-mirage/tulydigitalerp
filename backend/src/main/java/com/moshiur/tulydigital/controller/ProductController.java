@@ -1,17 +1,12 @@
 package com.moshiur.tulydigital.controller;
 
 
-import com.moshiur.tulydigital.dto.GrnItem;
-import com.moshiur.tulydigital.dto.GrnRequest;
 import com.moshiur.tulydigital.dto.ProductDTO;
-import com.moshiur.tulydigital.id.CaitemId;
-import com.moshiur.tulydigital.model.Caitem;
-import com.moshiur.tulydigital.model.Pogrndetail;
-import com.moshiur.tulydigital.model.Pogrnheader;
+import com.moshiur.tulydigital.id.ProductId;
+import com.moshiur.tulydigital.model.Product;
 import com.moshiur.tulydigital.repository.CaitemRepository;
 import com.moshiur.tulydigital.service.CaitemService;
 import com.moshiur.tulydigital.service.CommonService;
-import com.moshiur.tulydigital.service.PogrnHeaderService;
 import com.moshiur.tulydigital.service.PrimaryKeyService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -21,16 +16,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.LocalDateTime;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
-
 @RestController
 @RequestMapping("api/items")
-public class ProductController extends BaseController<Caitem, CaitemId>{
+public class ProductController extends BaseController<Product, ProductId>{
 
     @Autowired
     private final PrimaryKeyService primaryKeyService;
@@ -51,7 +39,7 @@ public class ProductController extends BaseController<Caitem, CaitemId>{
         String generatedKey = primaryKeyService.getGeneratedPrimaryKey(products.getZid(), "Product Code", "IC--", 6);
 
         // Create header object
-        Caitem item = new Caitem();
+        Product item = new Product();
         item.setZid(products.getZid());
         item.setXitem(generatedKey);
         item.setXdesc(products.getXdesc());
@@ -85,7 +73,7 @@ public class ProductController extends BaseController<Caitem, CaitemId>{
             }
 
             // Fetch the existing item
-            Caitem existsItem = caitemRepository.findByZidAndXitem(productDTO.getZid(), productDTO.getXitem());
+            Product existsItem = caitemRepository.findByZidAndXitem(productDTO.getZid(), productDTO.getXitem());
             System.out.println(existsItem);
             if (existsItem == null) {
                 System.out.println("3");
@@ -137,7 +125,7 @@ public class ProductController extends BaseController<Caitem, CaitemId>{
     }
 
     @Override
-    protected CommonService<Caitem, CaitemId> getService() {
+    protected CommonService<Product, ProductId> getService() {
         return service;
     }
 }
