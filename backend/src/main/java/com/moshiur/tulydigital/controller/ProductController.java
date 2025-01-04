@@ -36,9 +36,8 @@ public class ProductController extends BaseController<Product, ProductId>{
     public ResponseEntity<String> createItem(@RequestBody ProductDTO products) {
 
 
-        String generatedKey = primaryKeyService.getGeneratedPrimaryKey(products.getZid(), "Product Code", "IC--", 6);
-
-        // Create header object
+//        String generatedKey = primaryKeyService.getGeneratedPrimaryKey(products.getZid(), "Product Code", "IC--", 6);
+        String generatedKey=service.generateTransactionNumber("product","xitem","1",4);
         Product item = new Product();
         item.setZid(products.getZid());
         item.setXitem(generatedKey);

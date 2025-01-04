@@ -54,32 +54,7 @@ public class PogrnHeaderController extends BaseController<Pogrnheader,PogrnHeade
     }
 
 
-    @GetMapping("/filteredGrnList/{zid}")
-    public Page<PogrnheaderXcusdto> getFilteredGrn(
-            @PathVariable int zid,
-            @RequestParam Optional<String> user,
-            @RequestParam Optional<String> superior,
-            @RequestParam Optional<String> status,
-            @RequestParam Optional<String> xwh,
-            @RequestParam Optional<String> fromDate,
-            @RequestParam Optional<String> toDate,
-            @RequestParam Optional<String> xcus,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size,
-            @RequestParam(defaultValue = "xgrnnum") String sortBy,
-            @RequestParam(defaultValue = "true") boolean ascending) {
 
-        System.out.println(size);
-        System.out.println(sortBy);
-        String finalSuperior = superior.orElse("");
-        String finalStatus = status.orElse("");
-        String allUser= user.orElse("");
-        String finalXwh= xwh.orElse("");
-        String finalFromDate=fromDate.orElse("");
-        String finalToDate=toDate.orElse("");
-        String finalXcus=xcus.orElse("");
-        return service.getAllFilteredGrn(zid,allUser,finalSuperior,finalStatus,finalXwh,finalFromDate,finalToDate,finalXcus,page, size, sortBy, ascending);
-    }
 
 
     @PostMapping
@@ -88,16 +63,6 @@ public class PogrnHeaderController extends BaseController<Pogrnheader,PogrnHeade
         return ResponseEntity.ok(createdGrn);
     }
 
-    @PutMapping("/{zid}/{xgrnnum}")
-    public ResponseEntity<Pogrnheader> updateByZidAndXgrnnum(
-            @PathVariable int zid,
-            @PathVariable String xgrnnum,
-            @RequestBody Pogrnheader entity) {
-        if (entity.getZid() != zid || !entity.getXgrnnum().equals(xgrnnum)) {
-            return ResponseEntity.badRequest().build();
-        }
-        return ResponseEntity.ok(service.updateByZidAndXgrnnum(entity));
-    }
 
 
     @DeleteMapping("/{zid}/{xgrnnum}")
@@ -117,18 +82,7 @@ public class PogrnHeaderController extends BaseController<Pogrnheader,PogrnHeade
         return service.searchByText(zid, searchText);
     }
 
-    @PostMapping("/confirmGRN")
-    public GrnRequest confirmGRN(@RequestBody ConfirmTrnDto confirmGrn) {
-        int zid = confirmGrn.getZid();
-        String zemail = confirmGrn.getZemail();
-        String xgrnnum = confirmGrn.getXgrnnum();
-        Date xdate = confirmGrn.getXdate();
-        String xwh = confirmGrn.getXwh();
-        int len = confirmGrn.getLen();
 
-        // Call the service method and return the response
-        return service.confirmGRN(zid, zemail, xgrnnum, xdate, xwh, len);
-    }
 
 
 

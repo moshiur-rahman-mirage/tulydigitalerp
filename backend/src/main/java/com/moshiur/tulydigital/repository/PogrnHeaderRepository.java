@@ -40,7 +40,7 @@ public interface PogrnHeaderRepository extends JpaRepository<Pogrnheader, PogrnH
 
 
     @Query("SELECT new com.moshiur.tulydigital.dto.PogrnheaderXcusdto(" +
-            "p.zid, p.xgrnnum, p.xdate, s.xcus, s.xorg, p.xwh, x.xlong, p.xstatus, p.xstatusgrn, p.zauserid,pd.xname) " +
+            "p.zid, p.xgrnnum, p.xdate, s.xcus, s.xorg, p.xwh, x.xlong, p.xstatusgrn, p.zauserid,pd.xname) " +
             "FROM Pogrnheader p " +
             "JOIN Party s ON p.zid = s.zid AND p.xcus = s.xcus " +
             "JOIN Employee pd ON p.zid = pd.zid AND p.xpreparer = pd.xstaff " +

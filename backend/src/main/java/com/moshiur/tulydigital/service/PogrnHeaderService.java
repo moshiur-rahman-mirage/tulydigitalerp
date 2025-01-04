@@ -17,10 +17,15 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.SqlParameter;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.core.simple.SimpleJdbcCall;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import javax.sql.DataSource;
+import java.sql.Types;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -31,20 +36,33 @@ import java.util.*;
         @Autowired
         private PogrnHeaderRepository repository;
 
+        private final JdbcTemplate jdbcTemplate;
+        private SimpleJdbcCall simpleJdbcCall;
+
+
         @PersistenceContext
         private EntityManager entityManager;
 
-            private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
+        private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
 
-        @Autowired
-        private JdbcTemplate jdbcTemplate;
 
         private final PrimaryKeyService primaryKeyService;
 
-        public PogrnHeaderService(NamedParameterJdbcTemplate namedParameterJdbcTemplate, PrimaryKeyService primaryKeyService) {
-            this.namedParameterJdbcTemplate = namedParameterJdbcTemplate;
-            this.primaryKeyService = primaryKeyService;
-        }
+    public PogrnHeaderService(JdbcTemplate jdbcTemplate, NamedParameterJdbcTemplate namedParameterJdbcTemplate, PrimaryKeyService primaryKeyService, DataSource dataSource) {
+        this.jdbcTemplate = jdbcTemplate;
+        this.namedParameterJdbcTemplate = namedParameterJdbcTemplate;
+        this.primaryKeyService = primaryKeyService;
+        this.simpleJdbcCall = new SimpleJdbcCall(dataSource)
+                .withProcedureName("receive_confirm")
+                .declareParameters(
+                        new SqlParameter("v_zid", Types.INTEGER),
+                        new SqlParameter("v_user", Types.VARCHAR),
+                        new SqlParameter("v_grnnum", Types.VARCHAR),
+                        new SqlParameter("v_date", Types.DATE),
+                        new SqlParameter("v_wh", Types.VARCHAR),
+                        new SqlParameter("v_trnlength", Types.INTEGER)
+                );
+    }
 
         public Optional<Pogrnheader> getByZidAndXgrnnum(int zid, String xgrnnum) {
             return repository.findByZidAndXgrnnum(zid, xgrnnum);
@@ -52,7 +70,8 @@ import java.util.*;
 
 
         public Pogrnheader createGrn(Pogrnheader pogrnheader) {
-            String generatedKey=primaryKeyService.getGeneratedPrimaryKey(pogrnheader.getZid(),"GRN Number","GRN-",6);
+//            String generatedKey=primaryKeyService.getGeneratedPrimaryKey(pogrnheader.getZid(),"GRN Number","GRN-",6);
+            String generatedKey=generateTransactionNumber("pogrnheader","xgrnnum","GRN-",6);
             pogrnheader.setXgrnnum(generatedKey);
             pogrnheader.setZauserid(SecurityContextHolder.getContext().getAuthentication().getName());
             pogrnheader.setZtime(LocalDateTime.now());
@@ -90,15 +109,16 @@ import java.util.*;
 
 
 
+
+
     public GrnRequest confirmGRN(int zid, String user, String grnnum, Date date, String wh, int trnlength) {
-
         try {
+            // Execute the stored procedure
+            String callSql = "CALL receive_confirm(?, ?, ?, ?, ?, ?)";
+            jdbcTemplate.update(callSql, zid, user, grnnum, date, wh, trnlength);
 
-            String sql = "EXEC zabsp_PO_confirmGRN @zid = ?, @user = ?, @grnnum = ?, @date = ?, @wh = ?, @trnlength = ?";
-            jdbcTemplate.update(sql, zid, user, grnnum, new java.sql.Date(date.getTime()), wh, trnlength);
-
-
-            String fetchSql = "SELECT xgrnnum,xstatusgrn FROM pogrnheader WHERE zid = ? AND xgrnnum = ?";
+            // Fetch the updated GRN details
+            String fetchSql = "SELECT xgrnnum, xstatusgrn FROM pogrnheader WHERE zid = ? AND xgrnnum = ?";
             return jdbcTemplate.queryForObject(fetchSql, new Object[]{zid, grnnum}, (rs, rowNum) -> {
                 GrnRequest response = new GrnRequest();
                 response.setXgrnnum(rs.getString("xgrnnum"));
@@ -107,9 +127,13 @@ import java.util.*;
             });
 
         } catch (Exception e) {
+            // Log the exception for debugging
+            System.err.println("Error executing procedure: " + e.getMessage());
+            e.printStackTrace();
             throw new RuntimeException("Error executing procedure: " + e.getMessage(), e);
         }
     }
+
 
 
     @Override
@@ -184,8 +208,8 @@ import java.util.*;
 
         // Build the base SQL query
         StringBuilder sql = new StringBuilder("SELECT new com.moshiur.tulydigital.dto.PogrnheaderXcusdto(" +
-                "p.zid, p.xgrnnum, p.xdate, s.xcus, s.xorg, p.xwh, x.xlong, p.xstatus, " +
-                "p.xstatus, p.zauserid, p.zauserid) " +
+                "p.zid, p.xgrnnum, p.xdate, s.xcus, s.xorg, p.xwh, x.xlong, p.xstatusgrn, " +
+                "p.zauserid, p.zauserid) " +
                 "FROM Pogrnheader p " +
                 "left JOIN Party s ON p.zid = s.zid AND p.xcus = s.xcus " +
                 "left JOIN Xcodes x ON p.zid = x.zid AND p.xwh = x.xcode AND x.xtype = 'Branch' " +

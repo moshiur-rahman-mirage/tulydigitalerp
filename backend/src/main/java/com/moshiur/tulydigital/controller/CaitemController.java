@@ -26,11 +26,7 @@ public class CaitemController extends BaseController<Product, ProductId>{
         this.primaryKeyService = primaryKeyService;
     }
 
-    @PostMapping
-    public ResponseEntity<Product> createItem(@RequestBody Product product) {
-        Product createdItem = caitemService.createItem(product);
-        return ResponseEntity.ok(createdItem);
-    }
+
 
     @Override
     protected CommonService<Product, ProductId> getService() {

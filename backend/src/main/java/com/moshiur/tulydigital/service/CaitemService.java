@@ -42,14 +42,7 @@ public class CaitemService extends CommonServiceImpl<Product, ProductId> {
 
 
 
-    public Product createItem(Product product) {
-        String generatedKey = primaryKeyService.getGeneratedPrimaryKey(
-                product.getZid(), "Item Code", "IC--", 6);
-        product.setXitem(generatedKey.substring(4));
-        product.setZauserid(SecurityContextHolder.getContext().getAuthentication().getName());
-        product.setZtime(LocalDateTime.now());
-        return caitemRepository.save(product);
-    }
+
 
     public List<Product> searchByText(int zid, String searchText) {
         return caitemRepository.findBySearchTextAndZid(zid,searchText);

@@ -1,14 +1,18 @@
 package com.moshiur.tulydigital.controller;
 
 import com.moshiur.tulydigital.dto.*;
+import com.moshiur.tulydigital.id.PogrnHeaderId;
 import com.moshiur.tulydigital.model.Product;
 import com.moshiur.tulydigital.repository.CaitemRepository;
 import com.moshiur.tulydigital.repository.PogrnHeaderRepository;
 import com.moshiur.tulydigital.model.Pogrndetail;
 import com.moshiur.tulydigital.model.Pogrnheader;
 import com.moshiur.tulydigital.repository.PogrndetailRepository;
+import com.moshiur.tulydigital.service.CommonService;
+import com.moshiur.tulydigital.service.PogrnHeaderService;
 import com.moshiur.tulydigital.service.PrimaryKeyService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -19,10 +23,13 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/grn")
-public class GrnController {
+public class GrnController extends BaseController<Pogrnheader, PogrnHeaderId> {
 
     @Autowired
     private PogrnHeaderRepository pogrnheaderRepository;
+
+    @Autowired
+    private PogrnHeaderService service;
 
     @Autowired
     private final PrimaryKeyService primaryKeyService;
@@ -53,11 +60,12 @@ public class GrnController {
         }
 
 
-        String generatedKey=primaryKeyService.getGeneratedPrimaryKey(grnRequest.getZid(),"GRN Number","GRN-",6);
-
+//        String generatedKey=primaryKeyService.getGeneratedPrimaryKey(grnRequest.getZid(),"GRN Number","GRN-",6);
+        String generatedKey= service.generateTransactionNumber("pogrnheader","xgrnnum","GRN-",6);
         // Create header object
         Pogrnheader header = new Pogrnheader();
         header.setXstatusdoc("Open");
+        header.setXstatusgrn("Open");
         header.setXref(grnRequest.getXref());
         header.setXorg(grnRequest.getXorg());
         header.setXnote(grnRequest.getXnote());
@@ -71,7 +79,7 @@ public class GrnController {
 
         pogrnheaderRepository.save(header);
 
-        // Process items and create detail records
+
         int rowNumber = 1;
         for (GrnItem item : grnRequest.getItems()) {
             Pogrndetail detail = new Pogrndetail();
@@ -265,7 +273,49 @@ public class GrnController {
     }
 
 
+    @GetMapping("/filteredGrnList/{zid}")
+    public Page<PogrnheaderXcusdto> getFilteredGrn(
+            @PathVariable int zid,
+            @RequestParam Optional<String> user,
+            @RequestParam Optional<String> superior,
+            @RequestParam Optional<String> status,
+            @RequestParam Optional<String> xwh,
+            @RequestParam Optional<String> fromDate,
+            @RequestParam Optional<String> toDate,
+            @RequestParam Optional<String> xcus,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "xgrnnum") String sortBy,
+            @RequestParam(defaultValue = "true") boolean ascending) {
 
 
+        String finalSuperior = superior.orElse("");
+        String finalStatus = status.orElse("");
+        String allUser= user.orElse("");
+        String finalXwh= xwh.orElse("");
+        String finalFromDate=fromDate.orElse("");
+        String finalToDate=toDate.orElse("");
+        String finalXcus=xcus.orElse("");
+        return service.getAllFilteredGrn(zid,allUser,finalSuperior,finalStatus,finalXwh,finalFromDate,finalToDate,finalXcus,page, size, sortBy, ascending);
+    }
+
+
+    @PostMapping("/confirmGRN")
+    public GrnRequest confirmGRN(@RequestBody ConfirmTrnDto confirmGrn) {
+        int zid = confirmGrn.getZid();
+        String zemail = confirmGrn.getZemail();
+        String xgrnnum = confirmGrn.getXgrnnum();
+        Date xdate = confirmGrn.getXdate();
+        String xwh = confirmGrn.getXwh();
+        int len = confirmGrn.getLen();
+
+        return service.confirmGRN(zid, zemail, xgrnnum, xdate, xwh, len);
+    }
+
+
+    @Override
+    protected CommonService<Pogrnheader, PogrnHeaderId> getService() {
+        return service;
+    }
 }
 
