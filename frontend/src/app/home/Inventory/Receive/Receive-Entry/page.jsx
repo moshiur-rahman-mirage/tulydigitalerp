@@ -43,7 +43,7 @@ export default function Receive() {
   const [additionalParams, setAdditionalParams] = useState({});
   const [searchClicked, setSearchClicked] = useState(false);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = `api/pogrnheader/filteredGrnList/${zid}`;
+  const apiUrl = `api/grn/filteredGrnList/${parseInt(zid)}`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 
@@ -52,8 +52,8 @@ export default function Receive() {
     { field: "xgrnnum", title: "Receive No" },
     { field: "xdate", title: "Date" },
     { field: "xorg", title: "Supplier" },
-    { field: "xlong", title: "Store" },
-    { field: "xstatusdoc", title: "Status" },
+    { field: "xwh", title: "Store" },
+    { field: "xstatusgrn", title: "Status" },
   ];
 
   const supConfig = [
@@ -183,7 +183,7 @@ export default function Receive() {
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: "repeat(5, 1fr)",
+          gridTemplateColumns: "repeat(6, 1fr)",
           gap: 2,
           mb: 3,
         }}
@@ -219,7 +219,7 @@ export default function Receive() {
           onChange={(e) => {
             handleFilterChange("xcus", e.target.value);
             const query = e.target.value;
-            const apiSearchUrl = `api/parties/${zid}/search?searchText=${query}&searchFields=xcus,xorg`;
+            const apiSearchUrl = `api/parties/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xphone,xcontact`;
             handleSearch(
               e.target.value,
               apiSearchUrl,
@@ -313,7 +313,7 @@ export default function Receive() {
         searchInput={localSearch}
         pageSize={pageSize}
         printPdf={handlePrintPdf}
-        conditionColumn="xstatusdoc"
+        conditionColumn="xstatusgrn"
         conditionStatus="Open"
        
         

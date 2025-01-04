@@ -168,6 +168,49 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
     }));
   };
 
+  const handleConfirm = async () => {
+    const requestBody = {
+      zid: localStorage.getItem("zid"),
+      zemail: localStorage.getItem("zemail"),
+      xgrnnum: formData.heading.xgrnnum,
+      xdate: formData.heading.xdate,
+      xwh: formData.heading.xwh,
+      len: 8,
+    };
+
+    try {
+      const response = await axiosInstance.post(
+        "/api/grn/confirmGRN",
+        requestBody,
+        {
+          headers: {
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      console.log(response);
+      if (response.status == "200") {
+        alert("GRN Confirmation successful!");
+
+        setFormData((prevFormData) => ({
+          ...prevFormData,
+          heading: {
+            ...prevFormData.heading,
+            xstatusgrn: response.data.xstatusgrn,
+          },
+        }));
+      } else {
+        const error = await response.text(); // Read error message
+        console.error("Error confirming GRN:", error);
+        alert("Failed to confirm GRN.");
+      }
+    } catch (err) {
+      console.error("Request error:", err);
+      alert("Something went wrong.");
+    }
+  };
+
   useLayoutEffect(() => {
     const handlePositionUpdate = () => {
       if (supplierRef.current) {
@@ -466,7 +509,7 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
               />
             </Grid>
 
-            {/* <Grid item xs={6}>
+            <Grid item xs={6}>
               <DynamicDropdown
                 isOpen={supDropdownOpen}
                 onClose={() => setSupDropdownOpen(false)}
@@ -491,7 +534,7 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
                 onChange={(e) => {
                   handleChange(e, "heading", "xcus");
                   const query = e.target.value;
-                  const apiSearchUrl = `api/cacus/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xmobile`;
+                  const apiSearchUrl = `api/parties/${zid}/search?searchText=${query}&searchFields=xcus,xorg`;
                   handleSearch(
                     e.target.value,
                     apiSearchUrl,
@@ -505,25 +548,14 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
                 }}
               />
             </Grid>
-            <Grid item xs={6}>
-              <TextField
-                label="Supplier Name"
-                name="heading.xcusdesc"
-                value={formData.heading.xcusdesc}
-                fullWidth
-                size="small"
-                InputProps={{
-                  readOnly: true,
-                }}
-              />
-            </Grid> */}
+
 
             <Grid item xs={6}>
               <XcodesDropdown
                 id="xwh"
                 name="xwh"
-                label="Branch"
-                type="Branch"
+                label="Store"
+                type="Store"
                 onSelect={(value) => handleDropdownSelect("xwh", value)}
                 value={formData.heading.xwh}
               />
@@ -773,7 +805,7 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
               Save
             </Button>
             <Button
-              type="submit"
+              onClick={handleConfirm}
               variant="contained"
               color="success"
               style={{ backgroundColor: "#388E3C", width: "120px" }}
