@@ -6,16 +6,18 @@ export const menuitems = [
       {
         title: "Master Setup",
         submenu: [
+          { title: "Code Entry", to: "/home/master/codes" },
           { title: "Products", to: "/home/master/item" },
           { title: "Supplier", to: "/home/master/supplier" },
           { title: "Customer", to: "/home/master/customer" },
           { title: "Employee", to: "/home/master/employee" },
           { title: "User", to: "/home/master/user" },
+
         ],
       },
 
 
-      { title: "Code Entry", to: "/home/codes" },
+
 
 
     ],

@@ -40,7 +40,7 @@ export default function Item() {
   const [additionalParams, setAdditionalParams] = useState({});
   const [searchClicked, setSearchClicked] = useState(0);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = `api/cacus/filteredCus/Supplier/${zid}`;
+  const apiUrl = `api/parties/filteredCus/Supplier/${zid}`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 
@@ -213,7 +213,7 @@ export default function Item() {
           onChange={(e) => {
             handleFilterChange("xcus", e.target.value);
             const query = e.target.value;
-            const apiSearchUrl = `api/cacus/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xmobile,xcontact`;
+            const apiSearchUrl = `api/parties/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xphone,xcontact`;
             handleSearch(
               e.target.value,
               apiSearchUrl,

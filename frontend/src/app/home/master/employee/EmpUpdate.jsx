@@ -207,7 +207,7 @@ export default function EmpUpdate({ onClose, itemData, itemNumber }) {
     const errors = {};
 
     if (!formData.xname) errors.xname = "Name is required";
-    if (!formData.xnid) errors.xnid = "Nid is required";
+    // if (!formData.xnid) errors.xnid = "Nid is required";
 
     setErrors(errors);
 

@@ -18,6 +18,7 @@ import ReceiveUpdate from "./ReceiveUpdate";
 import axiosInstance from "@/app/utils/axiosInstance";
 import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
 import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
+import { handleSearch } from "@/app/utils/handleSearch";
 
 
 export default function Receive() {
@@ -190,8 +191,8 @@ export default function Receive() {
         <XcodesDropdown
           id="xwh"
           name="xwh"
-          label="Branch"
-          type="Branch"
+          label="Store"
+          type="Store"
           onSelect={(value) => handleDropdownSelect("xwh", value)}
           value={filters.xwh}
         />
@@ -218,7 +219,7 @@ export default function Receive() {
           onChange={(e) => {
             handleFilterChange("xcus", e.target.value);
             const query = e.target.value;
-            const apiSearchUrl = `api/cacus/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xmobile`;
+            const apiSearchUrl = `api/parties/${zid}/search?searchText=${query}&searchFields=xcus,xorg`;
             handleSearch(
               e.target.value,
               apiSearchUrl,

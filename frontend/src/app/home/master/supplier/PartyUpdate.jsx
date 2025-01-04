@@ -339,7 +339,6 @@ export default function PartyUpdate({ onClose, itemData, itemNumber }) {
         }
         onClose();
       }}
-      shouldCloseOnOverlayClick={false}
     >
       <Box
         sx={{
