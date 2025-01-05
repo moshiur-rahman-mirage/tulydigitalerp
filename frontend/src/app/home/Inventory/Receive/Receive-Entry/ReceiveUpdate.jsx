@@ -180,7 +180,7 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
 
     try {
       const response = await axiosInstance.post(
-        "/api/grn/confirmGRN",
+        "/api/receive/confirmGRN",
         requestBody,
         {
           headers: {
@@ -340,7 +340,7 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
 
     try {
       const response = await axiosInstance.post(
-        "/api/grn/createOrUpdate",requestBody,
+        "/api/receive/createOrUpdate",requestBody,
         {
           headers: {
             "Content-Type": "application/json",

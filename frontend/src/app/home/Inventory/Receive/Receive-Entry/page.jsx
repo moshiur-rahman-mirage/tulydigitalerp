@@ -20,7 +20,6 @@ import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
 import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
 import { handleSearch } from "@/app/utils/handleSearch";
 
-
 export default function Receive() {
   const zid = localStorage.getItem("zid");
   const supplierRef = useRef(null);
@@ -34,7 +33,7 @@ export default function Receive() {
     xwh: "",
     fromDate: "",
     toDate: "",
-    // status: "",
+    status: "",
     xcus: "",
   });
   const [searchResults, setSearchResults] = useState([]);
@@ -43,10 +42,9 @@ export default function Receive() {
   const [additionalParams, setAdditionalParams] = useState({});
   const [searchClicked, setSearchClicked] = useState(false);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = `api/grn/filteredGrnList/${parseInt(zid)}`;
+  const apiUrl = `api/receive/filteredGrnList/${parseInt(zid)}`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
-
 
   const columns = [
     { field: "xgrnnum", title: "Receive No" },
@@ -80,7 +78,7 @@ export default function Receive() {
     setSelectedGrnNumber(row.xgrnnum);
     try {
       const response = await axiosInstance.get(
-        `/api/grn/${zid}/${row.xgrnnum}`
+        `/api/receive/${zid}/${row.xgrnnum}`
       );
       setGrnData(response.data);
       setIsReceiveUpdateModalOpen(true);
@@ -95,9 +93,7 @@ export default function Receive() {
     setIsModalOpen(false);
   };
 
-  const handlePrintPdf=(row)=>{
-    
-  }
+  const handlePrintPdf = (row) => {};
 
   const handleReceiveUpdateCloseModal = () => {
     setIsReceiveUpdateModalOpen(false);
@@ -124,15 +120,40 @@ export default function Receive() {
       ...prevFilters,
       [field]: value,
     }));
+    console.log(filters);
   };
 
+  // const handleFilterSearch = async () => {
+  //   // setCurrentIndex(1);
+  //   setAdditionalParams(filters);
+  //   setSearchClicked((prev) => !prev);
+
+  //   try {
+  //     const response = await axiosInstance.get(apiUrl, { params: filters });
+  //     setFilteredData(response.data); // Update search results based on the response
+  //   } catch (error) {
+  //     console.error("Failed to fetch filtered data:", error);
+  //   }
+  // };
+
   const handleFilterSearch = async () => {
-    // setCurrentIndex(1);
-    setAdditionalParams(filters);
+    const formattedFilters = {
+      ...filters,
+      fromDate: filters.fromDate
+        ? new Date(filters.fromDate).toISOString().split("T")[0]
+        : "",
+      toDate: filters.toDate
+        ? new Date(filters.toDate).toISOString().split("T")[0]
+        : "",
+    };
+
+    setAdditionalParams(formattedFilters);
     setSearchClicked((prev) => !prev);
-    
+
     try {
-      const response = await axiosInstance.get(apiUrl, { params: filters });
+      const response = await axiosInstance.get(apiUrl, {
+        params: formattedFilters,
+      });
       setFilteredData(response.data); // Update search results based on the response
     } catch (error) {
       console.error("Failed to fetch filtered data:", error);
@@ -251,12 +272,21 @@ export default function Receive() {
           value={filters.toDate}
           onChange={(e) => handleFilterChange("toDate", e.target.value)}
         />
-        <TextField
+        {/* <TextField
           label="Status"
           variant="outlined"
           size="small"
           value={filters.status}
           onChange={(e) => handleFilterChange("status", e.target.value)}
+        /> */}
+
+        <XcodesDropdown
+          id="xstatus"
+          name="xstatus"
+          label="Status"
+          type="Status"
+          onSelect={(value) => handleDropdownSelect("status", value)}
+          value={filters.status}
         />
 
         <Button
@@ -315,9 +345,6 @@ export default function Receive() {
         printPdf={handlePrintPdf}
         conditionColumn="xstatusgrn"
         conditionStatus="Open"
-       
-        
-        
       />
 
       <Modal open={isModalOpen} onClose={handleCloseModal}>
