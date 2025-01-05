@@ -3,7 +3,7 @@ package com.moshiur.tulydigital.service;
 import com.moshiur.tulydigital.model.Party;
 import com.moshiur.tulydigital.model.Product;
 import com.moshiur.tulydigital.repository.CacusRepository;
-import com.moshiur.tulydigital.repository.CaitemRepository;
+import com.moshiur.tulydigital.repository.ProductRepository;
 import com.moshiur.tulydigital.repository.EmployeeRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -13,14 +13,14 @@ import org.springframework.stereotype.Service;
 public class ValidationServiceImpl implements ValidationService {
 
     private final CacusRepository cacusRepository;  // Assumed to be injected
-    private final CaitemRepository caitem;
+    private final ProductRepository caitem;
     private final EmployeeRepository pdmst;
     private final JdbcTemplate jdbcTemplate;
 
 
 
     @Autowired
-    public ValidationServiceImpl(CacusRepository customerRepository, CaitemRepository productRepository, EmployeeRepository pdmst, JdbcTemplate jdbcTemplate) {
+    public ValidationServiceImpl(CacusRepository customerRepository, ProductRepository productRepository, EmployeeRepository pdmst, JdbcTemplate jdbcTemplate) {
         this.cacusRepository = customerRepository;
         this.caitem = productRepository;
         this.pdmst = pdmst;

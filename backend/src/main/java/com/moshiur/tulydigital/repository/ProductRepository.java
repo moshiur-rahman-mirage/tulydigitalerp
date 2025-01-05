@@ -13,7 +13,7 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 
 @Repository
-public interface CaitemRepository extends JpaRepository<Product, ProductId> {
+public interface ProductRepository extends JpaRepository<Product, ProductId> {
 
     @Query("SELECT e FROM Product e WHERE e.zid = :zid and e.xdesc LIKE %:searchText% or e.xgenericdesc like %:searchText% or e.xgenericname like %:searchText% or e.xitem like %:searchText% ")
     List<Product> findBySearchTextAndZid(@Param("zid") int zid, @Param("searchText") String searchText);
@@ -25,7 +25,7 @@ public interface CaitemRepository extends JpaRepository<Product, ProductId> {
 
 
 
-    @Query("SELECT d, i FROM Pogrndetail d JOIN Product i ON d.xitem = i.xitem and d.zid=i.zid " +
+    @Query("SELECT d, i FROM Receivedetail d JOIN Product i ON d.xitem = i.xitem and d.zid=i.zid " +
             "WHERE d.zid = :zid AND d.xgrnnum = :xgrnnum")
     List<Object[]> findDetailsWithItem(@Param("zid") int zid, @Param("xgrnnum") String xgrnnum);
 

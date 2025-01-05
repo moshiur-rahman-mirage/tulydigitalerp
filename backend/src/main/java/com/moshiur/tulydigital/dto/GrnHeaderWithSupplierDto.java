@@ -1,24 +1,24 @@
 package com.moshiur.tulydigital.dto;
 
 
-import com.moshiur.tulydigital.model.Pogrnheader;
+import com.moshiur.tulydigital.model.Receiveheader;
 
 public class GrnHeaderWithSupplierDto {
-        private Pogrnheader header;
+        private Receiveheader header;
         private String supplierName;
 
         // Constructor
-        public GrnHeaderWithSupplierDto(Pogrnheader header, String supplierName) {
+        public GrnHeaderWithSupplierDto(Receiveheader header, String supplierName) {
             this.header = header;
             this.supplierName = supplierName;
         }
 
         // Getters and setters
-        public Pogrnheader getHeader() {
+        public Receiveheader getHeader() {
             return header;
         }
 
-        public void setHeader(Pogrnheader header) {
+        public void setHeader(Receiveheader header) {
             this.header = header;
         }
 

@@ -1,7 +1,7 @@
 package com.moshiur.tulydigital.service;
 
 import com.moshiur.tulydigital.dto.ProductDTO;
-import com.moshiur.tulydigital.repository.CaitemRepository;
+import com.moshiur.tulydigital.repository.ProductRepository;
 import com.moshiur.tulydigital.id.ProductId;
 import com.moshiur.tulydigital.model.Product;
 import jakarta.persistence.EntityManager;
@@ -15,15 +15,13 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
 public class CaitemService extends CommonServiceImpl<Product, ProductId> {
-    private final CaitemRepository caitemRepository;
+    private final ProductRepository productRepository;
     private final PrimaryKeyService primaryKeyService;
     private final NamedParameterJdbcTemplate jdbcTemplate;
     @PersistenceContext
@@ -31,10 +29,10 @@ public class CaitemService extends CommonServiceImpl<Product, ProductId> {
 
 
     @Autowired
-    public CaitemService(CaitemRepository caitemRepository,
+    public CaitemService(ProductRepository productRepository,
                          PrimaryKeyService primaryKeyService,
                          NamedParameterJdbcTemplate jdbcTemplate) {
-        this.caitemRepository = caitemRepository;
+        this.productRepository = productRepository;
         this.primaryKeyService = primaryKeyService;
         this.jdbcTemplate = jdbcTemplate;
     }
@@ -45,7 +43,7 @@ public class CaitemService extends CommonServiceImpl<Product, ProductId> {
 
 
     public List<Product> searchByText(int zid, String searchText) {
-        return caitemRepository.findBySearchTextAndZid(zid,searchText);
+        return productRepository.findBySearchTextAndZid(zid,searchText);
     }
 
     @Override
@@ -56,7 +54,7 @@ public class CaitemService extends CommonServiceImpl<Product, ProductId> {
 
     @Override
     public JpaRepository<Product, ProductId> getRepository() {
-        return caitemRepository;
+        return productRepository;
     }
 
     @Override

@@ -2,9 +2,9 @@ package com.moshiur.tulydigital.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;
+import java.sql.Date;
 
-import java.time.LocalDateTime;
-import java.util.Date;
+
 @Data
 public class PogrnheaderXcusdto {
     private int zid;

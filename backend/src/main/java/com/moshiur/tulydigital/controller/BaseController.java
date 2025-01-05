@@ -4,8 +4,6 @@ import com.moshiur.tulydigital.dto.ConfirmTrnDto;
 import com.moshiur.tulydigital.dto.DynamicRequest;
 import com.moshiur.tulydigital.dto.RequestBodyDto;
 import com.moshiur.tulydigital.service.CommonService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,7 +14,6 @@ import java.util.*;
 
 public abstract class BaseController<T, Id> {
 
-    private static final Logger logger = LoggerFactory.getLogger(BaseController.class);
 
     protected abstract CommonService<T, Id> getService();
 

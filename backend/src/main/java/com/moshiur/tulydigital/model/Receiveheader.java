@@ -1,18 +1,18 @@
 package com.moshiur.tulydigital.model;
 
-import com.moshiur.tulydigital.id.PogrnHeaderId;
+import com.moshiur.tulydigital.id.ReceiveHeaderId;
 import jakarta.persistence.*;
 import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.Date;
+import java.sql.Date;
 
 @Entity
 @Data
-@Table(name = "pogrnheader")
-@IdClass(PogrnHeaderId.class)
-public class Pogrnheader {
+@Table(name = "receiveheader")
+@IdClass(ReceiveHeaderId.class)
+public class Receiveheader {
 
     private LocalDateTime ztime;
     private LocalDateTime zutime;
@@ -145,7 +145,7 @@ public class Pogrnheader {
     private Date xdaterebate;
     private String xpodate;
 
-    public Pogrnheader() {
+    public Receiveheader() {
 
     }
 }

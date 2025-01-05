@@ -2,15 +2,15 @@ package com.moshiur.tulydigital.id;
 import java.io.Serializable;
 import java.util.Objects;
 
-public class PogrnHeaderId implements Serializable {
+public class ReceiveHeaderId implements Serializable {
 
     private int zid;
     private String xgrnnum;
 
-    public PogrnHeaderId() {
+    public ReceiveHeaderId() {
     }
 
-    public PogrnHeaderId(int zid, String xgrnnum) {
+    public ReceiveHeaderId(int zid, String xgrnnum) {
         this.zid = zid;
         this.xgrnnum = xgrnnum;
     }
@@ -35,7 +35,7 @@ public class PogrnHeaderId implements Serializable {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        PogrnHeaderId that = (PogrnHeaderId) o;
+        ReceiveHeaderId that = (ReceiveHeaderId) o;
         return zid == that.zid && Objects.equals(xgrnnum, that.xgrnnum);
     }
 

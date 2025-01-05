@@ -13,9 +13,9 @@ import java.util.Date;
 
 @Data
 @Entity
-@Table(name = "pogrndetail")
+@Table(name = "receivedetail")
 @IdClass(PogrndetailId.class)
-public class Pogrndetail extends BaseEntity {
+public class Receivedetail extends BaseEntity {
 
     @Column(name = "ztime")
     private LocalDateTime ztime;

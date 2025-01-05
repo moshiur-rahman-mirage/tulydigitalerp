@@ -4,7 +4,7 @@ package com.moshiur.tulydigital.controller;
 import com.moshiur.tulydigital.dto.ProductDTO;
 import com.moshiur.tulydigital.id.ProductId;
 import com.moshiur.tulydigital.model.Product;
-import com.moshiur.tulydigital.repository.CaitemRepository;
+import com.moshiur.tulydigital.repository.ProductRepository;
 import com.moshiur.tulydigital.service.CaitemService;
 import com.moshiur.tulydigital.service.CommonService;
 import com.moshiur.tulydigital.service.PrimaryKeyService;
@@ -24,7 +24,7 @@ public class ProductController extends BaseController<Product, ProductId>{
     private final PrimaryKeyService primaryKeyService;
 
     @Autowired
-    private CaitemRepository caitemRepository;
+    private ProductRepository productRepository;
 
     @Autowired
     private CaitemService service;
@@ -49,7 +49,7 @@ public class ProductController extends BaseController<Product, ProductId>{
         item.setXcfpur(products.getXcfpur());
 
 
-        caitemRepository.save(item);
+        productRepository.save(item);
         return ResponseEntity.ok(generatedKey);
     }
 
@@ -72,7 +72,7 @@ public class ProductController extends BaseController<Product, ProductId>{
             }
 
             // Fetch the existing item
-            Product existsItem = caitemRepository.findByZidAndXitem(productDTO.getZid(), productDTO.getXitem());
+            Product existsItem = productRepository.findByZidAndXitem(productDTO.getZid(), productDTO.getXitem());
             System.out.println(existsItem);
             if (existsItem == null) {
                 System.out.println("3");
@@ -80,7 +80,7 @@ public class ProductController extends BaseController<Product, ProductId>{
             }
 
             // Check if the new xdesc is already in use by another item
-            boolean isXdescUsed = caitemRepository.existsByXdescAndZidAndXitemNot(xdesc, productDTO.getZid(), productDTO.getXitem());
+            boolean isXdescUsed = productRepository.existsByXdescAndZidAndXitemNot(xdesc, productDTO.getZid(), productDTO.getXitem());
             if (isXdescUsed) {
                 System.out.println("4");
                 throw new IllegalArgumentException("The provided xdesc is already in use by another item.");
@@ -95,7 +95,7 @@ public class ProductController extends BaseController<Product, ProductId>{
             existsItem.setXcfpur(productDTO.getXcfpur());
 
             // Save the updated item
-            caitemRepository.save(existsItem);
+            productRepository.save(existsItem);
 
             // Return success message
             return ResponseEntity.ok(productDTO.getXitem());

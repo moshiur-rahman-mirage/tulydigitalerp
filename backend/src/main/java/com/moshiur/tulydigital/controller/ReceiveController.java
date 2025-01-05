@@ -1,16 +1,15 @@
 package com.moshiur.tulydigital.controller;
 
 import com.moshiur.tulydigital.dto.*;
-import com.moshiur.tulydigital.id.PogrnHeaderId;
+import com.moshiur.tulydigital.id.ReceiveHeaderId;
 import com.moshiur.tulydigital.model.Product;
-import com.moshiur.tulydigital.repository.CaitemRepository;
-import com.moshiur.tulydigital.repository.PogrnHeaderRepository;
-import com.moshiur.tulydigital.model.Pogrndetail;
-import com.moshiur.tulydigital.model.Pogrnheader;
-import com.moshiur.tulydigital.repository.PogrndetailRepository;
+import com.moshiur.tulydigital.model.Receiveheader;
+import com.moshiur.tulydigital.repository.ProductRepository;
+import com.moshiur.tulydigital.repository.ReceiveRepository;
+import com.moshiur.tulydigital.model.Receivedetail;
+import com.moshiur.tulydigital.repository.ReceiveDetailRepository;
 import com.moshiur.tulydigital.service.CommonService;
-import com.moshiur.tulydigital.service.PogrnHeaderService;
-import com.moshiur.tulydigital.service.PrimaryKeyService;
+import com.moshiur.tulydigital.service.ReceiveService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
@@ -22,29 +21,21 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/api/grn")
-public class GrnController extends BaseController<Pogrnheader, PogrnHeaderId> {
+@RequestMapping("/api/receive")
+public class ReceiveController extends BaseController<Receiveheader, ReceiveHeaderId> {
 
     @Autowired
-    private PogrnHeaderRepository pogrnheaderRepository;
+    private ReceiveRepository pogrnheaderRepository;
 
     @Autowired
-    private PogrnHeaderService service;
-
-    @Autowired
-    private final PrimaryKeyService primaryKeyService;
-
+    private ReceiveService service;
 
 
     @Autowired
-    private PogrndetailRepository pogrndetailRepository;
+    private ReceiveDetailRepository receiveDetailRepository;
 
     @Autowired
-    private CaitemRepository caitemRepository;
-
-    public GrnController(PrimaryKeyService primaryKeyService) {
-        this.primaryKeyService = primaryKeyService;
-    }
+    private ProductRepository productRepository;
 
     @PostMapping("/create")
     public ResponseEntity<String> createGrn(@RequestBody GrnRequest grnRequest) {
@@ -61,9 +52,9 @@ public class GrnController extends BaseController<Pogrnheader, PogrnHeaderId> {
 
 
 //        String generatedKey=primaryKeyService.getGeneratedPrimaryKey(grnRequest.getZid(),"GRN Number","GRN-",6);
-        String generatedKey= service.generateTransactionNumber("pogrnheader","xgrnnum","GRN-",6);
+        String generatedKey= service.generateTransactionNumber("receiveheader","xgrnnum","GRN-",6);
         // Create header object
-        Pogrnheader header = new Pogrnheader();
+        Receiveheader header = new Receiveheader();
         header.setXstatusdoc("Open");
         header.setXstatusgrn("Open");
         header.setXref(grnRequest.getXref());
@@ -82,7 +73,7 @@ public class GrnController extends BaseController<Pogrnheader, PogrnHeaderId> {
 
         int rowNumber = 1;
         for (GrnItem item : grnRequest.getItems()) {
-            Pogrndetail detail = new Pogrndetail();
+            Receivedetail detail = new Receivedetail();
             detail.setXgrnnum(generatedKey);
             detail.setZid(header.getZid());
             detail.setXrow(rowNumber++);
@@ -93,7 +84,7 @@ public class GrnController extends BaseController<Pogrnheader, PogrnHeaderId> {
             detail.setXlineamt(item.getXqtygrn().multiply(item.getXrate()));
             detail.setZtime(LocalDateTime.now());
             detail.setZutime(LocalDateTime.now());
-            pogrndetailRepository.save(detail);
+            receiveDetailRepository.save(detail);
         }
 
         return ResponseEntity.ok(generatedKey);
@@ -138,7 +129,7 @@ public class GrnController extends BaseController<Pogrnheader, PogrnHeaderId> {
             System.out.println("2");
 
             // Retrieve the existing GRN header
-            Pogrnheader existingHeader = pogrnheaderRepository.findHeaderByZidAndXgrnnum(grnRequest.getZid(), grnNumber);
+            Receiveheader existingHeader = pogrnheaderRepository.findHeaderByZidAndXgrnnum(grnRequest.getZid(), grnNumber);
             if (existingHeader == null) {
                 throw new IllegalArgumentException("GRN not found.");
             }
@@ -156,14 +147,14 @@ public class GrnController extends BaseController<Pogrnheader, PogrnHeaderId> {
 
 
             // Retrieve existing details for the GRN
-            List<Pogrndetail> existingDetails = pogrndetailRepository.findByZidAndXgrnnum(grnRequest.getZid(), grnNumber);
-            Map<String, Pogrndetail> existingDetailMap = existingDetails.stream()
-                    .collect(Collectors.toMap(Pogrndetail::getXitem, detail -> detail)); // Map by Xitem
+            List<Receivedetail> existingDetails = receiveDetailRepository.findByZidAndXgrnnum(grnRequest.getZid(), grnNumber);
+            Map<String, Receivedetail> existingDetailMap = existingDetails.stream()
+                    .collect(Collectors.toMap(Receivedetail::getXitem, detail -> detail)); // Map by Xitem
 
 
             // Process items from the request
             int maxRowNumber = existingDetails.stream()
-                    .mapToInt(Pogrndetail::getXrow)
+                    .mapToInt(Receivedetail::getXrow)
                     .max()
                     .orElse(0); // If no existing rows, start from 0
 
@@ -173,7 +164,7 @@ public class GrnController extends BaseController<Pogrnheader, PogrnHeaderId> {
 
 
             for (GrnItem item : grnRequest.getItems()) {
-                Pogrndetail detail = existingDetailMap.get(item.getXitem());
+                Receivedetail detail = existingDetailMap.get(item.getXitem());
 
                 if (detail != null) {
                     // Update existing item
@@ -183,11 +174,11 @@ public class GrnController extends BaseController<Pogrnheader, PogrnHeaderId> {
                     detail.setXrategrn(item.getXrate());
                     detail.setXlineamt(item.getXqtygrn().multiply(item.getXrate()));
                     detail.setZutime(LocalDateTime.now());
-                    pogrndetailRepository.save(detail);
+                    receiveDetailRepository.save(detail);
                 } else {
                     // Add new item
                     System.out.println("Adding new item: " + item.getXitem());
-                    Pogrndetail newDetail = new Pogrndetail();
+                    Receivedetail newDetail = new Receivedetail();
                     newDetail.setXgrnnum(grnNumber);
                     newDetail.setZid(existingHeader.getZid());
                     newDetail.setXrow(++maxRowNumber); // Assign a new row number
@@ -197,14 +188,14 @@ public class GrnController extends BaseController<Pogrnheader, PogrnHeaderId> {
                     newDetail.setXlineamt(item.getXqtygrn().multiply(item.getXrate()));
                     newDetail.setZtime(LocalDateTime.now());
                     newDetail.setZutime(LocalDateTime.now());
-                    pogrndetailRepository.save(newDetail);
+                    receiveDetailRepository.save(newDetail);
                 }
 
                 // Delete items that are not present in the request
-                for (Pogrndetail existingDetail : existingDetails) {
+                for (Receivedetail existingDetail : existingDetails) {
                     if (!requestItems.contains(existingDetail.getXitem())) {
                         System.out.println("Deleting item: " + existingDetail.getXitem());
-                        pogrndetailRepository.delete(existingDetail);
+                        receiveDetailRepository.delete(existingDetail);
                     }
                 }
             }
@@ -230,19 +221,19 @@ public class GrnController extends BaseController<Pogrnheader, PogrnHeaderId> {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("GRN not found with number: " + grnNumber);
         }
 
-        Pogrnheader header = dto.getHeader();
+        Receiveheader header = dto.getHeader();
         String supName = dto.getSupplierName();
 
         // Fetch GRN details with associated item data
-        List<Object[]> detailsWithItems = caitemRepository.findDetailsWithItem(zid, grnNumber);
+        List<Object[]> detailsWithItems = productRepository.findDetailsWithItem(zid, grnNumber);
 
         // Map the results to a response structure
         List<GrnDetailResponse> detailResponses = detailsWithItems.stream()
                 .map(row -> {
-                    Pogrndetail detail = (Pogrndetail) row[0];
+                    Receivedetail detail = (Receivedetail) row[0];
                     Product item = (Product) row[1];
 
-                    // Create a response object with both Pogrndetail and Item data
+                    // Create a response object with both Receivedetail and Item data
                     GrnDetailResponse detailResponse = new GrnDetailResponse();
                     detailResponse.setXitem(detail.getXitem());
                     detailResponse.setXdesc(item.getXdesc());
@@ -314,7 +305,7 @@ public class GrnController extends BaseController<Pogrnheader, PogrnHeaderId> {
 
 
     @Override
-    protected CommonService<Pogrnheader, PogrnHeaderId> getService() {
+    protected CommonService<Receiveheader, ReceiveHeaderId> getService() {
         return service;
     }
 }

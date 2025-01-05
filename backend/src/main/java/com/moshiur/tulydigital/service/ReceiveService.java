@@ -1,24 +1,21 @@
 package com.moshiur.tulydigital.service;
 
 import com.moshiur.tulydigital.dto.GrnRequest;
-import com.moshiur.tulydigital.repository.PogrnHeaderRepository;
+import com.moshiur.tulydigital.repository.ReceiveRepository;
 import com.moshiur.tulydigital.dto.PogrnheaderXcusdto;
-import com.moshiur.tulydigital.id.PogrnHeaderId;
-import com.moshiur.tulydigital.model.Pogrnheader;
+import com.moshiur.tulydigital.id.ReceiveHeaderId;
+import com.moshiur.tulydigital.model.Receiveheader;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
-import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.SqlParameter;
-import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.core.simple.SimpleJdbcCall;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -31,10 +28,10 @@ import java.util.*;
 
 
 @Service
-    public class PogrnHeaderService extends CommonServiceImpl<Pogrnheader,PogrnHeaderId>{
+    public class ReceiveService extends CommonServiceImpl<Receiveheader, ReceiveHeaderId>{
 
         @Autowired
-        private PogrnHeaderRepository repository;
+        private ReceiveRepository repository;
 
         private final JdbcTemplate jdbcTemplate;
         private SimpleJdbcCall simpleJdbcCall;
@@ -48,7 +45,7 @@ import java.util.*;
 
         private final PrimaryKeyService primaryKeyService;
 
-    public PogrnHeaderService(JdbcTemplate jdbcTemplate, NamedParameterJdbcTemplate namedParameterJdbcTemplate, PrimaryKeyService primaryKeyService, DataSource dataSource) {
+    public ReceiveService(JdbcTemplate jdbcTemplate, NamedParameterJdbcTemplate namedParameterJdbcTemplate, PrimaryKeyService primaryKeyService, DataSource dataSource) {
         this.jdbcTemplate = jdbcTemplate;
         this.namedParameterJdbcTemplate = namedParameterJdbcTemplate;
         this.primaryKeyService = primaryKeyService;
@@ -64,47 +61,20 @@ import java.util.*;
                 );
     }
 
-        public Optional<Pogrnheader> getByZidAndXgrnnum(int zid, String xgrnnum) {
-            return repository.findByZidAndXgrnnum(zid, xgrnnum);
-        }
-
-
-        public Pogrnheader createGrn(Pogrnheader pogrnheader) {
-//            String generatedKey=primaryKeyService.getGeneratedPrimaryKey(pogrnheader.getZid(),"GRN Number","GRN-",6);
-            String generatedKey=generateTransactionNumber("pogrnheader","xgrnnum","GRN-",6);
-            pogrnheader.setXgrnnum(generatedKey);
-            pogrnheader.setZauserid(SecurityContextHolder.getContext().getAuthentication().getName());
-            pogrnheader.setZtime(LocalDateTime.now());
-            pogrnheader.setXstatus("Open");
-            pogrnheader.setXpreparer(pogrnheader.getZauserid());
-            pogrnheader.setXstatusdoc("Open");
-            pogrnheader.setXstatusgrn("Open");
-            return repository.save(pogrnheader);
-        }
-
-        public Pogrnheader updateByZidAndXgrnnum(Pogrnheader entity) {
-            return repository.save(entity);
-        }
-
-        public void deleteByZidAndXgrnnum(int zid, String xgrnnum) {
-
-            repository.deleteByZidAndXgrnnum(zid, xgrnnum);
-        }
-
-        @Transactional
-        public void deleteGrn(PogrnHeaderId id) {
-            try {
-                repository.deleteById(id);
-            } catch (DataIntegrityViolationException ex) {
-                throw new DataIntegrityViolationException("Cannot delete item due to foreign key constraints: " + ex.getMessage(), ex);
-            }
-        }
 
 
 
-
-        public List<PogrnheaderXcusdto> searchByText(int zid, String searchText) {
-            return repository.findGrnWithZidAndSearchText(zid,searchText);
+        public Receiveheader createGrn(Receiveheader receiveheader) {
+//            String generatedKey=primaryKeyService.getGeneratedPrimaryKey(receiveheader.getZid(),"GRN Number","GRN-",6);
+            String generatedKey=generateTransactionNumber("receiveheader","xgrnnum","GRN-",6);
+            receiveheader.setXgrnnum(generatedKey);
+            receiveheader.setZauserid(SecurityContextHolder.getContext().getAuthentication().getName());
+            receiveheader.setZtime(LocalDateTime.now());
+            receiveheader.setXstatus("Open");
+            receiveheader.setXpreparer(receiveheader.getZauserid());
+            receiveheader.setXstatusdoc("Open");
+            receiveheader.setXstatusgrn("Open");
+            return repository.save(receiveheader);
         }
 
 
@@ -142,61 +112,19 @@ import java.util.*;
     }
 
     @Override
-    public JpaRepository<Pogrnheader, PogrnHeaderId> getRepository() {
+    public JpaRepository<Receiveheader, ReceiveHeaderId> getRepository() {
         return repository;
     }
 
     @Override
     protected String getTableName() {
-        return "Pogrnheader";
+        return "Receiveheader";
     }
 
     @Override
-    protected RowMapper<Pogrnheader> getRowMapper() {
-        return new BeanPropertyRowMapper<>(Pogrnheader.class);
+    protected RowMapper<Receiveheader> getRowMapper() {
+        return new BeanPropertyRowMapper<>(Receiveheader.class);
     }
-
-    public Page<PogrnheaderXcusdto> getPogrnList(int zid, String user, String superior, String status, Pageable pageable) {
-        StringBuilder sql = new StringBuilder("SELECT new com.moshiur.tulydigital.dto.PogrnheaderXcusdto(" +
-                "p.zid, p.xgrnnum, p.xdate, s.xcus, s.xorg, p.xwh, x.xlong, p.xstatus, p.xstatusdoc, p.zauserid, pd.xname) " +
-                "FROM Pogrnheader p " +
-                "JOIN Party s ON p.zid = s.zid AND p.xcus = s.xcus " +
-                "JOIN Pdmst pd ON p.zid = pd.zid AND p.xpreparer = pd.xstaff " +
-                "JOIN Xcodes x ON p.zid = x.zid AND p.xwh = x.xcode AND x.xtype = 'Branch' " +
-                "WHERE p.zid = :zid");
-
-        if (user != null && user!="") {
-            sql.append(" AND p.zauserid = :user");
-        }
-        if (superior != null && superior!="") {
-            sql.append(" AND p.xsuperiorsp = :superior");
-        }
-        if (status != null && status!="") {
-            sql.append(" AND p.xstatusdoc = :status");
-        }
-        System.out.println(sql.toString());
-        TypedQuery<PogrnheaderXcusdto> query = entityManager.createQuery(sql.toString(), PogrnheaderXcusdto.class);
-        query.setParameter("zid", zid);
-        if (user != null && user!="") {
-            query.setParameter("user", user);
-        }
-        if (superior != null && superior!="") {
-            query.setParameter("superior", superior);
-        }
-        if (status != null && status!="") {
-            query.setParameter("status", status);
-        }
-
-        int totalRecords = query.getResultList().size();
-        int firstResult = (int) pageable.getOffset();
-        query.setFirstResult(firstResult);
-        query.setMaxResults(pageable.getPageSize());
-
-        List<PogrnheaderXcusdto> results = query.getResultList();
-        return new PageImpl<>(results, pageable, totalRecords);
-    }
-
-
 
 
 
@@ -210,7 +138,7 @@ import java.util.*;
         StringBuilder sql = new StringBuilder("SELECT new com.moshiur.tulydigital.dto.PogrnheaderXcusdto(" +
                 "p.zid, p.xgrnnum, p.xdate, s.xcus, s.xorg, p.xwh, x.xlong, p.xstatusgrn, " +
                 "p.zauserid, p.zauserid) " +
-                "FROM Pogrnheader p " +
+                "FROM Receiveheader p " +
                 "left JOIN Party s ON p.zid = s.zid AND p.xcus = s.xcus " +
                 "left JOIN Xcodes x ON p.zid = x.zid AND p.xwh = x.xcode AND x.xtype = 'Branch' " +
                 "WHERE p.zid = :zid");
@@ -268,61 +196,6 @@ import java.util.*;
     }
 
 
-
-
-
-
-
-
-
-
-
-
-
-    public Page<PogrnheaderXcusdto> getAllGrn(int zid, String user, String superior, String status, int page, int size, String sortBy, boolean ascending) {
-        Sort sort = ascending ? Sort.by(sortBy).ascending() : Sort.by(sortBy).descending();
-        Pageable pageable = PageRequest.of(page, size, sort);
-        return getGrnAll(zid,user,superior,status,pageable);
-    }
-
-    public Page<PogrnheaderXcusdto> getGrnAll(int zid, String user, String superior, String status, Pageable pageable) {
-        StringBuilder sql = new StringBuilder("SELECT new com.moshiur.tulydigital.dto.PogrnheaderXcusdto(" +
-                "p.zid, p.xgrnnum, p.xdate, s.xcus, s.xorg, p.xwh, x.xlong, p.xstatus, p.xstatusdoc, p.zauserid, p.zauserid) " +
-                "FROM Pogrnheader p " +
-                "JOIN Party s ON p.zid = s.zid AND p.xcus = s.xcus " +
-                "JOIN Xcodes x ON p.zid = x.zid AND p.xwh = x.xcode AND x.xtype = 'Branch' " +
-                "WHERE p.zid = :zid");
-
-        if (user != null && user!="") {
-            sql.append(" AND p.zauserid = :user");
-        }
-        if (superior != null && superior!="") {
-            sql.append(" AND p.xsuperiorsp = :superior");
-        }
-        if (status != null && status!="") {
-            sql.append(" AND p.xstatusdoc = :status");
-        }
-        System.out.println(sql.toString());
-        TypedQuery<PogrnheaderXcusdto> query = entityManager.createQuery(sql.toString(), PogrnheaderXcusdto.class);
-        query.setParameter("zid", zid);
-        if (user != null && user!="") {
-            query.setParameter("user", user);
-        }
-        if (superior != null && superior!="") {
-            query.setParameter("superior", superior);
-        }
-        if (status != null && status!="") {
-            query.setParameter("status", status);
-        }
-
-        int totalRecords = query.getResultList().size();
-        int firstResult = (int) pageable.getOffset();
-        query.setFirstResult(firstResult);
-        query.setMaxResults(pageable.getPageSize());
-
-        List<PogrnheaderXcusdto> results = query.getResultList();
-        return new PageImpl<>(results, pageable, totalRecords);
-    }
 
 
 }
