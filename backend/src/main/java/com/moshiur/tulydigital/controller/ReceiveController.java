@@ -55,10 +55,8 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
         String generatedKey= service.generateTransactionNumber("receiveheader","xgrnnum","GRN-",6);
         // Create header object
         Receiveheader header = new Receiveheader();
-        header.setXstatusdoc("Open");
         header.setXstatusgrn("Open");
         header.setXref(grnRequest.getXref());
-        header.setXorg(grnRequest.getXorg());
         header.setXnote(grnRequest.getXnote());
         header.setXwh(grnRequest.getXwh());
         header.setZid(grnRequest.getZid());
@@ -136,7 +134,6 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
 
             // Update header fields
             existingHeader.setXref(grnRequest.getXref());
-            existingHeader.setXorg(grnRequest.getXorg());
             existingHeader.setXnote(grnRequest.getXnote());
             existingHeader.setXwh(grnRequest.getXwh());
             existingHeader.setXcus(grnRequest.getXcus());
@@ -249,7 +246,6 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
         // Build the response
         GrnResponse response = new GrnResponse();
         response.setXgrnnum(header.getXgrnnum());
-        response.setXstatusdoc(header.getXstatusdoc());
         response.setXref(header.getXref());
         response.setXorg(supName);
         response.setXcusdesc(supName);

@@ -70,9 +70,6 @@ import java.util.*;
             receiveheader.setXgrnnum(generatedKey);
             receiveheader.setZauserid(SecurityContextHolder.getContext().getAuthentication().getName());
             receiveheader.setZtime(LocalDateTime.now());
-            receiveheader.setXstatus("Open");
-            receiveheader.setXpreparer(receiveheader.getZauserid());
-            receiveheader.setXstatusdoc("Open");
             receiveheader.setXstatusgrn("Open");
             return repository.save(receiveheader);
         }
@@ -88,7 +85,7 @@ import java.util.*;
             jdbcTemplate.update(callSql, zid, user, grnnum, date, wh, trnlength);
 
             // Fetch the updated GRN details
-            String fetchSql = "SELECT xgrnnum, xstatusgrn FROM pogrnheader WHERE zid = ? AND xgrnnum = ?";
+            String fetchSql = "SELECT xgrnnum, xstatusgrn FROM receiveheader WHERE zid = ? AND xgrnnum = ?";
             return jdbcTemplate.queryForObject(fetchSql, new Object[]{zid, grnnum}, (rs, rowNum) -> {
                 GrnRequest response = new GrnRequest();
                 response.setXgrnnum(rs.getString("xgrnnum"));
