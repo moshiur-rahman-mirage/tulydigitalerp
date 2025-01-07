@@ -26,7 +26,7 @@ import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
 import { handleSearch } from "@/app/utils/handleSearch";
 import axiosInstance from "@/app/utils/axiosInstance";
 
-export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
+export default function ReturnModal({ onClose, grnData, grnNumber }) {
   const [supDropdownOpen, setSupDropdownOpen] = useState("");
   const id = localStorage.getItem("zid");
   const [dropdownState, setDropdownState] = useState([]); // Track dropdown state per row
@@ -50,7 +50,7 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
       zid: id,
       zauserid: "",
       ztime: "",
-      xgrnnum: grnNumber,
+      xtrnxnum: grnNumber,
       xcus: "",
       xcusdesc: "",
       xwh: "",
@@ -74,7 +74,7 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
           zid: localStorage.getItem("zid"),
           zauserid: grnData.zauserid || "",
           ztime: grnData.ztime || "",
-          xgrnnum: grnData.xgrnnum || grnNumber,
+          xtrnxnum: grnData.xtrnxnum || grnNumber,
           xcus: grnData.xcus || "",
           xcusdesc: grnData.xcusdesc || "",
           xwh: grnData.xwh || "",
@@ -172,7 +172,7 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
     const requestBody = {
       zid: localStorage.getItem("zid"),
       zemail: localStorage.getItem("zemail"),
-      xgrnnum: formData.heading.xgrnnum,
+      xtrnxnum: formData.heading.xtrnxnum,
       xdate: formData.heading.xdate,
       xwh: formData.heading.xwh,
       len: 8,
@@ -180,7 +180,7 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
 
     try {
       const response = await axiosInstance.post(
-        "/api/receive/confirmGRN",
+        "/api/return/confirmReturn",
         requestBody,
         {
           headers: {
@@ -302,7 +302,7 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
           zid: id,
           zauserid: "",
           ztime: "",
-          xgrnnum: "",
+          xtrnxnum: "",
           xcus: "",
           xcusdesc: "",
           xwh: "",
@@ -320,7 +320,7 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
     e.preventDefault();
 
     const transformFormData = (formData) => ({
-      xgrnnum: formData.heading.xgrnnum,
+      xtrnxnum: formData.heading.xtrnxnum,
       zid: localStorage.getItem("zid"),
       xref: formData.heading.xref,
       xnote: formData.heading.xnote,
@@ -340,7 +340,7 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
 
     try {
       const response = await axiosInstance.post(
-        "/api/receive/createOrUpdate",requestBody,
+        "/api/return/createOrUpdate",requestBody,
         {
           headers: {
             "Content-Type": "application/json",
@@ -354,7 +354,7 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
         ...prevFormData,
         heading: {
           ...prevFormData.heading,
-          xgrnnum: createdGrnNumber,
+          xtrnxnum: createdGrnNumber,
         },
       }));
 
@@ -449,7 +449,7 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
           top: "50%",
           left: "50%",
           transform: "translate(-50%, -50%)",
-          width: 800,
+          width: 900,
           bgcolor: "background.paper",
           boxShadow: 24,
           maxHeight: "90vh",
@@ -472,24 +472,24 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
 
         <form onSubmit={handleSubmit} className=" bg-[#FCFCFC]">
           <Typography variant="h6" mb={2}>
-            Product Receive
+            Product Return
           </Typography>
           <Grid container spacing={2} mb={4}>
             <Grid item xs={6}>
               <TextField
-                label="Receive No"
-                name="heading.xgrnnum"
-                value={formData.heading.xgrnnum}
+                label="Return No"
+                name="heading.xtrnxnum"
+                value={formData.heading.xtrnxnum}
                 fullWidth
                 size="small"
-                onChange={(e) => handleInputChange(e, "heading", "xgrnnum")}
-                error={Boolean(errors.xgrnnum)}
-                helperText={errors.xgrnnum}
+                onChange={(e) => handleInputChange(e, "heading", "xtrnxnum")}
+                error={Boolean(errors.xtrnxnum)}
+                helperText={errors.xtrnxnum}
                 InputProps={{
                   readOnly: true,
                 }}
                 InputLabelProps={{
-                  shrink: Boolean(formData.heading.xgrnnum),
+                  shrink: Boolean(formData.heading.xtrnxnum),
                 }}
               />
             </Grid>
@@ -562,7 +562,7 @@ export default function ReceiveUpdate({ onClose, grnData, grnNumber }) {
             </Grid>
             <Grid item xs={6}>
               <TextField
-                label="Challan No"
+                label="GRN No"
                 name="heading.xref"
                 value={formData.heading.xref}
                 fullWidth

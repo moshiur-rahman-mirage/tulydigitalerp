@@ -40,13 +40,11 @@ export const menuitems = [
     title: "Inventory",
     icon: "/icons/warehouse.png",
     submenu: [
-      {
-        title: "Receive",
-        submenu: [
-          { title: "Product Receive", to: "/home/Inventory/Receive/Receive-Entry" }, // Add leading '/'
-          { title: "Product Return", to: "/home/Inventory/Receive/Receive-Return" }, // Add leading '/'
-        ],
-      },
+
+          { title: "Receive", to: "/home/Inventory/Receive" }, // Add leading '/'
+          { title: "Return", to: "/home/Inventory/Return" }, // Add leading '/'
+        
+      
     ],
   },
 ];

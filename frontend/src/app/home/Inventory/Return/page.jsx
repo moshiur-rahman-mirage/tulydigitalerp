@@ -14,13 +14,13 @@ import {
 } from "@mui/material";
 import SortableList from "@/app/ui/components/SortableList";
 
-import ReceiveUpdate from "./ReceiveUpdate";
 import axiosInstance from "@/app/utils/axiosInstance";
 import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
 import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
 import { handleSearch } from "@/app/utils/handleSearch";
+import ReturnModal from "./ReturnModal";
 
-export default function Receive() {
+export default function Return() {
   const zid = localStorage.getItem("zid");
   const supplierRef = useRef(null);
 
@@ -42,16 +42,16 @@ export default function Receive() {
   const [additionalParams, setAdditionalParams] = useState({});
   const [searchClicked, setSearchClicked] = useState(false);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = `api/receive/filteredGrnList/${parseInt(zid)}`;
+  const apiUrl = `api/return/filteredGrnList/${parseInt(zid)}`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 
   const columns = [
-    { field: "xgrnnum", title: "Receive No" },
+    { field: "xtrnxnum", title: "Return No" },
     { field: "xdate", title: "Date" },
     { field: "xorg", title: "Supplier" },
     { field: "xwh", title: "Store" },
-    { field: "xstatusgrn", title: "Status" },
+    { field: "xstatus", title: "Status" },
   ];
 
   const supConfig = [
@@ -75,10 +75,10 @@ export default function Receive() {
   };
 
   const handleUpdate = async (row) => {
-    setSelectedGrnNumber(row.xgrnnum);
+    setSelectedGrnNumber(row.xtrnxnum);
     try {
       const response = await axiosInstance.get(
-        `/api/receive/${zid}/${row.xgrnnum}`
+        `/api/return/${zid}/${row.xtrnxnum}`
       );
       setGrnData(response.data);
       setIsReceiveUpdateModalOpen(true);
@@ -194,7 +194,7 @@ export default function Receive() {
     <Box sx={{ p: 3, bgcolor: "#fff", minHeight: "100vh" }}>
       <Box sx={{ display: "flex", justifyContent: "space-between", mb: 3 }}>
         <Typography variant="h5" fontWeight="bold" color="textPrimary">
-          Receive List
+          Return List
         </Typography>
         <Button variant="contained" color="primary" onClick={handleOpenModal}>
           + Add New
@@ -343,7 +343,7 @@ export default function Receive() {
         searchInput={localSearch}
         pageSize={pageSize}
         printPdf={handlePrintPdf}
-        conditionColumn="xstatusgrn"
+        conditionColumn="xstatus"
         conditionStatus="Open"
       />
 
@@ -359,7 +359,7 @@ export default function Receive() {
             borderRadius: 2,
           }}
         >
-          <ReceiveUpdate onClose={handleCloseModal} />
+          <ReturnModal onClose={handleCloseModal} />
         </Box>
       </Modal>
 
@@ -378,7 +378,7 @@ export default function Receive() {
             borderRadius: 2,
           }}
         >
-          <ReceiveUpdate
+          <ReturnModal
             onClose={handleReceiveUpdateCloseModal}
             grnData={grnData}
             grnNumber={selectedGrnNumber}
