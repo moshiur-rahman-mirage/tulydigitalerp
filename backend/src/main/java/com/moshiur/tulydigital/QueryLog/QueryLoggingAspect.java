@@ -6,6 +6,7 @@ import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -33,14 +34,14 @@ public class QueryLoggingAspect {
         String ipAddress = getClientIpAddress(request);
         boolean success = true; // Flag to indicate success or failure
         String errorMessage = null; // Store error message if any exception occurs
-
+        String userId = getCurrentUsername();
         Object result = null;
         try {
             result = joinPoint.proceed();
         } catch (Exception e) {
             success = false;
-            errorMessage = e.getMessage(); // Capture the error message
-            throw e; // Re-throw the exception to ensure proper handling by Spring
+            errorMessage = e.getMessage();
+            throw e;
         } finally {
             long executionTime = System.currentTimeMillis() - startTime;
             if (!"GET".equals(httpMethod)) {
@@ -54,9 +55,10 @@ public class QueryLoggingAspect {
                 queryLog.setEndpoint(apiEndpoint);
                 queryLog.setMethod(httpMethod);
                 queryLog.setIp(ipAddress);
-                queryLog.setSuccess(success); // Log success or failure
+                queryLog.setSuccess(success);
+                queryLog.setUsername(userId);
                 if (!success) {
-                    queryLog.setError(errorMessage); // Log error message if failed
+                    queryLog.setError(errorMessage);
                 }
                 queryLogRepository.save(queryLog);
             }
@@ -74,15 +76,17 @@ public class QueryLoggingAspect {
     }
 
     private String getCurrentUsername() {
-        // Retrieve the currently authenticated user's username
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        System.out.println("here");
         if (authentication != null && authentication.isAuthenticated()) {
-            System.out.println("h2");
-            System.out.println(authentication.getDetails());
-            System.out.println(authentication.toString());
-            System.out.println(authentication.getCredentials());
-            return authentication.getName();
+            System.out.println("Authentication: " + authentication);
+            System.out.println("Authorities: " + authentication.getAuthorities());
+            if (!(authentication instanceof AnonymousAuthenticationToken)) {
+                return authentication.getName();
+            } else {
+                System.out.println("User is anonymous");
+            }
+        } else {
+            System.out.println("No authentication found");
         }
         return "anonymous";
     }
