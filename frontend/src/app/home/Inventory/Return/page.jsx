@@ -27,8 +27,8 @@ export default function Return() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isReceiveUpdateModalOpen, setIsReceiveUpdateModalOpen] =
     useState(false);
-  const [selectedGrnNumber, setSelectedGrnNumber] = useState(null);
-  const [grnData, setGrnData] = useState(null);
+  const [selectedReturnNumber, setSelectedGrnNumber] = useState(null);
+  const [returnData, setReturnData] = useState(null);
   const [filters, setFilters] = useState({
     xwh: "",
     fromDate: "",
@@ -42,7 +42,7 @@ export default function Return() {
   const [additionalParams, setAdditionalParams] = useState({});
   const [searchClicked, setSearchClicked] = useState(false);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = `api/return/filteredGrnList/${parseInt(zid)}`;
+  const apiUrl = `api/return/filteredReturnList/${parseInt(zid)}`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 
@@ -80,7 +80,7 @@ export default function Return() {
       const response = await axiosInstance.get(
         `/api/return/${zid}/${row.xtrnxnum}`
       );
-      setGrnData(response.data);
+      setReturnData(response.data);
       setIsReceiveUpdateModalOpen(true);
     } catch (error) {
       console.error("Failed to fetch GRN data:", error);
@@ -380,8 +380,8 @@ export default function Return() {
         >
           <ReturnModal
             onClose={handleReceiveUpdateCloseModal}
-            grnData={grnData}
-            grnNumber={selectedGrnNumber}
+            returnData={returnData}
+            returnNumber={selectedReturnNumber}
           />
         </Box>
       </Modal>

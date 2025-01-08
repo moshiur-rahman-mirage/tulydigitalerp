@@ -26,7 +26,7 @@ import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
 import { handleSearch } from "@/app/utils/handleSearch";
 import axiosInstance from "@/app/utils/axiosInstance";
 
-export default function ReturnModal({ onClose, grnData, grnNumber }) {
+export default function ReturnModal({ onClose, returnData, returnNumber }) {
   const [supDropdownOpen, setSupDropdownOpen] = useState("");
   const id = localStorage.getItem("zid");
   const [dropdownState, setDropdownState] = useState([]); // Track dropdown state per row
@@ -50,7 +50,8 @@ export default function ReturnModal({ onClose, grnData, grnNumber }) {
       zid: id,
       zauserid: "",
       ztime: "",
-      xtrnxnum: grnNumber,
+      xtrnxnum: returnNumber,
+      xgrnnum:"",
       xcus: "",
       xcusdesc: "",
       xwh: "",
@@ -68,26 +69,27 @@ export default function ReturnModal({ onClose, grnData, grnNumber }) {
   });
 
   useEffect(() => {
-    if (grnData) {
+    if (returnData) {
+      console.log(returnData)
       setFormData({
         heading: {
           zid: localStorage.getItem("zid"),
-          zauserid: grnData.zauserid || "",
-          ztime: grnData.ztime || "",
-          xtrnxnum: grnData.xtrnxnum || grnNumber,
-          xcus: grnData.xcus || "",
-          xcusdesc: grnData.xcusdesc || "",
-          xwh: grnData.xwh || "",
-          xdate: grnData.xdate || "",
-          xref: grnData.xref || "",
-          xnote: grnData.xnote || "",
+          zauserid: returnData.zauserid || "",
+          ztime: returnData.ztime || "",
+          xtrnxnum: returnData.xtrnxnum || returnNumber,
+          xcus: returnData.xcus || "",
+          xcusdesc: returnData.xcusdesc || "",
+          xwh: returnData.xwh || "",
+          xdate: returnData.xdate || "",
+          xref: returnData.xref || "",
+          xnote: returnData.xnote || "",
         },
-        details: grnData.details?.length
-          ? grnData.details
-          : [{ xitem: "", xqtygrn: 0, xrate: 0 }],
+        details: returnData.details?.length
+          ? returnData.details
+          : [{ xitem: "", xqty: 0, xrate: 0 }],
       });
     }
-  }, [grnData, grnNumber]);
+  }, [returnData, returnNumber]);
 
   const [itemdropdownPosition, setItemDropdownPosition] = useState({});
 
@@ -101,6 +103,12 @@ export default function ReturnModal({ onClose, grnData, grnNumber }) {
     { header: "Item Code", field: "xitem" },
     { header: "Name", field: "xdesc" },
     { header: "Unit", field: "xunit" },
+  ];
+
+  const receiveConfig = [
+    { header: "Receive Number", field: "xgrnnum" },
+    { header: "Supplier", field: "xcus" },
+    { header: "Date", field: "xdate" },
   ];
 
   const handleInputChange = (e, section, field) => {
@@ -164,7 +172,7 @@ export default function ReturnModal({ onClose, grnData, grnNumber }) {
   const handleProductAdd = () => {
     setFormData((prevData) => ({
       ...prevData,
-      details: [...prevData.details, { xitem: "", xqtygrn: 0, xrate: 0 }],
+      details: [...prevData.details, { xitem: "", xqty: 0, xrate: 0 }],
     }));
   };
 
@@ -223,7 +231,7 @@ export default function ReturnModal({ onClose, grnData, grnNumber }) {
         if (triggerRect) {
           setDropdownPosition({
             top: parentScrollTop + triggerRect.bottom - 25,
-            left: parentScrollLeft + triggerRect.left - 285,
+            left: parentScrollLeft + triggerRect.left - 250,
             width: triggerRect.width + 100,
           });
         }
@@ -303,6 +311,7 @@ export default function ReturnModal({ onClose, grnData, grnNumber }) {
           zauserid: "",
           ztime: "",
           xtrnxnum: "",
+          xgrnnum:"",
           xcus: "",
           xcusdesc: "",
           xwh: "",
@@ -321,6 +330,7 @@ export default function ReturnModal({ onClose, grnData, grnNumber }) {
 
     const transformFormData = (formData) => ({
       xtrnxnum: formData.heading.xtrnxnum,
+      xgrnnum: formData.heading.xgrnnum,
       zid: localStorage.getItem("zid"),
       xref: formData.heading.xref,
       xnote: formData.heading.xnote,
@@ -330,7 +340,7 @@ export default function ReturnModal({ onClose, grnData, grnNumber }) {
       zauserid: localStorage.getItem("zemail"),
       items: formData.details.map((product) => ({
         xitem: product.xitem,
-        xqtygrn: product.xqtygrn,
+        xqty: product.xqty,
         xrate: product.xrate,
       })),
     });
@@ -430,8 +440,8 @@ export default function ReturnModal({ onClose, grnData, grnNumber }) {
     details.forEach((product, index) => {
       if (!product.xitem)
         errors[`product[${index}].xitem`] = "Product ID is required";
-      if (product.xqtygrn <= 0)
-        errors[`product[${index}].xqtygrn`] = "Quantity must be greater than 0";
+      if (product.xqty <= 0)
+        errors[`product[${index}].xqty`] = "Quantity must be greater than 0";
       if (product.xrate < 0)
         errors[`product[${index}].xrate`] = "Rate must be non-negative";
     });
@@ -722,15 +732,15 @@ export default function ReturnModal({ onClose, grnData, grnNumber }) {
                         <TextField
                           // label="Quantity"
                           type="number"
-                          name={`details[${index}].xqtygrn`}
-                          value={product.xqtygrn || ""}
+                          name={`details[${index}].xqty`}
+                          value={product.xqty || ""}
                           fullWidth
                           size="small"
                           onChange={(e) =>
-                            handleProductChange(index, e, "xqtygrn")
+                            handleProductChange(index, e, "xqty")
                           }
-                          error={Boolean(errors[`product[${index}].xqtygrn`])}
-                          helperText={errors[`product[${index}].xqtygrn`] || ""}
+                          error={Boolean(errors[`product[${index}].xqty`])}
+                          helperText={errors[`product[${index}].xqty`] || ""}
                           sx={{
                             "& input[type='number']": {
                               appearance: "none", // Standard for modern browsers
