@@ -1,7 +1,7 @@
 package com.moshiur.tulydigital.repository;
 
 
-import com.moshiur.tulydigital.dto.GrnHeaderWithSupplierDto;
+import com.moshiur.tulydigital.dto.HeaderCusDTO;
 import com.moshiur.tulydigital.id.ReceiveHeaderId;
 import com.moshiur.tulydigital.model.Receiveheader;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -16,10 +16,10 @@ public interface ReceiveRepository extends JpaRepository<Receiveheader, ReceiveH
     Receiveheader findHeaderByZidAndXgrnnum(int zid, String xgrnnum);
 
 
-    @Query("SELECT new com.moshiur.tulydigital.dto.GrnHeaderWithSupplierDto(h, c.xorg) " +
+    @Query("SELECT new com.moshiur.tulydigital.dto.HeaderCusDTO(h, c.xorg) " +
             "FROM Receiveheader h left JOIN Party c ON h.xcus = c.xcus and h.zid=c.zid " +
             "WHERE h.zid = :zid AND h.xgrnnum = :grnNumber")
-    GrnHeaderWithSupplierDto findHeaderWithCustomerName(@Param("zid") int zid, @Param("grnNumber") String grnNumber);
+    HeaderCusDTO findHeaderWithCustomerName(@Param("zid") int zid, @Param("grnNumber") String grnNumber);
 
 
 

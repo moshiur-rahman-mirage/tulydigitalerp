@@ -5,7 +5,7 @@ import lombok.Data;
 import java.math.BigDecimal;
 
 @Data
-public class GrnItem {
+public class DetailItemRequest {
     private String xitem;
     private BigDecimal xqty;
     private BigDecimal xrate;

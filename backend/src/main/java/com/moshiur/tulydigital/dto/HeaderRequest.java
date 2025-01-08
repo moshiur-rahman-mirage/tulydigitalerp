@@ -1,0 +1,27 @@
+package com.moshiur.tulydigital.dto;
+
+import lombok.Data;
+
+import java.sql.Date;
+import java.util.List;
+
+@Data
+public class HeaderRequest {
+    private int zid;
+    private String xcus;
+    private String xgrnnum;
+    private String xtrnxnum;
+    private Date xdate;
+    private String xstatusdoc;
+    private String zauserid;
+    private String xorg;
+    private String xpreparer;
+    private String xstatusgrn;
+    private String xstatus;
+    private String xwh;
+    private String xref;
+    private String xnote;
+    private List<DetailItemRequest> items;
+
+}
+

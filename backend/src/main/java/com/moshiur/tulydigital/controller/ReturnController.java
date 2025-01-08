@@ -3,17 +3,11 @@ package com.moshiur.tulydigital.controller;
 
 import com.moshiur.tulydigital.dto.*;
 import com.moshiur.tulydigital.id.ReturnHeaderId;
-import com.moshiur.tulydigital.id.ReturnHeaderId;
 import com.moshiur.tulydigital.model.Product;
-import com.moshiur.tulydigital.model.ReturnHeader;
-import com.moshiur.tulydigital.model.ReturnHeader;
-import com.moshiur.tulydigital.repository.ProductRepository;
-import com.moshiur.tulydigital.repository.ReceiveRepository;
-import com.moshiur.tulydigital.model.Receivedetail;
-import com.moshiur.tulydigital.repository.ReceiveDetailRepository;
-import com.moshiur.tulydigital.repository.ReturnHeaderRepository;
+import com.moshiur.tulydigital.model.ReturnDetail;
+import com.moshiur.tulydigital.model.Returnheader;
+import com.moshiur.tulydigital.repository.*;
 import com.moshiur.tulydigital.service.CommonService;
-import com.moshiur.tulydigital.service.ReceiveService;
 import com.moshiur.tulydigital.service.ReturnService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -26,8 +20,8 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/api/receive")
-public class ReturnController extends BaseController<ReturnHeader, ReturnHeaderId> {
+@RequestMapping("/api/return")
+public class ReturnController extends BaseController<Returnheader, ReturnHeaderId> {
 
     @Autowired
     private ReturnHeaderRepository returnHeaderRepository;
@@ -35,59 +29,52 @@ public class ReturnController extends BaseController<ReturnHeader, ReturnHeaderI
     @Autowired
     private ReturnService service;
 
-
-//    @Autowired
-//    private ReturnDetailRepository returnDetailRepository;
+    @Autowired
+    private ReturnDetailRepository returnDetailRepository;
 
     @Autowired
     private ProductRepository productRepository;
 
     @PostMapping("/create")
-    public ResponseEntity<String> createGrn(@RequestBody GrnRequest grnRequest) {
-        // Generate GRN number (you can replace this logic with your own)
-
+    public ResponseEntity<String> createReturn(@RequestBody HeaderRequest headerRequest) {
 
         Set<String> itemSet = new HashSet<>();
-        for (GrnItem item : grnRequest.getItems()) {
+        for (DetailItemRequest item : headerRequest.getItems()) {
             if (!itemSet.add(item.getXitem())) {
                 // Duplicate xitem found, return an error response
                 return ResponseEntity.badRequest().body("Item " + item.getXitem() + " is duplicated in the GRN request.");
             }
         }
 
-
-//        String generatedKey=primaryKeyService.getGeneratedPrimaryKey(grnRequest.getZid(),"GRN Number","GRN-",6);
-        String generatedKey= service.generateTransactionNumber("ReturnHeader","xgrnnum","GRN-",6);
-        // Create header object
-        ReturnHeader header = new ReturnHeader();
-        header.setXstatusgrn("Open");
-        header.setXref(grnRequest.getXref());
-        header.setXnote(grnRequest.getXnote());
-        header.setXwh(grnRequest.getXwh());
-        header.setZid(grnRequest.getZid());
-        header.setXgrnnum(generatedKey);
-        header.setXcus(grnRequest.getXcus());
-        header.setXdate(grnRequest.getXdate());
+        String generatedKey= service.generateTransactionNumber("returnheader","xtrnxnum","RTN-",6);
+        Returnheader header = new Returnheader();
+        header.setXstatus("Open");
+        header.setXref(headerRequest.getXref());
+        header.setXnote(headerRequest.getXnote());
+        header.setXwh(headerRequest.getXwh());
+        header.setZid(headerRequest.getZid());
+        header.setXtrnxnum(generatedKey);
+        header.setXcus(headerRequest.getXcus());
+        header.setXdate(headerRequest.getXdate());
         header.setZtime(LocalDateTime.now());
-        header.setZauserid(grnRequest.getZauserid());
-
-        pogrnheaderRepository.save(header);
+        header.setZauserid(headerRequest.getZauserid());
+        returnHeaderRepository.save(header);
 
 
         int rowNumber = 1;
-        for (GrnItem item : grnRequest.getItems()) {
-            Receivedetail detail = new Receivedetail();
-            detail.setXgrnnum(generatedKey);
+        for (DetailItemRequest item : headerRequest.getItems()) {
+            ReturnDetail detail = new ReturnDetail();
+            detail.setXtrnxnum(generatedKey);
             detail.setZid(header.getZid());
             detail.setXrow(rowNumber++);
             detail.setXitem(item.getXitem());
-            detail.setXqtygrn(item.getXqtygrn());
+            detail.setXqty(item.getXqty());
             detail.setXrate(item.getXrate());
-            detail.setXrategrn(item.getXrate());
-            detail.setXlineamt(item.getXqtygrn().multiply(item.getXrate()));
+            detail.setXrate(item.getXrate());
+            detail.setXlineamt(item.getXqty().multiply(item.getXrate()));
             detail.setZtime(LocalDateTime.now());
             detail.setZutime(LocalDateTime.now());
-            receiveDetailRepository.save(detail);
+            returnDetailRepository.save(detail);
         }
 
         return ResponseEntity.ok(generatedKey);
@@ -99,110 +86,105 @@ public class ReturnController extends BaseController<ReturnHeader, ReturnHeaderI
 
 
     @PostMapping("/createOrUpdate")
-    public ResponseEntity<String> createOrUpdate(@RequestBody GrnRequest grnRequest){
-        String grnNumber = grnRequest.getXgrnnum();
-        System.out.println(grnNumber);
-        if (grnNumber == null || grnNumber.isEmpty()) {
-            return createGrn(grnRequest);
+    public ResponseEntity<String> createOrUpdate(@RequestBody HeaderRequest headerRequest){
+        String returnNumber = headerRequest.getXtrnxnum();
+        System.out.println(returnNumber);
+        if (returnNumber == null || returnNumber.isEmpty()) {
+            return createReturn(headerRequest);
         }else{
-            return updateGrn(grnRequest);
+            return updateReturn(headerRequest);
         }
     }
 
 
 
     @PostMapping("/update")
-    public ResponseEntity<String> updateGrn(@RequestBody GrnRequest grnRequest) {
+    public ResponseEntity<String> updateReturn(@RequestBody HeaderRequest headerRequest) {
         try {
 
-            String grnNumber = grnRequest.getXgrnnum();
-            if (grnNumber == null || grnNumber.isEmpty()) {
-                throw new IllegalArgumentException("GRN number is required for update.");
+            String rtnNumber = headerRequest.getXtrnxnum();
+            if (rtnNumber == null || rtnNumber.isEmpty()) {
+                throw new IllegalArgumentException("Return number is required for update.");
             }
 
             // Validate for duplicate items in the request
             Set<String> itemSet = new HashSet<>();
-            for (GrnItem item : grnRequest.getItems()) {
+            for (DetailItemRequest item : headerRequest.getItems()) {
                 if (!itemSet.add(item.getXitem())) {
                     throw new IllegalArgumentException("Item " + item.getXitem() + " is duplicated in the GRN request.");
 
                 }
             }
 
-            System.out.println("2");
 
             // Retrieve the existing GRN header
-            ReturnHeader existingHeader = pogrnheaderRepository.findHeaderByZidAndXgrnnum(grnRequest.getZid(), grnNumber);
+            Returnheader existingHeader = returnHeaderRepository.findHeaderByZidAndXtrnxnum(headerRequest.getZid(), rtnNumber);
             if (existingHeader == null) {
                 throw new IllegalArgumentException("GRN not found.");
             }
 
-            // Update header fields
-            existingHeader.setXref(grnRequest.getXref());
-            existingHeader.setXnote(grnRequest.getXnote());
-            existingHeader.setXwh(grnRequest.getXwh());
-            existingHeader.setXcus(grnRequest.getXcus());
-            existingHeader.setXdate(grnRequest.getXdate());
+            existingHeader.setXref(headerRequest.getXref());
+            existingHeader.setXnote(headerRequest.getXnote());
+            existingHeader.setXwh(headerRequest.getXwh());
+            existingHeader.setXcus(headerRequest.getXcus());
+            existingHeader.setXdate(headerRequest.getXdate());
             existingHeader.setZutime(LocalDateTime.now());
 
-            pogrnheaderRepository.save(existingHeader);
+            returnHeaderRepository.save(existingHeader);
 
 
-            // Retrieve existing details for the GRN
-            List<Receivedetail> existingDetails = receiveDetailRepository.findByZidAndXgrnnum(grnRequest.getZid(), grnNumber);
-            Map<String, Receivedetail> existingDetailMap = existingDetails.stream()
-                    .collect(Collectors.toMap(Receivedetail::getXitem, detail -> detail)); // Map by Xitem
+            List<ReturnDetail> existingDetails = returnDetailRepository.findByZidAndXtrnxnum(headerRequest.getZid(), rtnNumber);
+            Map<String, ReturnDetail> existingDetailMap = existingDetails.stream()
+                    .collect(Collectors.toMap(ReturnDetail::getXitem, detail -> detail)); // Map by Xitem
 
 
             // Process items from the request
             int maxRowNumber = existingDetails.stream()
-                    .mapToInt(Receivedetail::getXrow)
+                    .mapToInt(ReturnDetail::getXrow)
                     .max()
                     .orElse(0); // If no existing rows, start from 0
 
-            Set<String> requestItems = grnRequest.getItems().stream()
-                    .map(GrnItem::getXitem)
+            Set<String> requestItems = headerRequest.getItems().stream()
+                    .map(DetailItemRequest::getXitem)
                     .collect(Collectors.toSet());
 
 
-            for (GrnItem item : grnRequest.getItems()) {
-                Receivedetail detail = existingDetailMap.get(item.getXitem());
+            for (DetailItemRequest item : headerRequest.getItems()) {
+                ReturnDetail detail = existingDetailMap.get(item.getXitem());
 
                 if (detail != null) {
                     // Update existing item
                     System.out.println("Updating item: " + item.getXitem());
-                    detail.setXqtygrn(item.getXqtygrn());
+                    detail.setXqty(item.getXqty());
                     detail.setXrate(item.getXrate());
-                    detail.setXrategrn(item.getXrate());
-                    detail.setXlineamt(item.getXqtygrn().multiply(item.getXrate()));
+                    detail.setXrate(item.getXrate());
+                    detail.setXlineamt(item.getXqty().multiply(item.getXrate()));
                     detail.setZutime(LocalDateTime.now());
-                    receiveDetailRepository.save(detail);
+                    returnDetailRepository.save(detail);
                 } else {
-                    // Add new item
                     System.out.println("Adding new item: " + item.getXitem());
-                    Receivedetail newDetail = new Receivedetail();
-                    newDetail.setXgrnnum(grnNumber);
+                    ReturnDetail newDetail = new ReturnDetail();
+                    newDetail.setXtrnxnum(rtnNumber);
                     newDetail.setZid(existingHeader.getZid());
-                    newDetail.setXrow(++maxRowNumber); // Assign a new row number
+                    newDetail.setXrow(++maxRowNumber);
                     newDetail.setXitem(item.getXitem());
-                    newDetail.setXqtygrn(item.getXqtygrn());
+                    newDetail.setXqty(item.getXqty());
                     newDetail.setXrate(item.getXrate());
-                    newDetail.setXlineamt(item.getXqtygrn().multiply(item.getXrate()));
+                    newDetail.setXlineamt(item.getXqty().multiply(item.getXrate()));
                     newDetail.setZtime(LocalDateTime.now());
                     newDetail.setZutime(LocalDateTime.now());
-                    receiveDetailRepository.save(newDetail);
+                    returnDetailRepository.save(newDetail);
                 }
 
-                // Delete items that are not present in the request
-                for (Receivedetail existingDetail : existingDetails) {
+                for (ReturnDetail existingDetail : existingDetails) {
                     if (!requestItems.contains(existingDetail.getXitem())) {
                         System.out.println("Deleting item: " + existingDetail.getXitem());
-                        receiveDetailRepository.delete(existingDetail);
+                        returnDetailRepository.delete(existingDetail);
                     }
                 }
             }
 
-            return ResponseEntity.ok(grnNumber);
+            return ResponseEntity.ok(rtnNumber);
         }catch(IllegalArgumentException ex){
             throw ex;
         }catch (Exception ex) {
@@ -214,42 +196,38 @@ public class ReturnController extends BaseController<ReturnHeader, ReturnHeaderI
 
 
 
-    @GetMapping("/{zid}/{grnNumber}")
-    public ResponseEntity<?> getGrnData(@PathVariable int zid, @PathVariable String grnNumber) {
-        // Fetch the GRN header
-        GrnHeaderWithSupplierDto dto = pogrnheaderRepository.findHeaderWithCustomerName(zid, grnNumber);
+    @GetMapping("/{zid}/{rtnNumber}")
+    public ResponseEntity<?> getGrnData(@PathVariable int zid, @PathVariable String rtnNumber) {
+        HeaderCusDTO dto = returnHeaderRepository.findHeaderWithCustomerName(zid, rtnNumber);
 
         if (dto  == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("GRN not found with number: " + grnNumber);
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Return not found with number: " + rtnNumber);
         }
 
-        ReturnHeader header = dto.getHeader();
+        Returnheader header = dto.getReturnHeader();
         String supName = dto.getSupplierName();
 
-        // Fetch GRN details with associated item data
-        List<Object[]> detailsWithItems = productRepository.findDetailsWithItem(zid, grnNumber);
+        List<Object[]> detailsWithItems = returnDetailRepository.findDetailsWithItem(zid, rtnNumber);
 
-        // Map the results to a response structure
-        List<GrnDetailResponse> detailResponses = detailsWithItems.stream()
+        List<DetailResponse> detailResponses = detailsWithItems.stream()
                 .map(row -> {
-                    Receivedetail detail = (Receivedetail) row[0];
+                    ReturnDetail detail = (ReturnDetail) row[0];
                     Product item = (Product) row[1];
 
                     // Create a response object with both Receivedetail and Item data
-                    GrnDetailResponse detailResponse = new GrnDetailResponse();
+                    DetailResponse detailResponse = new DetailResponse();
                     detailResponse.setXitem(detail.getXitem());
                     detailResponse.setXdesc(item.getXdesc());
-                    detailResponse.setXqtygrn(detail.getXqtygrn());
+                    detailResponse.setXqty(detail.getXqty());
                     detailResponse.setXrate(detail.getXrate());
                     detailResponse.setXlineamt(detail.getXlineamt());
-                    // Add more fields as necessary
 
                     return detailResponse;
                 })
                 .collect(Collectors.toList());
 
-        // Build the response
-        GrnResponse response = new GrnResponse();
+        HeaderResponse response = new HeaderResponse();
+        response.setXtrnxnum(header.getXtrnxnum());
         response.setXgrnnum(header.getXgrnnum());
         response.setXref(header.getXref());
         response.setXorg(supName);
@@ -265,8 +243,8 @@ public class ReturnController extends BaseController<ReturnHeader, ReturnHeaderI
     }
 
 
-    @GetMapping("/filteredGrnList/{zid}")
-    public Page<PogrnheaderXcusdto> getFilteredGrn(
+    @GetMapping("/filteredReturnList/{zid}")
+    public Page<HeaderXcusDto> getFilteredGrn(
             @PathVariable int zid,
             @RequestParam Optional<String> user,
             @RequestParam Optional<String> superior,
@@ -277,7 +255,7 @@ public class ReturnController extends BaseController<ReturnHeader, ReturnHeaderI
             @RequestParam Optional<String> xcus,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
-            @RequestParam(defaultValue = "xgrnnum") String sortBy,
+            @RequestParam(defaultValue = "xtrnxnum") String sortBy,
             @RequestParam(defaultValue = "true") boolean ascending) {
 
 
@@ -288,25 +266,25 @@ public class ReturnController extends BaseController<ReturnHeader, ReturnHeaderI
         String finalFromDate=fromDate.orElse("");
         String finalToDate=toDate.orElse("");
         String finalXcus=xcus.orElse("");
-        return service.getAllFilteredGrn(zid,allUser,finalSuperior,finalStatus,finalXwh,finalFromDate,finalToDate,finalXcus,page, size, sortBy, ascending);
+        return service.getAllFilteredReturn(zid,allUser,finalSuperior,finalStatus,finalXwh,finalFromDate,finalToDate,finalXcus,page, size, sortBy, ascending);
     }
 
 
-    @PostMapping("/confirmGRN")
-    public GrnRequest confirmGRN(@RequestBody ConfirmTrnDto confirmGrn) {
-        int zid = confirmGrn.getZid();
-        String zemail = confirmGrn.getZemail();
-        String xgrnnum = confirmGrn.getXgrnnum();
-        Date xdate = confirmGrn.getXdate();
-        String xwh = confirmGrn.getXwh();
-        int len = confirmGrn.getLen();
+    @PostMapping("/confirmReturn")
+    public Returnheader confirmReturn(@RequestBody ConfirmTrnDto confirmTrn) {
+        int zid = confirmTrn.getZid();
+        String zemail = confirmTrn.getZemail();
+        String trnnum = confirmTrn.getXtrnxnum();
+        Date xdate = confirmTrn.getXdate();
+        String xwh = confirmTrn.getXwh();
+        int len = confirmTrn.getLen();
 
-        return service.confirmGRN(zid, zemail, xgrnnum, xdate, xwh, len);
+        return service.confirmReturn(zid, zemail, trnnum, xdate, xwh, len);
     }
 
 
     @Override
-    protected CommonService<ReturnHeader, ReturnHeaderId> getService() {
+    protected CommonService<Returnheader, ReturnHeaderId> getService() {
         return service;
     }
 }

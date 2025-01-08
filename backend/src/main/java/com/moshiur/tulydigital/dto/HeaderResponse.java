@@ -1,0 +1,27 @@
+package com.moshiur.tulydigital.dto;
+
+import com.fasterxml.jackson.annotation.JsonFormat;
+import lombok.Data;
+
+import java.util.Date;
+import java.util.List;
+@Data
+public class HeaderResponse {
+    private String xgrnnum;
+    private String xstatusdoc;
+    private String xstatus;
+    private String xtrnxnum;
+    private String xref;
+    private String xorg;
+    private String xcusdesc;
+    private String xnote;
+    private String xwh;
+    private int zid;
+    private String xcus;
+    @JsonFormat(pattern = "yyyy-MM-dd")
+    private Date xdate;
+    private String zauserid;
+    private List<DetailResponse> details;
+
+}
+

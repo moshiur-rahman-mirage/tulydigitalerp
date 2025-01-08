@@ -2,16 +2,17 @@ package com.moshiur.tulydigital.model;
 import com.moshiur.tulydigital.id.ReturnHeaderId;
 import jakarta.persistence.*;
 import lombok.Data;
-import java.sql.Timestamp;
+
+import java.sql.Date;
+import java.time.LocalDateTime;
 
 @Data
 @Entity
 @IdClass(ReturnHeaderId.class)
 @Table(name = "returnheader")
-public class ReturnHeader {
+public class Returnheader {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "zid")
     private Integer zid;
 
@@ -19,10 +20,10 @@ public class ReturnHeader {
     private String xtrnxnum;
 
     @Column(name = "ztime")
-    private Timestamp ztime;
+    private LocalDateTime ztime;
 
     @Column(name = "zutime")
-    private Timestamp zutime;
+    private LocalDateTime zutime;
 
     @Column(name = "zauserid", length = 50)
     private String zauserid;
@@ -31,10 +32,12 @@ public class ReturnHeader {
     private String zuuserid;
 
     @Column(name = "xdate")
-    private Timestamp xdate;
+    private Date xdate;
 
     @Column(name = "xstatus", length = 50)
     private String xstatus;
+
+    private String xgrnnum;
 
     @Column(name = "xref", length = 50)
     private String xref;
@@ -48,12 +51,11 @@ public class ReturnHeader {
     @Column(name = "xstatusap", length = 50)
     private String xstatusap;
 
-    @Column(name = "xdiscf", precision = 20, scale = 2)
     private Double xdiscf;
 
     @Column(name = "xcus", length = 250)
     private String xcus;
 
     @Column(name = "xprepdate")
-    private Timestamp xprepdate;
+    private Date xprepdate;
 }

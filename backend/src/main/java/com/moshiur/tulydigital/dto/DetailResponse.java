@@ -5,10 +5,11 @@ import lombok.Data;
 import java.math.BigDecimal;
 
 @Data
-public class GrnDetailResponse {
+public class DetailResponse {
     private String xitem;
     private String xdesc;
     private BigDecimal xqtygrn;
+    private BigDecimal xqty;
     private BigDecimal xrate;
     private BigDecimal xlineamt;
 

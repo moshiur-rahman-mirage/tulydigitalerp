@@ -29,6 +29,8 @@ public interface ProductRepository extends JpaRepository<Product, ProductId> {
             "WHERE d.zid = :zid AND d.xgrnnum = :xgrnnum")
     List<Object[]> findDetailsWithItem(@Param("zid") int zid, @Param("xgrnnum") String xgrnnum);
 
+
+
     boolean existsByXdescAndZidAndXitemNot(String xdesc, Integer zid, String xitem);
 }
 

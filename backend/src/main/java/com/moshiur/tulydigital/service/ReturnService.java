@@ -1,11 +1,8 @@
 package com.moshiur.tulydigital.service;
 
-import com.moshiur.tulydigital.dto.GrnRequest;
+import com.moshiur.tulydigital.dto.HeaderXcusDto;
 import com.moshiur.tulydigital.id.ReturnHeaderId;
-import com.moshiur.tulydigital.model.ReturnHeader;
-import com.moshiur.tulydigital.dto.PogrnheaderXcusdto;
-import com.moshiur.tulydigital.id.ReceiveHeaderId;
-import com.moshiur.tulydigital.model.Receiveheader;
+import com.moshiur.tulydigital.model.Returnheader;
 
 import com.moshiur.tulydigital.repository.ReturnHeaderRepository;
 import jakarta.persistence.EntityManager;
@@ -20,18 +17,15 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.SqlParameter;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.core.simple.SimpleJdbcCall;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import javax.sql.DataSource;
-import java.sql.Timestamp;
 import java.sql.Types;
-import java.time.LocalDateTime;
 import java.util.*;
 
 
 @Service
-public class ReturnService extends CommonServiceImpl<ReturnHeader, ReturnHeaderId>{
+public class ReturnService extends CommonServiceImpl<Returnheader, ReturnHeaderId>{
 
     @Autowired
     private ReturnHeaderRepository returnHeaderRepository;
@@ -67,7 +61,7 @@ public class ReturnService extends CommonServiceImpl<ReturnHeader, ReturnHeaderI
 
 
 
-    public ReturnHeader createReturn(ReturnHeader returnHeader) {
+    public Returnheader createReturn(Returnheader returnHeader) {
 //            String generatedKey=primaryKeyService.getGeneratedPrimaryKey(receiveheader.getZid(),"GRN Number","GRN-",6);
         String generatedKey=generateTransactionNumber("returnheader","xtrnxnum","RTN-",6);
         returnHeader.setXtrnxnum(generatedKey);
@@ -79,14 +73,14 @@ public class ReturnService extends CommonServiceImpl<ReturnHeader, ReturnHeaderI
 
 
 
-    public ReturnHeader confirmReturn(int zid, String user, String trnnum, Date date, String wh, int trnlength) {
+    public Returnheader confirmReturn(int zid, String user, String trnnum, Date date, String wh, int trnlength) {
         try {
             String callSql = "CALL return_confirm(?, ?, ?, ?, ?, ?)";
             jdbcTemplate.update(callSql, zid, user, trnnum, date, wh, trnlength);
 
             String fetchSql = "SELECT xtrnxnum, xstatus FROM returnheader WHERE zid = ? AND xtrnxnum = ?";
             return jdbcTemplate.queryForObject(fetchSql, new Object[]{zid, trnnum}, (rs, rowNum) -> {
-                ReturnHeader response = new ReturnHeader();
+                Returnheader response = new Returnheader();
                 response.setXtrnxnum(rs.getString("xtrnxnum"));
                 response.setXstatus(rs.getString("xstatus"));
                 return response;
@@ -108,33 +102,33 @@ public class ReturnService extends CommonServiceImpl<ReturnHeader, ReturnHeaderI
     }
 
     @Override
-    public JpaRepository<ReturnHeader, ReturnHeaderId> getRepository() {
+    public JpaRepository<Returnheader, ReturnHeaderId> getRepository() {
         return returnHeaderRepository;
     }
 
     @Override
     protected String getTableName() {
-        return "ReturnHeader";
+        return "Returnheader";
     }
 
     @Override
-    protected RowMapper<ReturnHeader> getRowMapper() {
-        return new BeanPropertyRowMapper<>(ReturnHeader.class);
+    protected RowMapper<Returnheader> getRowMapper() {
+        return new BeanPropertyRowMapper<>(Returnheader.class);
     }
 
 
 
 
-    public Page<PogrnheaderXcusdto> getAllFilteredGrn(
+    public Page<HeaderXcusDto> getAllFilteredReturn(
             int zid, String user, String superior, String status,
             String xwh, String fromDate, String toDate, String xcus,
             int page, int size, String sortBy, boolean ascending) {
 
-        // Build the base SQL query
-        StringBuilder sql = new StringBuilder("SELECT new com.moshiur.tulydigital.dto.PogrnheaderXcusdto(" +
-                "p.zid, p.xgrnnum, p.xdate, s.xcus, s.xorg, p.xwh, x.xlong, p.xstatusgrn, " +
+
+        StringBuilder sql = new StringBuilder("SELECT new com.moshiur.tulydigital.dto.HeaderXcusDto(" +
+                "p.zid,p.xtrnxnum, p.xgrnnum, p.xdate, s.xcus, s.xorg, p.xwh, x.xlong, p.xstatus, " +
                 "p.zauserid, p.zauserid) " +
-                "FROM Receiveheader p " +
+                "FROM Returnheader p " +
                 "left JOIN Party s ON p.zid = s.zid AND p.xcus = s.xcus " +
                 "left JOIN Xcodes x ON p.zid = x.zid AND p.xwh = x.xcode AND x.xtype = 'Branch' " +
                 "WHERE p.zid = :zid");
@@ -142,7 +136,7 @@ public class ReturnService extends CommonServiceImpl<ReturnHeader, ReturnHeaderI
         // Add conditions dynamically based on parameters
         if (user != null && !user.isEmpty()) sql.append(" AND p.zauserid = :user");
         if (superior != null && !superior.isEmpty()) sql.append(" AND p.xsuperiorsp = :superior");
-        if (status != null && !status.isEmpty()) sql.append(" AND p.xstatusgrn = :status");
+        if (status != null && !status.isEmpty()) sql.append(" AND p.xstatus = :status");
         if (xwh != null && !xwh.isEmpty()) sql.append(" AND p.xwh = :xwh");
         if (xcus != null && !xcus.isEmpty()) sql.append(" AND p.xcus = :xcus");
         if (fromDate != null && !fromDate.isEmpty()) sql.append(" AND p.xdate >= :fromDate");
@@ -169,11 +163,11 @@ public class ReturnService extends CommonServiceImpl<ReturnHeader, ReturnHeaderI
         if (sortBy != null && !sortBy.isEmpty()) {
             sql.append(" ORDER BY ").append(sortBy).append(ascending ? " ASC" : " DESC");
         }else {
-            sql.append(" ORDER BY p.xgrnnum ASC"); // Default sorting if no sortBy provided
+            sql.append(" ORDER BY p.xtrnxnum ASC"); // Default sorting if no sortBy provided
         }
 
         // Data query with pagination
-        TypedQuery<PogrnheaderXcusdto> query = entityManager.createQuery(sql.toString(), PogrnheaderXcusdto.class);
+        TypedQuery<HeaderXcusDto> query = entityManager.createQuery(sql.toString(), HeaderXcusDto.class);
         query.setParameter("zid", zid);
         if (user != null && !user.isEmpty()) query.setParameter("user", user);
         if (superior != null && !superior.isEmpty()) query.setParameter("superior", superior);
@@ -186,7 +180,7 @@ public class ReturnService extends CommonServiceImpl<ReturnHeader, ReturnHeaderI
         query.setFirstResult(page * size);
         query.setMaxResults(size);
 
-        List<PogrnheaderXcusdto> results = query.getResultList();
+        List<HeaderXcusDto> results = query.getResultList();
 
         return new PageImpl<>(results, PageRequest.of(page, size), totalRecords);
     }

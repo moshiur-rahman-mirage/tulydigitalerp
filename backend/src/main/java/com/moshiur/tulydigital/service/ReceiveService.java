@@ -1,8 +1,8 @@
 package com.moshiur.tulydigital.service;
 
-import com.moshiur.tulydigital.dto.GrnRequest;
+import com.moshiur.tulydigital.dto.HeaderRequest;
+import com.moshiur.tulydigital.dto.HeaderXcusDto;
 import com.moshiur.tulydigital.repository.ReceiveRepository;
-import com.moshiur.tulydigital.dto.PogrnheaderXcusdto;
 import com.moshiur.tulydigital.id.ReceiveHeaderId;
 import com.moshiur.tulydigital.model.Receiveheader;
 
@@ -78,7 +78,7 @@ import java.util.*;
 
 
 
-    public GrnRequest confirmGRN(int zid, String user, String grnnum, Date date, String wh, int trnlength) {
+    public HeaderRequest confirmGRN(int zid, String user, String grnnum, Date date, String wh, int trnlength) {
         try {
             // Execute the stored procedure
             String callSql = "CALL receive_confirm(?, ?, ?, ?, ?, ?)";
@@ -87,7 +87,7 @@ import java.util.*;
             // Fetch the updated GRN details
             String fetchSql = "SELECT xgrnnum, xstatusgrn FROM receiveheader WHERE zid = ? AND xgrnnum = ?";
             return jdbcTemplate.queryForObject(fetchSql, new Object[]{zid, grnnum}, (rs, rowNum) -> {
-                GrnRequest response = new GrnRequest();
+                HeaderRequest response = new HeaderRequest();
                 response.setXgrnnum(rs.getString("xgrnnum"));
                 response.setXstatusgrn(rs.getString("xstatusgrn"));
                 return response;
@@ -126,13 +126,13 @@ import java.util.*;
 
 
 
-    public Page<PogrnheaderXcusdto> getAllFilteredGrn(
+    public Page<HeaderXcusDto> getAllFilteredGrn(
             int zid, String user, String superior, String status,
             String xwh, String fromDate, String toDate, String xcus,
             int page, int size, String sortBy, boolean ascending) {
 
         // Build the base SQL query
-        StringBuilder sql = new StringBuilder("SELECT new com.moshiur.tulydigital.dto.PogrnheaderXcusdto(" +
+        StringBuilder sql = new StringBuilder("SELECT new com.moshiur.tulydigital.dto.HeaderXcusDto(" +
                 "p.zid, p.xgrnnum, p.xdate, s.xcus, s.xorg, p.xwh, x.xlong, p.xstatusgrn, " +
                 "p.zauserid, p.zauserid) " +
                 "FROM Receiveheader p " +
@@ -174,7 +174,7 @@ import java.util.*;
         }
 
         // Data query with pagination
-        TypedQuery<PogrnheaderXcusdto> query = entityManager.createQuery(sql.toString(), PogrnheaderXcusdto.class);
+        TypedQuery<HeaderXcusDto> query = entityManager.createQuery(sql.toString(), HeaderXcusDto.class);
         query.setParameter("zid", zid);
         if (user != null && !user.isEmpty()) query.setParameter("user", user);
         if (superior != null && !superior.isEmpty()) query.setParameter("superior", superior);
@@ -187,7 +187,7 @@ import java.util.*;
         query.setFirstResult(page * size);
         query.setMaxResults(size);
 
-        List<PogrnheaderXcusdto> results = query.getResultList();
+        List<HeaderXcusDto> results = query.getResultList();
 
         return new PageImpl<>(results, PageRequest.of(page, size), totalRecords);
     }
