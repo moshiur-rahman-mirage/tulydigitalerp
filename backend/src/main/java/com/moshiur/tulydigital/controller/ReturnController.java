@@ -56,7 +56,6 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
         header.setXtrnxnum(generatedKey);
         header.setXcus(headerRequest.getXcus());
         header.setXdate(headerRequest.getXdate());
-        header.setZtime(LocalDateTime.now());
         header.setZauserid(headerRequest.getZauserid());
         returnHeaderRepository.save(header);
 
@@ -72,8 +71,6 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
             detail.setXrate(item.getXrate());
             detail.setXrate(item.getXrate());
             detail.setXlineamt(item.getXqty().multiply(item.getXrate()));
-            detail.setZtime(LocalDateTime.now());
-            detail.setZutime(LocalDateTime.now());
             returnDetailRepository.save(detail);
         }
 
@@ -128,7 +125,6 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
             existingHeader.setXwh(headerRequest.getXwh());
             existingHeader.setXcus(headerRequest.getXcus());
             existingHeader.setXdate(headerRequest.getXdate());
-            existingHeader.setZutime(LocalDateTime.now());
 
             returnHeaderRepository.save(existingHeader);
 
@@ -159,7 +155,6 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
                     detail.setXrate(item.getXrate());
                     detail.setXrate(item.getXrate());
                     detail.setXlineamt(item.getXqty().multiply(item.getXrate()));
-                    detail.setZutime(LocalDateTime.now());
                     returnDetailRepository.save(detail);
                 } else {
                     System.out.println("Adding new item: " + item.getXitem());
@@ -171,8 +166,6 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
                     newDetail.setXqty(item.getXqty());
                     newDetail.setXrate(item.getXrate());
                     newDetail.setXlineamt(item.getXqty().multiply(item.getXrate()));
-                    newDetail.setZtime(LocalDateTime.now());
-                    newDetail.setZutime(LocalDateTime.now());
                     returnDetailRepository.save(newDetail);
                 }
 

@@ -68,8 +68,7 @@ import java.util.*;
 //            String generatedKey=primaryKeyService.getGeneratedPrimaryKey(receiveheader.getZid(),"GRN Number","GRN-",6);
             String generatedKey=generateTransactionNumber("receiveheader","xgrnnum","GRN-",6);
             receiveheader.setXgrnnum(generatedKey);
-            receiveheader.setZauserid(SecurityContextHolder.getContext().getAuthentication().getName());
-            receiveheader.setZtime(LocalDateTime.now());
+
             receiveheader.setXstatusgrn("Open");
             return repository.save(receiveheader);
         }

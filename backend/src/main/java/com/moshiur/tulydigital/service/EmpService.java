@@ -60,7 +60,6 @@ public class EmpService extends CommonServiceImpl<Employee, EmpId> {
         }
         String generatedKey = primaryKeyService.getGeneratedPrimaryKey(pdmst.getZid(), "Staff ID", "EID-", 4);
         pdmst.setXstaff("1" + generatedKey.substring(Math.max(0, generatedKey.length() - 4)));
-        pdmst.setZtime(LocalDateTime.now());
         pdmst.setZauserid(SecurityContextHolder.getContext().getAuthentication().getName());
 
         return save(pdmst);

@@ -33,7 +33,6 @@ public class CacusController extends BaseController<Party, PartyId> {
     public Party createCacus(@RequestBody Party party) {
         String generatedKey = primaryKeyService.getGeneratedPrimaryKey(party.getZid(), "Party Code", "PAR-", 6);
         party.setXcus(generatedKey);
-        party.setZtime(LocalDateTime.now());
         party.setZauserid(SecurityContextHolder.getContext().getAuthentication().getName());
         return cacusService.save(party);
     }

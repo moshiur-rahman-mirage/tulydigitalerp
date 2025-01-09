@@ -63,8 +63,6 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
         header.setXgrnnum(generatedKey);
         header.setXcus(headerRequest.getXcus());
         header.setXdate(headerRequest.getXdate());
-        header.setZtime(LocalDateTime.now());
-        header.setZauserid(headerRequest.getZauserid());
 
         pogrnheaderRepository.save(header);
 
@@ -80,8 +78,6 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
             detail.setXrate(item.getXrate());
             detail.setXrategrn(item.getXrate());
             detail.setXlineamt(item.getXqtygrn().multiply(item.getXrate()));
-            detail.setZtime(LocalDateTime.now());
-            detail.setZutime(LocalDateTime.now());
             receiveDetailRepository.save(detail);
         }
 
@@ -138,7 +134,6 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
             existingHeader.setXwh(headerRequest.getXwh());
             existingHeader.setXcus(headerRequest.getXcus());
             existingHeader.setXdate(headerRequest.getXdate());
-            existingHeader.setZutime(LocalDateTime.now());
 
             pogrnheaderRepository.save(existingHeader);
 
@@ -170,7 +165,6 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
                     detail.setXrate(item.getXrate());
                     detail.setXrategrn(item.getXrate());
                     detail.setXlineamt(item.getXqtygrn().multiply(item.getXrate()));
-                    detail.setZutime(LocalDateTime.now());
                     receiveDetailRepository.save(detail);
                 } else {
                     // Add new item
@@ -183,8 +177,6 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
                     newDetail.setXqtygrn(item.getXqtygrn());
                     newDetail.setXrate(item.getXrate());
                     newDetail.setXlineamt(item.getXqtygrn().multiply(item.getXrate()));
-                    newDetail.setZtime(LocalDateTime.now());
-                    newDetail.setZutime(LocalDateTime.now());
                     receiveDetailRepository.save(newDetail);
                 }
 
@@ -254,7 +246,6 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
         response.setZid(header.getZid());
         response.setXcus(header.getXcus());
         response.setXdate(header.getXdate());
-        response.setZauserid(header.getZauserid());
         response.setDetails(detailResponses);
         return ResponseEntity.ok(response);
     }
