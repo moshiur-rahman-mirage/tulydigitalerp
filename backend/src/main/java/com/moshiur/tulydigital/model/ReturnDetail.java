@@ -1,6 +1,7 @@
 package com.moshiur.tulydigital.model;
 
 import com.moshiur.tulydigital.id.ReturnDetailId;
+import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Data;
 import java.math.BigDecimal;
@@ -10,7 +11,7 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "returndetail", schema = "public")
 @IdClass(ReturnDetailId.class)
-public class ReturnDetail {
+public class ReturnDetail extends BaseEntity {
 
     @Id
     @Column(name = "zid", nullable = false)
@@ -23,17 +24,6 @@ public class ReturnDetail {
     @Column(name = "xrow", nullable = false)
     private Integer xrow;
 
-    @Column(name = "ztime")
-    private LocalDateTime ztime;
-
-    @Column(name = "zutime")
-    private LocalDateTime zutime;
-
-    @Column(name = "zauserid", length = 50)
-    private String zauserid;
-
-    @Column(name = "zuuserid", length = 50)
-    private String zuuserid;
 
     @Column(name = "xitem", length = 50)
     private String xitem;

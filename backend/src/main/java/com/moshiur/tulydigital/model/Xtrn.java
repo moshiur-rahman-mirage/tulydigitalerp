@@ -2,6 +2,7 @@ package com.moshiur.tulydigital.model;
 
 
 import com.moshiur.tulydigital.id.XtrnId;
+import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -11,7 +12,7 @@ import java.time.LocalDateTime;
 @Table(name = "xtrn", schema = "dbo")
 @Data
 @IdClass(XtrnId.class)
-public class Xtrn {
+public class Xtrn extends BaseEntity {
     @Id
     private int zid;
 
@@ -21,10 +22,7 @@ public class Xtrn {
     @Id
     private String xtrn;
 
-    private LocalDateTime ztime;
-    private LocalDateTime zutime;
-    private String zauserid;
-    private String zuuserid;
+
     private String xaction;
     private String xdesc;
     private Integer xnum;
@@ -33,7 +31,6 @@ public class Xtrn {
     private String zactive;
     private String xacc;
 
-    // Getters and setters
-    // Constructors
+
 }
 

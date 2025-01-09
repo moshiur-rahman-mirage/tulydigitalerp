@@ -33,7 +33,6 @@ public abstract class BaseEntity implements Serializable {
 
     @PreUpdate
     protected void onUpdate() {
-        // Set zuuserid on update
         this.zuuserid = getCurrentUserId();
         this.zutime = LocalDateTime.now();
         System.out.println("onUpdat3e invoked: zuuserid = " + zuuserid + ", zutime = " + zutime);

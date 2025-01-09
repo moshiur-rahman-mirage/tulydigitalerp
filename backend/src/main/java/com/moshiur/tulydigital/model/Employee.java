@@ -19,17 +19,6 @@ public class Employee extends BaseEntity {
     @Column(name = "zid")
     private int zid;
 
-    @Column(name = "ztime")
-    private LocalDateTime ztime;
-
-    @Column(name = "zutime")
-    private LocalDateTime zutime;
-
-    @Column(name = "zauserid")
-    private String zauserid;
-
-    @Column(name = "zuuserid")
-    private String zuuserid;
 
     @Id
     @Column(name = "xstaff")

@@ -1,6 +1,7 @@
 package com.moshiur.tulydigital.model;
 
 import com.moshiur.tulydigital.id.XcodesId;
+import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Data;
 import org.springframework.data.annotation.CreatedBy;
@@ -14,9 +15,8 @@ import java.time.LocalDateTime;
 @Data
 @Entity
 @Table(name = "xcodes")
-@EntityListeners(AuditingEntityListener.class)
-@IdClass(XcodesId.class) // For composite primary key
-public class Xcodes {
+@IdClass(XcodesId.class)
+public class Xcodes extends BaseEntity {
 
     @Id
     @Column(name = "zid")
@@ -30,20 +30,8 @@ public class Xcodes {
     @Column(name = "xcode")
     private String xcode;
 
-    @Column(nullable = false, updatable = false)
-    @CreatedDate
-    private LocalDateTime ztime;
 
-    @LastModifiedDate
-    @Column(name = "zutime")
-    private LocalDateTime zutime;
 
-    @CreatedBy
-    @Column(name = "zauserid")
-    private String zauserid;
-    @LastModifiedBy
-    @Column(name = "zuuserid")
-    private String zuuserid;
 
     @Column(name = "xlong")
 //    @NotBlank(message = "'Description' field is required.")
@@ -79,22 +67,5 @@ public class Xcodes {
         return xtype;
     }
 
-    public LocalDateTime getZtime() {
-        return ztime;
-    }
-
-    public LocalDateTime getZutime() {
-        return zutime;
-    }
-
-    @PrePersist
-    protected void onCreate() {
-        this.ztime = LocalDateTime.now(); // Set current timestamp during insert
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        this.zutime = LocalDateTime.now(); // Update timestamp during update
-    }
 }
 

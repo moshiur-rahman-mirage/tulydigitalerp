@@ -1,6 +1,7 @@
 package com.moshiur.tulydigital.model;
 
 import com.moshiur.tulydigital.id.PogrndetailId;
+import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -11,19 +12,8 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "receivedetail")
 @IdClass(PogrndetailId.class)
-public class Receivedetail {
+public class Receivedetail extends BaseEntity {
 
-    @Column(name = "ztime")
-    private LocalDateTime ztime;
-
-    @Column(name = "zutime")
-    private LocalDateTime zutime;
-
-    @Column(name = "zauserid")
-    private String zauserid;
-
-    @Column(name = "zuuserid")
-    private String zuuserid;
 
     @Id
     @Column(name = "zid")

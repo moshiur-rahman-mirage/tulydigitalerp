@@ -14,10 +14,6 @@ import java.sql.Date;
 @IdClass(ReceiveHeaderId.class)
 public class Receiveheader {
 
-    private LocalDateTime ztime;
-    private LocalDateTime zutime;
-    private String zauserid;
-    private String zuuserid;
     @Id
     @Column(name = "zid")
     private int zid;

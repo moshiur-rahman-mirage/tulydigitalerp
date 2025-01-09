@@ -5,16 +5,18 @@ import com.moshiur.tulydigital.dto.ProductDTO;
 import com.moshiur.tulydigital.id.ProductId;
 import com.moshiur.tulydigital.model.Product;
 import com.moshiur.tulydigital.repository.ProductRepository;
-import com.moshiur.tulydigital.service.CaitemService;
+import com.moshiur.tulydigital.service.ProductService;
 import com.moshiur.tulydigital.service.CommonService;
 import com.moshiur.tulydigital.service.PrimaryKeyService;
+import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("api/items")
@@ -27,7 +29,7 @@ public class ProductController extends BaseController<Product, ProductId>{
     private ProductRepository productRepository;
 
     @Autowired
-    private CaitemService service;
+    private ProductService service;
     public ProductController(PrimaryKeyService primaryKeyService) {
         this.primaryKeyService = primaryKeyService;
     }
@@ -108,7 +110,14 @@ public class ProductController extends BaseController<Product, ProductId>{
     }
 
 
+    @GetMapping("/search")
+    public List<Product> search(
+            @RequestParam("zid") int zid,
+            @RequestParam("text") String searchText
+    ) {
+        return service.searchByText(zid, searchText);
 
+    }
 
 
     @PostMapping("/createOrUpdate")
@@ -121,6 +130,26 @@ public class ProductController extends BaseController<Product, ProductId>{
         }else{
             return updateItem(productDTO);
         }
+    }
+
+
+    @GetMapping("/filteredItem/{zid}")
+    public Page<ProductDTO> getFilteredItem(
+            @PathVariable int zid,
+            @RequestParam Optional<String> xgitem,
+            @RequestParam Optional<String> xcatitem,
+            @RequestParam Optional<String> xitem,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "xitem") String sortBy,
+            @RequestParam(defaultValue = "true") boolean ascending) {
+
+        String finalGitem = xgitem.orElse("");
+        String finalCatitem = xcatitem.orElse("");
+        String finalItem= xitem.orElse("");
+
+
+        return service.getAllFilteredItem(zid,finalGitem,finalCatitem,finalItem,page, size, sortBy, ascending);
     }
 
     @Override

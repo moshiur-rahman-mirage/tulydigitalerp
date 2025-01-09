@@ -21,10 +21,6 @@ public class Party extends BaseEntity {
     @Column(name = "xcus")
     private String xcus;
 
-    private LocalDateTime ztime;
-    private LocalDateTime zutime;
-    private String zuuserid;
-    private String zauserid;
     private String xorg;
     private String xgtype;
     private String xtype;

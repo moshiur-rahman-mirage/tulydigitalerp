@@ -2,6 +2,7 @@ package com.moshiur.tulydigital.model;
 
 
 import com.moshiur.tulydigital.id.XusersId;
+import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -11,23 +12,13 @@ import java.time.LocalDateTime;
 @Entity
 @Table
 @IdClass(XusersId.class)
-public class Xusers {
+public class Xusers extends BaseEntity {
 
     @Id
     @Column(name = "zid", insertable = true, updatable = false)
     private int zid;
 
-    @Column(name="ztime")
-    private LocalDateTime ztime;
 
-    @Column(name="zutime")
-    private LocalDateTime zutime;
-
-    @Column(name="zauserid")
-    private String zauserid;
-
-    @Column(name="zuuserid")
-    private String zuuserid;
 
     @Id
     @Column(name = "zemail")
@@ -62,21 +53,4 @@ public class Xusers {
         return zemail;
     }
 
-    public LocalDateTime getZtime() {
-        return ztime;
-    }
-
-    public LocalDateTime getZutime() {
-        return zutime;
-    }
-
-    @PrePersist
-    protected void onCreate() {
-        this.ztime = LocalDateTime.now(); // Set current timestamp during insert
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        this.zutime = LocalDateTime.now();
-    }
     }

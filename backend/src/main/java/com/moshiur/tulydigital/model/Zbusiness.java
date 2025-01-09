@@ -1,18 +1,18 @@
 package com.moshiur.tulydigital.model;
 
+import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "zbusiness")
-public class Zbusiness {
+public class Zbusiness extends BaseEntity {
 
     @Id
     @Column(name = "zid", insertable = false, updatable = false)
     private Integer zid;
 
-    private LocalDateTime ztime;
-    private LocalDateTime zutime;
+
 
     private String xshort;
     private String xtaxnum;
@@ -34,8 +34,6 @@ public class Zbusiness {
     private String zactive;
     private String zemail;
     private String xmadd;
-    private String zauserid;
-    private String zuuserid;
     private String zaip;
     private String zuip;
     private String xsignatory;
@@ -79,21 +77,7 @@ public class Zbusiness {
         this.zid = zid;
     }
 
-    public LocalDateTime getZtime() {
-        return ztime;
-    }
 
-    public void setZtime(LocalDateTime ztime) {
-        this.ztime = ztime;
-    }
-
-    public LocalDateTime getZutime() {
-        return zutime;
-    }
-
-    public void setZutime(LocalDateTime zutime) {
-        this.zutime = zutime;
-    }
 
     public String getXshort() {
         return xshort;
@@ -255,21 +239,6 @@ public class Zbusiness {
         this.xmadd = xmadd;
     }
 
-    public String getZauserid() {
-        return zauserid;
-    }
-
-    public void setZauserid(String zauserid) {
-        this.zauserid = zauserid;
-    }
-
-    public String getZuuserid() {
-        return zuuserid;
-    }
-
-    public void setZuuserid(String zuuserid) {
-        this.zuuserid = zuuserid;
-    }
 
     public String getZaip() {
         return zaip;

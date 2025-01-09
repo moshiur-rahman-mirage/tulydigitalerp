@@ -20,7 +20,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 @Service
-public class CaitemService extends CommonServiceImpl<Product, ProductId> {
+public class ProductService extends CommonServiceImpl<Product, ProductId> {
     private final ProductRepository productRepository;
     private final PrimaryKeyService primaryKeyService;
     private final NamedParameterJdbcTemplate jdbcTemplate;
@@ -29,9 +29,9 @@ public class CaitemService extends CommonServiceImpl<Product, ProductId> {
 
 
     @Autowired
-    public CaitemService(ProductRepository productRepository,
-                         PrimaryKeyService primaryKeyService,
-                         NamedParameterJdbcTemplate jdbcTemplate) {
+    public ProductService(ProductRepository productRepository,
+                          PrimaryKeyService primaryKeyService,
+                          NamedParameterJdbcTemplate jdbcTemplate) {
         this.productRepository = productRepository;
         this.primaryKeyService = primaryKeyService;
         this.jdbcTemplate = jdbcTemplate;

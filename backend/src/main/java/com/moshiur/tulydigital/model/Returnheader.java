@@ -1,5 +1,6 @@
 package com.moshiur.tulydigital.model;
 import com.moshiur.tulydigital.id.ReturnHeaderId;
+import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -10,7 +11,7 @@ import java.time.LocalDateTime;
 @Entity
 @IdClass(ReturnHeaderId.class)
 @Table(name = "returnheader")
-public class Returnheader {
+public class Returnheader extends BaseEntity {
 
     @Id
     @Column(name = "zid")
@@ -19,17 +20,6 @@ public class Returnheader {
     @Column(name = "xtrnxnum", nullable = false)
     private String xtrnxnum;
 
-    @Column(name = "ztime")
-    private LocalDateTime ztime;
-
-    @Column(name = "zutime")
-    private LocalDateTime zutime;
-
-    @Column(name = "zauserid", length = 50)
-    private String zauserid;
-
-    @Column(name = "zuuserid", length = 50)
-    private String zuuserid;
 
     @Column(name = "xdate")
     private Date xdate;
