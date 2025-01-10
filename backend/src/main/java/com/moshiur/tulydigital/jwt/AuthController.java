@@ -3,10 +3,9 @@ package com.moshiur.tulydigital.jwt;
 import com.moshiur.tulydigital.model.Employee;
 import com.moshiur.tulydigital.model.Xusers;
 import com.moshiur.tulydigital.model.Zbusiness;
-import com.moshiur.tulydigital.service.ZbusinessService;
 import com.moshiur.tulydigital.service.EmpService;
 import com.moshiur.tulydigital.service.XusersService;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.moshiur.tulydigital.service.ZbusinessService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -17,6 +16,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -26,14 +26,8 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final JwtTokenUtil jwtTokenUtil;
     private final UserDetailsService userDetailsService;
-
-    @Autowired
     private final XusersService service;
-
-    @Autowired
     private final EmpService empService;
-
-    @Autowired
     private final ZbusinessService zbusinessService;
 
     public AuthController(
@@ -62,37 +56,32 @@ public class AuthController {
                 )
         );
 
-        // Get the authenticated user's username (email in this case)
         String username = ((UserDetails) authentication.getPrincipal()).getUsername();
-
-        // Fetch the user details from the database
         Xusers user = service.findByZemail(username);
         Employee employee = empService.findByZidAndXstaff(user.getZid(), user.getXstaff());
         Zbusiness zbusiness = zbusinessService.findByZid(user.getZid());
 
-        // Load UserDetails for token generation
-        UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+        // Generate JWT token with roles
+//        List<String> roles = List.of(user.getXrole());
+        List<String> roles = user.getXrole() != null ? List.of(user.getXrole()) : List.of("GUEST");
+        System.out.println(roles+"rols is ");
+        String token = jwtTokenUtil.generateTokenWithRoles(username, roles);
 
-        // Generate the JWT token
-        String token = jwtTokenUtil.generateToken(userDetails);
-
-        // Prepare the response with additional fields
+        // Prepare the response
         Map<String, Object> response = new HashMap<>();
         response.put("token", token);
         response.put("zid", user.getZid());
         response.put("xwh", user.getXwh());
         response.put("xname", employee != null ? employee.getXname() : user.getZemail());
-        response.put("xroles", user.getXrole());
+        response.put("xroles", roles);
         response.put("zorg", zbusiness.getZorg());
 
-        System.out.println(response);
         return ResponseEntity.ok(response);
     }
 
     @GetMapping("/validate")
     public ResponseEntity<?> validateToken(@RequestHeader("Authorization") String token) {
         try {
-            // Extract token from "Bearer <token>" format
             if (token.startsWith("Bearer ")) {
                 token = token.substring(7);
             }
@@ -101,13 +90,9 @@ public class AuthController {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid token");
             }
 
-            // Get username from token
             String username = jwtTokenUtil.extractUsername(token);
-
-            // Fetch user details (optional)
             Xusers user = service.findByZemail(username);
 
-            // Respond with user details
             return ResponseEntity.ok(user);
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Token validation failed");

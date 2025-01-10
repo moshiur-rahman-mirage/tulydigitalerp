@@ -53,7 +53,9 @@ public class SecurityConfig {
                         .requestMatchers("/public/**", "/status", "/error").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN") // Check for "ADMIN" authority
                         .requestMatchers("/user/**").hasAnyRole("USER", "ADMIN") // Check for "USER" or "ADMIN" authority
-                        .requestMatchers("/api/items").hasAnyRole("USER", "ADMIN")
+//                        .requestMatchers("/api/items/**").hasRole( "ADMIN")
+                        .requestMatchers("/api/items/**").hasRole("ADMIN")
+
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session
