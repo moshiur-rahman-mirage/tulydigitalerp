@@ -2,11 +2,13 @@ package com.moshiur.tulydigital.model;
 
 
 import com.moshiur.tulydigital.id.XusersId;
+import com.moshiur.tulydigital.rbac.Role;
 import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Data;
 
-import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
 
 @Data
 @Entity
@@ -41,16 +43,8 @@ public class Xusers extends BaseEntity {
     @Column(name="xwh")
     private String xwh;
 
+    @Transient
+    private Set<Role> roles = new HashSet<>();
 
-    public Integer getZid() {
-        return zid;
-    }
-    public void setZid(Integer zid) {
-        this.zid = zid;
-    }
-
-    public String getZemail() {
-        return zemail;
-    }
 
     }

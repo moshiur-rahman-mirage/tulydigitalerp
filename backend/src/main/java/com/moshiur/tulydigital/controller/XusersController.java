@@ -7,6 +7,7 @@ import com.moshiur.tulydigital.service.CommonService;
 import com.moshiur.tulydigital.service.XusersService;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -35,11 +36,11 @@ public class XusersController extends BaseController<Xusers,XusersId>{
         } else if (xusers.getXpassword().length() < 4) {
             return ResponseEntity.badRequest().body("Validation failed: Password must be at least 4 characters long.");
         }
-//        else if (service.existsByZidAndZemail(xusers.getZid(), xusers.getZemail())) {
-//            return ResponseEntity.badRequest().body("Validation failed: Login Id Already in used!");
-//        }
 
-        // Save the entity if validation passes
+        BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+        String encodedPassword = passwordEncoder.encode(xusers.getXpassword());
+        xusers.setXpassword(encodedPassword);
+
         Xusers savedUser = service.save(xusers);
         return ResponseEntity.ok(savedUser);
     }

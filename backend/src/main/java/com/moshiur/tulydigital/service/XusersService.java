@@ -1,6 +1,5 @@
 package com.moshiur.tulydigital.service;
 
-
 import com.moshiur.tulydigital.dto.XusersDTO;
 import com.moshiur.tulydigital.id.XusersId;
 import com.moshiur.tulydigital.model.Xusers;
@@ -34,8 +33,8 @@ public class XusersService extends CommonServiceImpl<Xusers,XusersId>{
     private EntityManager entityManager;
 
     public XusersService(NamedParameterJdbcTemplate jdbcTemplate,
-            XusersRepository repository) { super(jdbcTemplate);
-            this.repository = repository;
+                         XusersRepository repository) { super(jdbcTemplate);
+        this.repository = repository;
     }
 
     public boolean existsByZidAndZemailAndXstaff(Integer zid, String zemail, String xstaff) {
@@ -118,7 +117,7 @@ public class XusersService extends CommonServiceImpl<Xusers,XusersId>{
 
 
     public Page<XusersDTO> getAllUsers(
-          int zid,  int page, int size, String sortBy, boolean ascending) {
+            int zid,  int page, int size, String sortBy, boolean ascending) {
 
         // Base query for data and count
         StringBuilder baseQuery = new StringBuilder(
@@ -161,4 +160,3 @@ public class XusersService extends CommonServiceImpl<Xusers,XusersId>{
 
 
 }
-
