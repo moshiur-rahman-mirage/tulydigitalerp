@@ -40,7 +40,7 @@ export default function Item() {
   const [additionalParams, setAdditionalParams] = useState({});
   const [searchClicked, setSearchClicked] = useState(0);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = `api/products/filteredItem/${zid}`;
+  const apiUrl = `api/items/filteredItem/${zid}`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 
