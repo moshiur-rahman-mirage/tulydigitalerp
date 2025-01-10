@@ -37,12 +37,23 @@ public class XusersController extends BaseController<Xusers,XusersId>{
             return ResponseEntity.badRequest().body("Validation failed: Password must be at least 4 characters long.");
         }
 
-        BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
-        String encodedPassword = passwordEncoder.encode(xusers.getXpassword());
-        xusers.setXpassword(encodedPassword);
+//        BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+//        String encodedPassword = passwordEncoder.encode(xusers.getXpassword());
+//        xusers.setXpassword(encodedPassword);
+
+        if (!isBcryptEncoded(xusers.getXpassword())) {
+            BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+            String encodedPassword = passwordEncoder.encode(xusers.getXpassword());
+            xusers.setXpassword(encodedPassword);
+        }
+
 
         Xusers savedUser = service.save(xusers);
         return ResponseEntity.ok(savedUser);
+    }
+
+    private boolean isBcryptEncoded(String password) {
+        return password != null && (password.startsWith("$2a$") || password.startsWith("$2b$") || password.startsWith("$2y$"));
     }
 
     @PutMapping("/{zid}/{zemail}")

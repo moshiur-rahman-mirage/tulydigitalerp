@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -43,23 +44,32 @@ public class SecurityConfig {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
     }
 
-
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http.csrf(csrf -> csrf.disable())
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(authz -> authz
+                        // Public endpoints (no authentication required)
                         .requestMatchers("/auth/**").permitAll()
                         .requestMatchers("/public/**", "/status", "/error").permitAll()
-                        .requestMatchers("/admin/**").hasRole("ADMIN") // Check for "ADMIN" authority
-                        .requestMatchers("/user/**").hasAnyRole("USER", "ADMIN") // Check for "USER" or "ADMIN" authority
-//                        .requestMatchers("/api/items/**").hasRole( "ADMIN")
-                        .requestMatchers("/api/items/**").hasRole("ADMIN")
 
+                        // Admin-only endpoints
+                        .requestMatchers("/admin/**").hasRole("ADMIN")
+
+                        // User and admin endpoints
+                        .requestMatchers("/user/**").hasAnyRole("USER", "ADMIN")
+
+                        // Guest can only view data (read-only access for GET requests)
+                        .requestMatchers(HttpMethod.GET, "/api/**").hasAnyRole("GUEST", "USER", "ADMIN") // Guests can view data
+
+                        // Only ADMIN and USER can access other methods (POST, PUT, DELETE, etc.) under /api/**
+                        .requestMatchers("/api/**").hasAnyRole("ADMIN", "USER") // ADMIN and USER can access all methods
+
+                        // All other endpoints require authentication
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session
-                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS) // Stateless session
                 )
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint((request, response, authException) -> {
