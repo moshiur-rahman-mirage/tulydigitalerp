@@ -25,6 +25,7 @@ import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
 import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
 import { handleSearch } from "@/app/utils/handleSearch";
 import axiosInstance from "@/app/utils/axiosInstance";
+import Swal from "sweetalert2";
 
 export default function ReturnModal({ onClose, returnData, returnNumber }) {
   const [supDropdownOpen, setSupDropdownOpen] = useState("");
@@ -51,7 +52,7 @@ export default function ReturnModal({ onClose, returnData, returnNumber }) {
       zauserid: "",
       ztime: "",
       xtrnxnum: returnNumber,
-      xgrnnum:"",
+      xgrnnum: "",
       xcus: "",
       xcusdesc: "",
       xwh: "",
@@ -70,7 +71,7 @@ export default function ReturnModal({ onClose, returnData, returnNumber }) {
 
   useEffect(() => {
     if (returnData) {
-      console.log(returnData)
+      console.log(returnData);
       setFormData({
         heading: {
           zid: localStorage.getItem("zid"),
@@ -199,23 +200,34 @@ export default function ReturnModal({ onClose, returnData, returnNumber }) {
 
       console.log(response);
       if (response.status == "200") {
-        alert("GRN Confirmation successful!");
+        Swal.fire({
+          icon: "success",
+          title: "Success",
+          text: "Return confirmed successfully!",
+        });
 
         setFormData((prevFormData) => ({
           ...prevFormData,
           heading: {
             ...prevFormData.heading,
-            xstatusgrn: response.data.xstatusgrn,
+            xstatus: response.data.xstatus,
           },
         }));
       } else {
-        const error = await response.text(); // Read error message
-        console.error("Error confirming GRN:", error);
-        alert("Failed to confirm GRN.");
+        const errorMessage = err.response?.data?.message || "An error occurred";
+        Swal.fire({
+          icon: "error",
+          title: "Error",
+          text: errorMessage,
+        });
       }
     } catch (err) {
-      console.error("Request error:", err);
-      alert("Something went wrong.");
+      const error=err.response.data.message
+      Swal.fire({
+        icon: "error",
+        title: "Error",
+        text: error,
+      });
     }
   };
 
@@ -311,7 +323,7 @@ export default function ReturnModal({ onClose, returnData, returnNumber }) {
           zauserid: "",
           ztime: "",
           xtrnxnum: "",
-          xgrnnum:"",
+          xgrnnum: "",
           xcus: "",
           xcusdesc: "",
           xwh: "",
@@ -325,7 +337,6 @@ export default function ReturnModal({ onClose, returnData, returnNumber }) {
   };
 
   const handleSubmit = async (e) => {
-
     e.preventDefault();
 
     const transformFormData = (formData) => ({
@@ -347,10 +358,10 @@ export default function ReturnModal({ onClose, returnData, returnNumber }) {
 
     const requestBody = transformFormData(formData);
 
-
     try {
       const response = await axiosInstance.post(
-        "/api/return/createOrUpdate",requestBody,
+        "/api/return/createOrUpdate",
+        requestBody,
         {
           headers: {
             "Content-Type": "application/json",
@@ -410,7 +421,7 @@ export default function ReturnModal({ onClose, returnData, returnNumber }) {
       details: updatedProducts,
     }));
 
-    const apiSearchUrl = `api/products/${zid}/search?searchText=${query}&searchFields=xitem,xdesc,xunit`;
+    const apiSearchUrl = `api/items/${zid}/search?searchText=${query}&searchFields=xitem,xdesc,xunit`;
 
     handleSearch(
       query,
@@ -449,8 +460,6 @@ export default function ReturnModal({ onClose, returnData, returnNumber }) {
     return errors;
   };
 
-
-
   return (
     <Modal open={true} onClose={onClose}>
       <Box
@@ -471,10 +480,10 @@ export default function ReturnModal({ onClose, returnData, returnNumber }) {
         }}
       >
         <IconButton
-         onClick={() => {
-          onClose();
-          // handleSubmit();
-        }}
+          onClick={() => {
+            onClose();
+            // handleSubmit();
+          }}
           sx={{ position: "absolute", top: 8, right: 8 }}
         >
           <CloseIcon />
@@ -531,7 +540,7 @@ export default function ReturnModal({ onClose, returnData, returnNumber }) {
                 dropdownHeight={400}
                 dropdownPosition={dropdownPosition}
               />
-              
+
               <TextField
                 ref={supplierRef}
                 id="xcus"
@@ -558,7 +567,6 @@ export default function ReturnModal({ onClose, returnData, returnNumber }) {
                 }}
               />
             </Grid>
-
 
             <Grid item xs={6}>
               <XcodesDropdown
@@ -595,7 +603,11 @@ export default function ReturnModal({ onClose, returnData, returnNumber }) {
             Details
           </Typography>
 
-          <TableContainer component={Paper} container="true" alignitems="center">
+          <TableContainer
+            component={Paper}
+            container="true"
+            alignitems="center"
+          >
             <Table sx={{ minWidth: 650, border: "1px solid #e0e0e0" }}>
               <TableHead sx={{ paddingBottom: 0 }}>
                 <TableRow

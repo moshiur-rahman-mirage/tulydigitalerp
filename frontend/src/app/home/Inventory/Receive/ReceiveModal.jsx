@@ -25,6 +25,7 @@ import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
 import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
 import { handleSearch } from "@/app/utils/handleSearch";
 import axiosInstance from "@/app/utils/axiosInstance";
+import Swal from "sweetalert2";
 
 export default function ReceiveModal({ onClose, grnData, grnNumber }) {
   const [supDropdownOpen, setSupDropdownOpen] = useState("");
@@ -191,7 +192,12 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
 
       console.log(response);
       if (response.status == "200") {
-        alert("GRN Confirmation successful!");
+        Swal.fire({
+          icon: "success",
+          title: "Success!",
+          text: "GRN Confirmation successful!",
+          confirmButtonText: "OK",
+        });
 
         setFormData((prevFormData) => ({
           ...prevFormData,
@@ -201,13 +207,23 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
           },
         }));
       } else {
-        const error = await response.text(); // Read error message
-        console.error("Error confirming GRN:", error);
-        alert("Failed to confirm GRN.");
+        const error = await response.data.message; // Read error message
+        Swal.fire({
+          icon: "error",
+          title: "Error!",
+          text: error,
+          confirmButtonText: "OK",
+        });
       }
     } catch (err) {
-      console.error("Request error:", err);
-      alert("Something went wrong.");
+      console.log(err.response.data.message)
+      const error = err.response.data.message; // Read error message
+      Swal.fire({
+        icon: "error",
+        title: "Error!",
+        text: error,
+        confirmButtonText: "OK",
+      });
     }
   };
 
@@ -316,7 +332,6 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
   };
 
   const handleSubmit = async (e) => {
-
     e.preventDefault();
 
     const transformFormData = (formData) => ({
@@ -337,10 +352,10 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
 
     const requestBody = transformFormData(formData);
 
-
     try {
       const response = await axiosInstance.post(
-        "/api/receive/createOrUpdate",requestBody,
+        "/api/receive/createOrUpdate",
+        requestBody,
         {
           headers: {
             "Content-Type": "application/json",
@@ -439,8 +454,6 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
     return errors;
   };
 
-
-
   return (
     <Modal open={true} onClose={onClose}>
       <Box
@@ -461,10 +474,10 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
         }}
       >
         <IconButton
-         onClick={() => {
-          onClose();
-          // handleSubmit();
-        }}
+          onClick={() => {
+            onClose();
+            // handleSubmit();
+          }}
           sx={{ position: "absolute", top: 8, right: 8 }}
         >
           <CloseIcon />
@@ -521,7 +534,7 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
                 dropdownHeight={400}
                 dropdownPosition={dropdownPosition}
               />
-              
+
               <TextField
                 ref={supplierRef}
                 id="xcus"
@@ -548,7 +561,6 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
                 }}
               />
             </Grid>
-
 
             <Grid item xs={6}>
               <XcodesDropdown
@@ -585,7 +597,11 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
             Details
           </Typography>
 
-          <TableContainer component={Paper} container="true" alignitems="center">
+          <TableContainer
+            component={Paper}
+            container="true"
+            alignitems="center"
+          >
             <Table sx={{ minWidth: 650, border: "1px solid #e0e0e0" }}>
               <TableHead sx={{ paddingBottom: 0 }}>
                 <TableRow
@@ -800,6 +816,7 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
               type="submit"
               variant="contained"
               color="primary"
+              disabled={formData.heading.xstatusgrn === "confirmed"} 
               style={{ backgroundColor: "#1976D2", width: "120px" }}
             >
               Save
@@ -808,6 +825,7 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
               onClick={handleConfirm}
               variant="contained"
               color="success"
+              disabled={formData.heading.xstatusgrn === "confirmed"} 
               style={{ backgroundColor: "#388E3C", width: "120px" }}
             >
               Confirm

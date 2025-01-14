@@ -41,7 +41,8 @@ export default function Receive() {
 
   const [supDropdownOpen, setSupDropdownOpen] = useState(false);
   const [additionalParams, setAdditionalParams] = useState({});
-  const [searchClicked, setSearchClicked] = useState(false);
+  const [searchClicked, setSearchClicked] = useState(0);
+  const [count,setCount]=useState(0);
   const [filteredData, setFilteredData] = useState([]);
   const apiUrl = `api/receive/filteredGrnList/${parseInt(zid)}`;
   const [pageSize, setPageSize] = useState(10);
@@ -90,7 +91,7 @@ export default function Receive() {
 
   const handleOpenModal = () => setIsModalOpen(true);
   const handleCloseModal = () => {
-    setSearchClicked((prev) => !prev);
+    setSearchClicked((prev) => prev + 1);
     setIsModalOpen(false);
   };
 
@@ -98,7 +99,7 @@ export default function Receive() {
 
   const handleReceiveUpdateCloseModal = () => {
     setIsReceiveUpdateModalOpen(false);
-    // setSearchClicked((prev) => !prev);
+    setSearchClicked((prev) => prev + 1);
   };
 
   const handleFilterChange = (field, value) => {
@@ -149,7 +150,7 @@ export default function Receive() {
     };
 
     setAdditionalParams(formattedFilters);
-    setSearchClicked((prev) => !prev);
+    setSearchClicked((prev) => prev + 1);
 
     try {
       const response = await axiosInstance.get(apiUrl, {

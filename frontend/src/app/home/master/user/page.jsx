@@ -1,5 +1,3 @@
-
-
 "use client";
 import React, {
   useCallback,
@@ -15,6 +13,10 @@ import {
   FormControlLabel,
   Button,
   Grid,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
 } from "@mui/material";
 import { useAuth } from "@/app/utils/authProvider";
 import LoadingPage from "@/app/ui/sharedcomponent/LoadingPage";
@@ -53,11 +55,10 @@ const User = () => {
   const [isDropdownOpen, setDropdownOpen] = useState(false);
   const [errors, setErrors] = useState({});
   const [isStaffOpen, setStaffOpen] = useState(false);
-  const [updateCount,setUpdateCount]=useState(0)
+  const [updateCount, setUpdateCount] = useState(0);
   const triggerRef = useRef(null);
   const staffRef = useRef(null);
 
-  
   const variant = "outlined";
   const apiBaseUrl = `api/xusers/search?zid=${parseInt(
     zid
@@ -159,8 +160,6 @@ const User = () => {
     });
   };
 
-
-
   const handleCheckboxChange = (event) => {
     const isChecked = event.target.checked;
     setFormData((prevState) => ({
@@ -182,7 +181,7 @@ const User = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log(formData)
+    console.log(formData);
     try {
       const response = await axiosInstance.post("/api/xusers", formData, {
         headers: {
@@ -190,7 +189,7 @@ const User = () => {
         },
       });
 
-      setUpdateCount(prevCount => prevCount + 1);
+      setUpdateCount((prevCount) => prevCount + 1);
 
       Swal.fire({
         title: "Process Done",
@@ -203,7 +202,6 @@ const User = () => {
       });
 
       setErrors({});
-      
     } catch (error) {
       console.error("Error during form submission:", error);
 
@@ -242,8 +240,8 @@ const User = () => {
           method: "DELETE",
         }
       );
-      setUpdateCount(prevCount => prevCount + 1);
-      
+      setUpdateCount((prevCount) => prevCount + 1);
+
       if (response.status === 204) {
         alert("Deleted successfully!");
       } else if (response.status === 404) {
@@ -257,9 +255,7 @@ const User = () => {
     }
   };
 
-  const handleClear = () => {
-
-  };
+  const handleClear = () => {};
 
   const handleDropdownSelect = (fieldName, value) => {
     setFormData((prevState) => ({
@@ -354,17 +350,28 @@ const User = () => {
                 gap={3}
                 mb={3}
               >
-                <TextField
-                  id="xrole"
-                  name="xrole"
-                  label="Role"
-                  size="small"
-                  value={formData.xrole || ""}
-                  variant="outlined"
+                <FormControl
                   fullWidth
-                  onChange={handleChange}
+                  size="small"
+                  variant="outlined"
                   sx={{ gridColumn: "span 1" }}
-                />
+                >
+                  <InputLabel id="xrole-label">Role</InputLabel>
+                  <Select
+                    id="xrole"
+                    name="xrole"
+                    labelId="xrole-label"
+                    value={formData.xrole || ""}
+                    onChange={handleChange}
+                    label="Role"
+                  >
+                    <MenuItem value="ADMIN">Admin</MenuItem>
+                    <MenuItem value="USER">User</MenuItem>
+                    <MenuItem value="GUEST">Guest</MenuItem>
+                    
+                  </Select>
+                </FormControl>
+                
                 <XcodesDropdown
                   id="xwh"
                   name="xwh"
@@ -430,7 +437,7 @@ const User = () => {
                     />
                   }
                   label="Active?"
-                  sx={{ gridColumn: "span 1",  }} 
+                  sx={{ gridColumn: "span 1" }}
                 />
               </Box>
 
@@ -493,7 +500,7 @@ const User = () => {
             { field: "zemail", title: "User ID" },
             { field: "xstaff", title: "Employee ID" },
             { field: "xwh", title: "Store" },
-            { field: "xroles", title: "Role" },
+            { field: "xrole", title: "Role" },
           ]}
           onItemSelect={handleItemSelect}
           onRefresh={updateCount}
