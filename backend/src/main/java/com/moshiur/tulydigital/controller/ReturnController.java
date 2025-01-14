@@ -3,6 +3,7 @@ package com.moshiur.tulydigital.controller;
 
 import com.moshiur.tulydigital.dto.*;
 import com.moshiur.tulydigital.id.ReturnHeaderId;
+import com.moshiur.tulydigital.model.ApiError;
 import com.moshiur.tulydigital.model.Product;
 import com.moshiur.tulydigital.model.ReturnDetail;
 import com.moshiur.tulydigital.model.Returnheader;
@@ -263,8 +264,21 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
     }
 
 
+//    @PostMapping("/confirmReturn")
+//    public Returnheader confirmReturn(@RequestBody ConfirmTrnDto confirmTrn) {
+//        int zid = confirmTrn.getZid();
+//        String zemail = confirmTrn.getZemail();
+//        String trnnum = confirmTrn.getXtrnxnum();
+//        Date xdate = confirmTrn.getXdate();
+//        String xwh = confirmTrn.getXwh();
+//        int len = confirmTrn.getLen();
+//
+//
+//        return service.confirmReturn(zid, zemail, trnnum, xdate, xwh, len);
+//    }
+
     @PostMapping("/confirmReturn")
-    public Returnheader confirmReturn(@RequestBody ConfirmTrnDto confirmTrn) {
+    public ResponseEntity<?> confirmReturn(@RequestBody ConfirmTrnDto confirmTrn) {
         int zid = confirmTrn.getZid();
         String zemail = confirmTrn.getZemail();
         String trnnum = confirmTrn.getXtrnxnum();
@@ -272,7 +286,33 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
         String xwh = confirmTrn.getXwh();
         int len = confirmTrn.getLen();
 
-        return service.confirmReturn(zid, zemail, trnnum, xdate, xwh, len);
+        try {
+            // Call the service method to confirm the return
+            Returnheader returnHeader = service.confirmReturn(zid, zemail, trnnum, xdate, xwh, len);
+
+            // Return the successful response
+            return ResponseEntity.ok(returnHeader);
+        } catch (Exception e) {
+            // Log the exception for debugging
+            System.err.println("Error confirming return: " + e.getMessage());
+            e.printStackTrace();
+
+            // Extract the specific error message
+            String fullErrorMessage = e.getMessage();
+            String specificErrorMessage = extractErrorMessageUpToDelimiter(fullErrorMessage,"END_ERROR");
+            ApiError apiError = new ApiError(specificErrorMessage);
+
+            // Return a structured error response
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(apiError);
+        }
+    }
+
+    private String extractErrorMessageUpToDelimiter(String fullErrorMessage, String delimiter) {
+        String prefix="Raised Exception: ";
+        if (fullErrorMessage != null && fullErrorMessage.contains(delimiter)) {
+            return fullErrorMessage.substring(fullErrorMessage.indexOf(prefix) + prefix.length(), fullErrorMessage.indexOf(delimiter)).trim();
+        }
+        return fullErrorMessage; // Fallback to the full message if the delimiter is not found
     }
 
 

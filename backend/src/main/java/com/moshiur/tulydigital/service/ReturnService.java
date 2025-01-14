@@ -5,6 +5,7 @@ import com.moshiur.tulydigital.id.ReturnHeaderId;
 import com.moshiur.tulydigital.model.Returnheader;
 
 import com.moshiur.tulydigital.repository.ReturnHeaderRepository;
+import com.moshiur.tulydigital.util.ReturnConfirmationException;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
@@ -87,10 +88,14 @@ public class ReturnService extends CommonServiceImpl<Returnheader, ReturnHeaderI
             });
 
         } catch (Exception e) {
-            // Log the exception for debugging
             System.err.println("Error executing procedure: " + e.getMessage());
             e.printStackTrace();
-            throw new RuntimeException("Error executing procedure: " + e.getMessage(), e);
+
+            // Extract the error message from the exception
+            String errorMessage = e.getMessage();
+
+            // Throw a custom exception with the error message
+            throw new ReturnConfirmationException("Error confirming return: " + errorMessage, e);
         }
     }
 

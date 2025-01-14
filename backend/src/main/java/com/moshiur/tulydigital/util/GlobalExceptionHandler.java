@@ -1,31 +1,28 @@
 package com.moshiur.tulydigital.util;
 
 import com.moshiur.tulydigital.model.ApiError;
-import org.springframework.dao.DataIntegrityViolationException;
-import jakarta.persistence.PersistenceException;
+import org.postgresql.util.PSQLException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.UncategorizedSQLException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import java.sql.SQLException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ApiError> handleIllegalArgumentException(IllegalArgumentException ex) {
-        ApiError apiError = new ApiError(ex.getMessage());
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(apiError);
-    }
-
     @ExceptionHandler({
             DataIntegrityViolationException.class,
-            PersistenceException.class,
+            UncategorizedSQLException.class,
+            PSQLException.class,
+            SQLException.class,
             RuntimeException.class,
             Exception.class
     })
     public ResponseEntity<ApiError> handleException(Exception ex) {
-        // Determine appropriate status code and message
         HttpStatus status = determineHttpStatus(ex);
         String userFriendlyMessage = generateUserFriendlyMessage(ex);
         ApiError apiError = new ApiError(userFriendlyMessage);
@@ -33,8 +30,8 @@ public class GlobalExceptionHandler {
     }
 
     private HttpStatus determineHttpStatus(Exception ex) {
-        if (ex instanceof DataIntegrityViolationException || ex instanceof PersistenceException) {
-            return HttpStatus.BAD_REQUEST;
+        if (ex instanceof DataIntegrityViolationException || ex instanceof UncategorizedSQLException) {
+            return HttpStatus.CONFLICT; // 409 Conflict for constraint violations
         } else if (ex instanceof IllegalArgumentException) {
             return HttpStatus.BAD_REQUEST;
         } else if (ex instanceof RuntimeException) {
@@ -45,16 +42,30 @@ public class GlobalExceptionHandler {
     }
 
     private String generateUserFriendlyMessage(Exception ex) {
-        if (ex instanceof DataIntegrityViolationException) {
-            return "The operation could not be completed because some data is referenced by other records. Please resolve dependencies and try again.";
-        } else if (ex instanceof PersistenceException) {
-            return "A database error occurred while processing your request. Please contact support if the issue persists.";
+        if (ex instanceof UncategorizedSQLException) {
+            Throwable cause = ex.getCause();
+            if (cause instanceof PSQLException) {
+                PSQLException psqlEx = (PSQLException) cause;
+                String sqlState = psqlEx.getSQLState();
+                if ("23505".equals(sqlState)) { // SQL state for unique constraint violation
+                    return "A record with the same key already exists.";
+                }
+                return "A database error occurred: " + psqlEx.getMessage();
+            }
+            return "An SQL error occurred: " + ex.getMessage();
+        } else if (ex instanceof DataIntegrityViolationException) {
+            return "A data integrity issue occurred. This might be due to a duplicate record or missing required data.";
+        } else if (ex instanceof PSQLException) {
+            String sqlState = ((PSQLException) ex).getSQLState();
+            if ("23505".equals(sqlState)) {
+                return "A record with the same key already exists.";
+            }
+            return "A database error occurred: " + ex.getMessage();
         } else if (ex instanceof IllegalArgumentException) {
-            return "Invalid input detected. Please verify your data and try again.";
-        } else if (ex instanceof RuntimeException) {
-            return "An unexpected error occurred. Please try again later.";
+            return ex.getMessage();
         } else {
-            return "An error occurred. Please contact support if the issue persists.";
+            return ex.getMessage();
         }
     }
+
 }

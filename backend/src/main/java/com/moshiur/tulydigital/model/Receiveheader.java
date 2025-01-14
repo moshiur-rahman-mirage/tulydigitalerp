@@ -1,6 +1,7 @@
 package com.moshiur.tulydigital.model;
 
 import com.moshiur.tulydigital.id.ReceiveHeaderId;
+import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -12,7 +13,7 @@ import java.sql.Date;
 @Data
 @Table(name = "receiveheader")
 @IdClass(ReceiveHeaderId.class)
-public class Receiveheader {
+public class Receiveheader extends BaseEntity {
 
     @Id
     @Column(name = "zid")
