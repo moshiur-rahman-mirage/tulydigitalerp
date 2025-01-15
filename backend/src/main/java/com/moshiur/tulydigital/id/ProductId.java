@@ -2,9 +2,11 @@ package com.moshiur.tulydigital.id;
 
 
 
+import jakarta.persistence.Embeddable;
+
 import java.io.Serializable;
 import java.util.Objects;
-
+@Embeddable
 public class ProductId implements Serializable {
 
     private int zid; // Matches the field type in the `Caitem` entity

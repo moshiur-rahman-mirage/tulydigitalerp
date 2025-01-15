@@ -8,7 +8,6 @@ import com.moshiur.tulydigital.model.Party;
 import com.moshiur.tulydigital.repository.CacusRepository;
 import com.moshiur.tulydigital.service.CacusService;
 import com.moshiur.tulydigital.service.CommonService;
-import com.moshiur.tulydigital.service.PrimaryKeyService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
@@ -21,8 +20,7 @@ import java.util.Optional;
 @RequestMapping("api/parties")
 public class PartyController  extends BaseController<Party, PartyId> {
 
-    @Autowired
-    private final PrimaryKeyService primaryKeyService;
+
 
     @Autowired
     private CacusRepository repository;
@@ -30,9 +28,7 @@ public class PartyController  extends BaseController<Party, PartyId> {
     @Autowired
     private CacusService service;
 
-    public PartyController(PrimaryKeyService primaryKeyService) {
-        this.primaryKeyService = primaryKeyService;
-    }
+
 
     @PostMapping("/create")
     public ResponseEntity<String> createParty(@RequestBody PartyDTO partyDTO) {

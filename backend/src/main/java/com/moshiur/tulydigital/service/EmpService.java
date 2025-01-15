@@ -24,15 +24,12 @@ import java.util.List;
 public class EmpService extends CommonServiceImpl<Employee, EmpId> {
 
     private final EmployeeRepository repository;
-    private final PrimaryKeyService primaryKeyService;
 
     @PersistenceContext
     private EntityManager entityManager;
 
-    public EmpService(EmployeeRepository repository, PrimaryKeyService primaryKeyService) {
-        this.repository = repository;
-        this.primaryKeyService = primaryKeyService;
-    }
+    public EmpService(EmployeeRepository repository) {
+        this.repository = repository;}
 
     @Override
     protected NamedParameterJdbcTemplate getNamedParameterJdbcTemplate() {
@@ -54,16 +51,16 @@ public class EmpService extends CommonServiceImpl<Employee, EmpId> {
         return new BeanPropertyRowMapper<>(Employee.class);
     }
 
-    public Employee createPdmst(Employee pdmst) {
-        if (existsByZidAndXmobile(pdmst.getZid(), pdmst.getXmobile())) {
-            throw new IllegalArgumentException("Validation failed: A Employee with the same mobile number already exists.");
-        }
-        String generatedKey = primaryKeyService.getGeneratedPrimaryKey(pdmst.getZid(), "Staff ID", "EID-", 4);
-        pdmst.setXstaff("1" + generatedKey.substring(Math.max(0, generatedKey.length() - 4)));
-        pdmst.setZauserid(SecurityContextHolder.getContext().getAuthentication().getName());
-
-        return save(pdmst);
-    }
+//    public Employee createPdmst(Employee pdmst) {
+//        if (existsByZidAndXmobile(pdmst.getZid(), pdmst.getXmobile())) {
+//            throw new IllegalArgumentException("Validation failed: A Employee with the same mobile number already exists.");
+//        }
+//        String generatedKey = primaryKeyService.getGeneratedPrimaryKey(pdmst.getZid(), "Staff ID", "EID-", 4);
+//        pdmst.setXstaff("1" + generatedKey.substring(Math.max(0, generatedKey.length() - 4)));
+//        pdmst.setZauserid(SecurityContextHolder.getContext().getAuthentication().getName());
+//
+//        return save(pdmst);
+//    }
 
 
 

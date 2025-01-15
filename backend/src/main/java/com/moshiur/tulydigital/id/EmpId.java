@@ -2,9 +2,11 @@ package com.moshiur.tulydigital.id;
 
 
 
+import jakarta.persistence.Embeddable;
+
 import java.io.Serializable;
 import java.util.Objects;
-
+@Embeddable
 public class EmpId implements Serializable {
     private int zid;
     private String xstaff;

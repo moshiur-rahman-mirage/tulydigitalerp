@@ -41,12 +41,11 @@ public class ReturnService extends CommonServiceImpl<Returnheader, ReturnHeaderI
     private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
 
 
-    private final PrimaryKeyService primaryKeyService;
 
-    public ReturnService(JdbcTemplate jdbcTemplate, NamedParameterJdbcTemplate namedParameterJdbcTemplate, PrimaryKeyService primaryKeyService, DataSource dataSource) {
+
+    public ReturnService(JdbcTemplate jdbcTemplate, NamedParameterJdbcTemplate namedParameterJdbcTemplate,  DataSource dataSource) {
         this.jdbcTemplate = jdbcTemplate;
         this.namedParameterJdbcTemplate = namedParameterJdbcTemplate;
-        this.primaryKeyService = primaryKeyService;
         this.simpleJdbcCall = new SimpleJdbcCall(dataSource)
                 .withProcedureName("return_confirm")
                 .declareParameters(
@@ -58,20 +57,6 @@ public class ReturnService extends CommonServiceImpl<Returnheader, ReturnHeaderI
                         new SqlParameter("v_trnlength", Types.INTEGER)
                 );
     }
-
-
-
-
-    public Returnheader createReturn(Returnheader returnHeader) {
-//            String generatedKey=primaryKeyService.getGeneratedPrimaryKey(receiveheader.getZid(),"GRN Number","GRN-",6);
-        String generatedKey=generateTransactionNumber("returnheader","xtrnxnum","RTN-",6);
-        returnHeader.setXtrnxnum(generatedKey);
-        returnHeader.setXstatus("Open");
-        return returnHeaderRepository.save(returnHeader);
-    }
-
-
-
 
 
     public Returnheader confirmReturn(int zid, String user, String trnnum, Date date, String wh, int trnlength) {

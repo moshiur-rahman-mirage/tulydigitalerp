@@ -43,12 +43,11 @@ import java.util.*;
         private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
 
 
-        private final PrimaryKeyService primaryKeyService;
 
-    public ReceiveService(JdbcTemplate jdbcTemplate, NamedParameterJdbcTemplate namedParameterJdbcTemplate, PrimaryKeyService primaryKeyService, DataSource dataSource) {
+
+    public ReceiveService(JdbcTemplate jdbcTemplate, NamedParameterJdbcTemplate namedParameterJdbcTemplate,  DataSource dataSource) {
         this.jdbcTemplate = jdbcTemplate;
         this.namedParameterJdbcTemplate = namedParameterJdbcTemplate;
-        this.primaryKeyService = primaryKeyService;
         this.simpleJdbcCall = new SimpleJdbcCall(dataSource)
                 .withProcedureName("receive_confirm")
                 .declareParameters(
@@ -60,20 +59,6 @@ import java.util.*;
                         new SqlParameter("v_trnlength", Types.INTEGER)
                 );
     }
-
-
-
-
-        public Receiveheader createGrn(Receiveheader receiveheader) {
-//            String generatedKey=primaryKeyService.getGeneratedPrimaryKey(receiveheader.getZid(),"GRN Number","GRN-",6);
-            String generatedKey=generateTransactionNumber("receiveheader","xgrnnum","GRN-",6);
-            receiveheader.setXgrnnum(generatedKey);
-
-            receiveheader.setXstatusgrn("Open");
-            return repository.save(receiveheader);
-        }
-
-
 
 
 

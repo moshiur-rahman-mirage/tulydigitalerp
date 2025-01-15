@@ -1,12 +1,14 @@
 package com.moshiur.tulydigital.id;
 
 
+import jakarta.persistence.Embeddable;
 import lombok.Data;
 
 import java.io.Serializable;
 import java.util.Objects;
 
 @Data
+@Embeddable
 public class PartyId implements Serializable {
     private int zid;
     private String xcus;

@@ -1,8 +1,11 @@
 package com.moshiur.tulydigital.id;
 
 
+import jakarta.persistence.Embeddable;
+
 import java.io.Serializable;
 import java.util.Objects;
+@Embeddable
 
 public class ReturnDetailId implements Serializable {
 

@@ -1,13 +1,11 @@
 package com.moshiur.tulydigital.controller;
 
 import com.moshiur.tulydigital.dto.EmployeeDTO;
-import com.moshiur.tulydigital.dto.PartyDTO;
 import com.moshiur.tulydigital.id.EmpId;
 import com.moshiur.tulydigital.model.Employee;
 import com.moshiur.tulydigital.repository.EmployeeRepository;
 import com.moshiur.tulydigital.service.CommonService;
 import com.moshiur.tulydigital.service.EmpService;
-import com.moshiur.tulydigital.service.PrimaryKeyService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
@@ -20,8 +18,7 @@ import java.util.Optional;
 @RequestMapping("/api/employee")
 public class EmpController extends BaseController<Employee, EmpId>{
 
-    @Autowired
-    private final PrimaryKeyService primaryKeyService;
+
 
     @Autowired
     private EmployeeRepository repository;
@@ -29,16 +26,12 @@ public class EmpController extends BaseController<Employee, EmpId>{
     @Autowired
     private EmpService service;
 
-    public EmpController(PrimaryKeyService primaryKeyService) {
 
-        this.primaryKeyService = primaryKeyService;
-    }
 
     @PostMapping("/create")
     public ResponseEntity<String> createEmp(@RequestBody EmployeeDTO employeeDTO) {
 
-//        String generatedKey = primaryKeyService.getGeneratedPrimaryKey(employeeDTO.getZid(), "Employee ID", "EID-", 3);
-//        generatedKey="1"+generatedKey.substring(4,7);
+
         String generatedKey=service.generateTransactionNumber("employee","xstaff","1",3);
         System.out.println(generatedKey);
         // Create Party object

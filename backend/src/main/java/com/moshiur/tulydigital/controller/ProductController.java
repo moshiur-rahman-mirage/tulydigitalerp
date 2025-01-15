@@ -7,8 +7,6 @@ import com.moshiur.tulydigital.model.Product;
 import com.moshiur.tulydigital.repository.ProductRepository;
 import com.moshiur.tulydigital.service.ProductService;
 import com.moshiur.tulydigital.service.CommonService;
-import com.moshiur.tulydigital.service.PrimaryKeyService;
-import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
@@ -22,17 +20,12 @@ import java.util.Optional;
 @RequestMapping("api/items")
 public class ProductController extends BaseController<Product, ProductId>{
 
-    @Autowired
-    private final PrimaryKeyService primaryKeyService;
 
     @Autowired
     private ProductRepository productRepository;
 
     @Autowired
     private ProductService service;
-    public ProductController(PrimaryKeyService primaryKeyService) {
-        this.primaryKeyService = primaryKeyService;
-    }
 
     @PostMapping("/create")
     public ResponseEntity<String> createItem(@RequestBody ProductDTO products) {
