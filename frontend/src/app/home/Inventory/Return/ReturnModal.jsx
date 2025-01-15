@@ -29,6 +29,7 @@ import Swal from "sweetalert2";
 
 export default function ReturnModal({ onClose, returnData, returnNumber }) {
   const [supDropdownOpen, setSupDropdownOpen] = useState("");
+  const [grnDropdownOpen, setGrnDropdownOpen] = useState("");
   const id = localStorage.getItem("zid");
   const [dropdownState, setDropdownState] = useState([]); // Track dropdown state per row
 
@@ -42,6 +43,7 @@ export default function ReturnModal({ onClose, returnData, returnNumber }) {
   const zid = localStorage.getItem("zid");
   const supplierRef = useRef(null);
   const itemRefs = useRef([]);
+  const grnRef = useRef([]);
   const [searchResults, setSearchResults] = useState([]);
   const [itemDropdownPositions, setItemDropdownPositions] = useState({});
   const today = new Date().toISOString().split("T")[0];
@@ -98,6 +100,12 @@ export default function ReturnModal({ onClose, returnData, returnNumber }) {
     { header: "Supplier ID", field: "xcus" },
     { header: "Name", field: "xorg" },
     { header: "Address", field: "xmadd" },
+  ];
+
+  const grnConfig = [
+    { header: "Receive Number", field: "xgrnnum" },
+    { header: "Supplier", field: "xcus" },
+    { header: "Date", field: "xdate" },
   ];
 
   const itemConfig = [
@@ -222,7 +230,7 @@ export default function ReturnModal({ onClose, returnData, returnNumber }) {
         });
       }
     } catch (err) {
-      const error=err.response.data.message
+      const error = err.response.data.message;
       Swal.fire({
         icon: "error",
         title: "Error",
@@ -579,13 +587,43 @@ export default function ReturnModal({ onClose, returnData, returnNumber }) {
               />
             </Grid>
             <Grid item xs={6}>
+              <DynamicDropdown
+                isOpen={grnDropdownOpen}
+                onClose={() => setGrnDropdownOpen(false)}
+                triggerRef={grnRef}
+                data={searchResults}
+                headers={grnConfig.map((config) => config.header)}
+                onSelect={handleResultClick}
+                dropdownWidth={800}
+                dropdownHeight={400}
+                dropdownPosition={dropdownPosition}
+              />
+
               <TextField
+                ref={grnRef}
                 label="GRN No"
                 name="heading.xref"
-                value={formData.heading.xref}
+                value={formData.heading.xref || ''}
                 fullWidth
                 size="small"
-                onChange={(e) => handleInputChange(e, "heading", "xref")}
+                // onChange={(e) => handleInputChange(e, "heading", "xref")}
+
+                onChange={(e) => {
+                  handleChange(e, "heading", "xref");
+                  const query = e.target.value;
+                  const apiSearchUrl = `api/receive/${zid}/search?searchText=${query}&searchFields=xgrnnum,xcus,xwh`;
+                  handleSearch(
+                    e.target.value,
+                    apiSearchUrl,
+                    grnConfig,
+                    setSearchResults,
+                    setGrnDropdownOpen,
+                    grnRef,
+                    setDropdownPosition,
+                    { zid }
+                  );
+                }}
+
               />
             </Grid>
             <Grid item xs={12}>

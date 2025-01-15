@@ -27,8 +27,8 @@ export const menuitems = [
     icon: "/icons/warehouse.png",
     submenu: [
       {
-        title: "Sales Entry",
-        to: "/home/Sales/Sales-Entry",
+        title: "Invoice Entry",
+        to: "/home/Sales/Invoice-Entry",
       },
       {
         title: "Sales Return",
