@@ -40,14 +40,14 @@ export default function Item() {
   const [additionalParams, setAdditionalParams] = useState({});
   const [searchClicked, setSearchClicked] = useState(0);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = `api/cacus/filteredCus/Customer/${zid}`;
+  const apiUrl = `api/parties/filteredCus/Customer/${zid}`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 
   const supConfig = [
     { field: "xcus", title: "Customer ID" },
     { field: "xorg", title: "Customer Name" },
-    { field: "xphone", title: "Mobile" },
+    // { field: "xphone", title: "Mobile" },
     { field: "xcontact", title: "Contact Person" }
   ];
 
@@ -72,7 +72,7 @@ export default function Item() {
 
     try {
       const response = await axiosInstance.get(
-        `/api/cacus/${zid}/transaction?column=xcus&transactionNumber=${row.xcus}`
+        `/api/parties/${zid}/transaction?column=xcus&transactionNumber=${row.xcus}`
       );
 
       setTrnData(response.data);
@@ -213,7 +213,7 @@ export default function Item() {
           onChange={(e) => {
             handleFilterChange("xcus", e.target.value);
             const query = e.target.value;
-            const apiSearchUrl = `api/cacus/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xmobile,xcontact`;
+            const apiSearchUrl = `api/parties/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xcontact&where=xtype&value=Customer`;
             handleSearch(
               e.target.value,
               apiSearchUrl,

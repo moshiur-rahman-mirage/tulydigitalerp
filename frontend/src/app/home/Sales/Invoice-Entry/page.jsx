@@ -49,7 +49,7 @@ export default function SalesEntry() {
   const [localSearch, setLocalSearch] = useState("");
 
   const columns = [
-    { field: "xinvnum", title: "Invoice No" },
+    { field: "xinvoicenumber", title: "Invoice No" },
     { field: "xdate", title: "Date" },
     { field: "xorg", title: "Customer" },
     { field: "xwh", title: "Store" },
@@ -77,10 +77,10 @@ export default function SalesEntry() {
   };
 
   const handleUpdate = async (row) => {
-    setSelectedGrnNumber(row.xinvnum);
+    setSelectedGrnNumber(row.xinvoicenumber);
     try {
       const response = await axiosInstance.get(
-        `/api/invoice/${zid}/${row.xinvnum}`
+        `/api/invoice/${zid}/${row.xinvoicenumber}`
       );
       setGrnData(response.data);
       setIsReceiveUpdateModalOpen(true);
