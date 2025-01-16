@@ -106,15 +106,24 @@ public abstract class BaseController<T, Id> {
     public ResponseEntity<List<T>> getBySearchTextAndZid(
             @PathVariable int zid,
             @RequestParam String searchText,
-            @RequestParam List<String> searchFields) {
+            @RequestParam List<String> searchFields,
+            @RequestParam(required = false) String where,
+            @RequestParam(required = false) String value) {
 
-        List<T> result = getService().getBySearchTextAndZid(zid, searchText, searchFields);
+        // Convert where and value to a map if provided
+        Map<String, Object> whereConditions = new HashMap<>();
+        if (where != null && value != null) {
+            whereConditions.put(where, value);
+        }
+
+        List<T> result = getService().getBySearchTextAndZid(zid, searchText, searchFields, whereConditions);
         if (result == null || result.isEmpty()) {
             return ResponseEntity.ok(Collections.emptyList());
         } else {
             return ResponseEntity.ok(result);
         }
     }
+
 
 
     @PostMapping("/fetch")

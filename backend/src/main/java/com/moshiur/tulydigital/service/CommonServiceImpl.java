@@ -160,31 +160,54 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
         return new PageImpl<>(content, pageable, totalCount);
     }
 
-
-    public List<T> getBySearchTextAndZid(int zid, String searchText, List<String> searchFields) {
+    public List<T> getBySearchTextAndZid(int zid, String searchText, List<String> searchFields, Map<String, Object> whereConditions) {
 
         if (searchFields == null || searchFields.isEmpty()) {
             return Collections.emptyList();
         }
 
-        String whereClause = searchFields.stream()
+        // Build the initial search part of the WHERE clause
+        String searchClause = searchFields.stream()
                 .map(field -> field + " ILIKE :searchText")
                 .collect(Collectors.joining(" OR "));
 
-        String sql = "SELECT * FROM " + getTableName() + " WHERE zid = :zid AND (" + whereClause + ")";
-        System.out.println(sql);
-        Map<String, Object> params = Map.of(
-                "zid", zid,
-                "searchText", "%" + searchText + "%"
-        );
+        // Initialize the final WHERE clause with zid and search clause
+        StringBuilder whereClause = new StringBuilder("zid = :zid AND (" + searchClause + ")");
+
+        // Add dynamic conditions if provided
+        if (whereConditions != null && !whereConditions.isEmpty()) {
+            String dynamicConditions = whereConditions.keySet().stream()
+                    .map(key -> key + " = :" + key)
+                    .collect(Collectors.joining(" AND "));
+            whereClause.append(" AND ").append(dynamicConditions);
+        }
+
+        // Construct the final SQL query
+        String sql = "SELECT * FROM " + getTableName() + " WHERE " + whereClause;
+        System.out.println("Generated SQL: " + sql);
+
+        // Use a mutable map to hold query parameters
+        Map<String, Object> params = new HashMap<>();
+        params.put("zid", zid);
+        params.put("searchText", "%" + searchText + "%");
+
+        // Add parameters for dynamic conditions
+        if (whereConditions != null) {
+            params.putAll(whereConditions);
+        }
+
+        // Execute query and handle results
         try {
             List<T> results = getNamedParameterJdbcTemplate().query(sql, params, getRowMapper());
-            System.out.println(results);
+            System.out.println("Query Results: " + results);
             return results.isEmpty() ? Collections.emptyList() : results;
         } catch (Exception e) {
+            e.printStackTrace();
             return Collections.emptyList();
         }
     }
+
+
 
     protected abstract String getTableName();
 

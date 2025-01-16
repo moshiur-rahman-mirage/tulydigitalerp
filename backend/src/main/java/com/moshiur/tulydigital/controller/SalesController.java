@@ -99,27 +99,23 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
             }
 
             // Retrieve the existing sales header
-            SalesHeader existingHeader = headerRepository.findHeaderByZidAndXinvoicenumber(salesHeaderRequest.getZid(), invoiceNumber);
+            SalesHeader existingHeader = headerRepository.findByZidAndXinvoicenumber(salesHeaderRequest.getZid(), invoiceNumber);
             if (existingHeader == null) {
                 throw new IllegalArgumentException("Sales invoice not found.");
             }
 
-            // Update header fields
             existingHeader.setXref(salesHeaderRequest.getXref());
             existingHeader.setXnote(salesHeaderRequest.getXnote());
             existingHeader.setXwh(salesHeaderRequest.getXwh());
             existingHeader.setXcus(salesHeaderRequest.getXcus());
             existingHeader.setXdate(salesHeaderRequest.getXdate());
 
-            // Save the updated header
             headerRepository.save(existingHeader);
 
-            // Retrieve existing details for the sales invoice
             List<SalesDetail> existingDetails = detailRepository.findByZidAndXinvoicenumber(salesHeaderRequest.getZid(), invoiceNumber);
             Map<String, SalesDetail> existingDetailMap = existingDetails.stream()
                     .collect(Collectors.toMap(SalesDetail::getXitem, detail -> detail)); // Map by Xitem
 
-            // Process items from the request
             int maxRowNumber = existingDetails.stream()
                     .mapToInt(SalesDetail::getXrow)
                     .max()
