@@ -58,6 +58,7 @@ export default function SalesModal({ onClose, salesData, invNumber }) {
       xdate: today,
       xref: "",
       xnote: "",
+      xtype:"Sales"
     },
     details: [],
   });
@@ -342,13 +343,14 @@ export default function SalesModal({ onClose, salesData, invNumber }) {
       xwh: formData.heading.xwh,
       xcus: formData.heading.xcus,
       xdate: formData.heading.xdate,
+      xtype:"Sales",
       items: formData.details.map((product) => ({
         xitem: product.xitem,
         xqty: product.xqty,
         xrate: product.xrate,
       })),
     });
-
+console.log(formData)
     const requestBody = transformFormData(formData);
 
     try {

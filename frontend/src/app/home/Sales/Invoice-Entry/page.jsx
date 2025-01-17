@@ -143,6 +143,7 @@ export default function SalesEntry() {
   const handleFilterSearch = async () => {
     const formattedFilters = {
       ...filters,
+      xtype:"Sales",
       fromDate: filters.fromDate
         ? new Date(filters.fromDate).toISOString().split("T")[0]
         : "",
