@@ -23,11 +23,18 @@ public interface ProductRepository extends JpaRepository<Product, ProductId> {
     Page<Product> findByZid(int zid, Pageable pageable);
     Product findByZidAndXitem(int zid, String xitem);
 
+    boolean existsByZidAndXitem(Integer zid, String xitem);
 
 
     @Query("SELECT d, i FROM Receivedetail d JOIN Product i ON d.xitem = i.xitem and d.zid=i.zid " +
             "WHERE d.zid = :zid AND d.xgrnnum = :xgrnnum")
     List<Object[]> findDetailsWithItem(@Param("zid") int zid, @Param("xgrnnum") String xgrnnum);
+
+
+    @Query("SELECT d, i FROM SalesDetail d JOIN Product i ON d.xitem = i.xitem and d.zid=i.zid " +
+            "WHERE d.zid = :zid AND d.xinvoicenumber = :invnum")
+    List<Object[]> findDetailsWithInvoice(@Param("zid") int zid, @Param("invnum") String invnum);
+
 
 
 

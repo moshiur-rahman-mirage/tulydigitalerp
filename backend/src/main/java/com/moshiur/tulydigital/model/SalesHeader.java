@@ -6,6 +6,7 @@ import jakarta.persistence.*;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.sql.Date;
 import java.sql.Timestamp;
 
 @Entity
@@ -23,10 +24,11 @@ public class SalesHeader extends BaseEntity {
     private String xinvoicenumber;
 
     @Column(name = "xdate")
-    private Timestamp xdate;
+    private Date xdate;
 
     @Column(name = "xstatussales", length = 50)
     private String xstatussales;
+
 
     @Column(name = "xref", length = 50)
     private String xref;

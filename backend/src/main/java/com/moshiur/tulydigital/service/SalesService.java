@@ -1,24 +1,45 @@
 package com.moshiur.tulydigital.service;
 
+import com.moshiur.tulydigital.dto.HeaderRequest;
+import com.moshiur.tulydigital.dto.HeaderXcusDto;
 import com.moshiur.tulydigital.id.SalesHeaderId;
 import com.moshiur.tulydigital.model.SalesHeader;
 import com.moshiur.tulydigital.repository.SalesRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.TypedQuery;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.core.simple.SimpleJdbcCall;
 import org.springframework.stereotype.Service;
+
+import java.util.Date;
+import java.util.List;
 
 @Service
 public class SalesService extends CommonServiceImpl<SalesHeader, SalesHeaderId> {
     @Autowired
     private SalesRepository headerRepository;
+
+    public SalesService(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
     @Override
     protected NamedParameterJdbcTemplate getNamedParameterJdbcTemplate() {
         return namedParameterJdbcTemplate;
     }
-
+    @PersistenceContext
+    private EntityManager entityManager;
+    private final JdbcTemplate jdbcTemplate;
+    private SimpleJdbcCall simpleJdbcCall;
     @Override
     public JpaRepository<SalesHeader, SalesHeaderId> getRepository() {
         return headerRepository;
@@ -32,5 +53,88 @@ public class SalesService extends CommonServiceImpl<SalesHeader, SalesHeaderId> 
     @Override
     protected RowMapper<SalesHeader> getRowMapper() {
         return new BeanPropertyRowMapper<>(SalesHeader.class);
+    }
+
+    public Page<HeaderXcusDto> getSalesByFilter(
+            int zid, String user, String status,
+            String xwh, String fromDate, String toDate, String xcus,
+            int page, int size, String sortBy, boolean ascending) {
+
+        // Build the base SQL query for sales
+        StringBuilder sql = new StringBuilder("SELECT new com.moshiur.tulydigital.dto.HeaderXcusDto(" +
+                "s.zid, s.xinvoicenumber, s.xdate, p.xcus, p.xorg, s.xwh,  s.xstatussales,s.xnote,s.xref, " +
+                "s.zauserid) " +
+                "FROM SalesHeader s " +
+                "LEFT JOIN Party p ON s.zid = p.zid AND s.xcus = p.xcus " +
+                "WHERE s.zid = :zid");
+
+        // Add conditions dynamically based on parameters
+        if (user != null && !user.isEmpty()) sql.append(" AND s.zauserid = :user");
+        if (status != null && !status.isEmpty()) sql.append(" AND s.xstatussales = :status");
+        if (xwh != null && !xwh.isEmpty()) sql.append(" AND s.xwh = :xwh");
+        if (xcus != null && !xcus.isEmpty()) sql.append(" AND s.xcus = :xcus");
+        if (fromDate != null && !fromDate.isEmpty()) sql.append(" AND s.xdate >= :fromDate");
+        if (toDate != null && !toDate.isEmpty()) sql.append(" AND s.xdate <= :toDate");
+
+        // Count query for total records
+        String countQueryStr = sql.toString().replaceFirst("SELECT .* FROM", "SELECT COUNT(s) FROM");
+        TypedQuery<Long> countQuery = entityManager.createQuery(countQueryStr, Long.class);
+        countQuery.setParameter("zid", zid);
+        if (user != null && !user.isEmpty()) countQuery.setParameter("user", user);
+        if (status != null && !status.isEmpty()) countQuery.setParameter("status", status);
+        if (xwh != null && !xwh.isEmpty()) countQuery.setParameter("xwh", xwh);
+        if (xcus != null && !xcus.isEmpty()) countQuery.setParameter("xcus", xcus);
+        if (fromDate != null && !fromDate.isEmpty()) countQuery.setParameter("fromDate", fromDate);
+        if (toDate != null && !toDate.isEmpty()) countQuery.setParameter("toDate", toDate);
+
+        long totalRecords = countQuery.getSingleResult();
+
+        // Add sorting
+        if (sortBy != null && !sortBy.isEmpty()) {
+            sql.append(" ORDER BY ").append(sortBy).append(ascending ? " ASC" : " DESC");
+        } else {
+            sql.append(" ORDER BY s.xinvoicenumber ASC"); // Default sorting if no sortBy provided
+        }
+
+        // Data query with pagination
+        TypedQuery<HeaderXcusDto> query = entityManager.createQuery(sql.toString(), HeaderXcusDto.class);
+        query.setParameter("zid", zid);
+        if (user != null && !user.isEmpty()) query.setParameter("user", user);
+        if (status != null && !status.isEmpty()) query.setParameter("status", status);
+        if (xwh != null && !xwh.isEmpty()) query.setParameter("xwh", xwh);
+        if (xcus != null && !xcus.isEmpty()) query.setParameter("xcus", xcus);
+        if (fromDate != null && !fromDate.isEmpty()) query.setParameter("fromDate", fromDate);
+        if (toDate != null && !toDate.isEmpty()) query.setParameter("toDate", toDate);
+
+        query.setFirstResult(page * size);
+        query.setMaxResults(size);
+
+        List<HeaderXcusDto> results = query.getResultList();
+
+        return new PageImpl<>(results, PageRequest.of(page, size), totalRecords);
+    }
+
+    public HeaderRequest confirm(int zid, String user, String invnum, Date date, String wh, int trnlength) {
+        try {
+            // Execute the stored procedure
+            String callSql = "CALL sales_confirm(?, ?, ?, ?, ?, ?)";
+            jdbcTemplate.update(callSql, zid, user, invnum, date, wh, trnlength);
+
+            // Fetch the updated GRN details
+            String fetchSql = "SELECT xinvoicenumber, xstatussales FROM salesheader WHERE zid = ? AND xinvoicenumber = ?";
+            return jdbcTemplate.queryForObject(fetchSql, new Object[]{zid, invnum}, (rs, rowNum) -> {
+                HeaderRequest response = new HeaderRequest();
+                response.setXinvoicenumber(rs.getString("xinvoicenumber"));
+                response.setXstatussales(rs.getString("xstatussales"));
+                return response;
+            });
+
+
+        } catch (Exception e) {
+            // Log the exception for debugging
+            System.err.println("Error executing procedure: " + e.getMessage());
+            e.printStackTrace();
+            throw new RuntimeException("Error executing procedure: " + e.getMessage(), e);
+        }
     }
 }

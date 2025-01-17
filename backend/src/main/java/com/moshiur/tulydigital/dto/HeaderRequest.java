@@ -11,6 +11,9 @@ public class HeaderRequest {
     private String xcus;
     private String xgrnnum;
     private String xtrnxnum;
+    private String xinvoicenumber;
+    private String xstatussales;
+//    private String
     private Date xdate;
     private String xstatusdoc;
     private String zauserid;

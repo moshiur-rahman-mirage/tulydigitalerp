@@ -64,7 +64,6 @@ public class AuthController {
         // Generate JWT token with roles
 //        List<String> roles = List.of(user.getXrole());
         List<String> roles = user.getXrole() != null ? List.of(user.getXrole()) : List.of("GUEST");
-        System.out.println(roles+"rols is ");
         String token = jwtTokenUtil.generateTokenWithRoles(username, roles);
 
         // Prepare the response

@@ -117,7 +117,7 @@ public class ReturnService extends CommonServiceImpl<Returnheader, ReturnHeaderI
 
         StringBuilder sql = new StringBuilder("SELECT new com.moshiur.tulydigital.dto.HeaderXcusDto(" +
                 "p.zid,p.xtrnxnum, p.xgrnnum, p.xdate, s.xcus, s.xorg, p.xwh, x.xlong, p.xstatus, " +
-                "p.zauserid, p.zauserid) " +
+                "p.zauserid) " +
                 "FROM Returnheader p " +
                 "left JOIN Party s ON p.zid = s.zid AND p.xcus = s.xcus " +
                 "left JOIN Xcodes x ON p.zid = x.zid AND p.xwh = x.xcode AND x.xtype = 'Branch' " +

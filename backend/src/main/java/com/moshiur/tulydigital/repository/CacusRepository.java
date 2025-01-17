@@ -17,4 +17,6 @@ public interface CacusRepository extends JpaRepository<Party, PartyId> {
 
 
     boolean existsByXorgAndZidAndXcusNot(String xorg, Integer zid, String xcus);
+
+    boolean existsByZidAndXcus(Integer zid, String xcus);
 }

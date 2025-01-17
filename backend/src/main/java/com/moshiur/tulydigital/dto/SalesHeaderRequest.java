@@ -2,6 +2,7 @@ package com.moshiur.tulydigital.dto;
 
 
 import java.math.BigDecimal;
+import java.sql.Date;
 import java.sql.Timestamp;
 import java.util.List;
 
@@ -12,7 +13,7 @@ public class SalesHeaderRequest {
     private String xnote;
     private String xwh;
     private String xcus;
-    private Timestamp xdate;
+    private Date xdate;
     private List<SalesDetailItemRequest> items;
 
     // Getters and Setters
@@ -63,11 +64,11 @@ public class SalesHeaderRequest {
         this.xcus = xcus;
     }
 
-    public Timestamp getXdate() {
+    public Date getXdate() {
         return xdate;
     }
 
-    public void setXdate(Timestamp xdate) {
+    public void setXdate(Date xdate) {
         this.xdate = xdate;
     }
 

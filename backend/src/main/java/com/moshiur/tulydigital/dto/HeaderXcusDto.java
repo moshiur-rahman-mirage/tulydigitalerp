@@ -14,41 +14,72 @@ public class HeaderXcusDto {
     private Date xdate;
     private String xcus;
     private String xorg;
-    private String xname;
-    private String xwh;
     private String xlong;
+    private String xname;
+    private String xnote;
+    private String xref;
+    private String xwh;
     private String xstatusgrn;
+    private String xstatussales;
     private String xstatus;
     private String zauserid;
+    private String xinvoicenumber;
+
 
     public HeaderXcusDto(int zid, String xgrnnum, Date xdate, String xcus, String xorg, String xwh,
-                         String xlong, String xstatusgrn, String zauserid, String xname) {
+                          String xstatusgrn, String zauserid, String xname) {
         this.zid = zid;
         this.xgrnnum = xgrnnum;
         this.xdate = xdate;
         this.xcus = xcus;
         this.xorg = xorg;
         this.xwh = xwh;
-        this.xlong = xlong;
         this.xstatusgrn = xstatusgrn;
         this.zauserid = zauserid;
         this.xname=xname;
     }
 
-    public HeaderXcusDto(int zid,String xtrnxnum, String xgrnnum, Date xdate, String xcus, String xorg, String xwh,
-                         String xlong, String xstatus, String zauserid, String xname) {
+
+    public HeaderXcusDto(int zid, String xgrnnum, Date xdate, String xcus, String xorg, String xwh,
+                         String xstatusgrn, String zauserid) {
         this.zid = zid;
-        this.xtrnxnum = xtrnxnum;
         this.xgrnnum = xgrnnum;
         this.xdate = xdate;
         this.xcus = xcus;
         this.xorg = xorg;
         this.xwh = xwh;
-        this.xlong = xlong;
+        this.xstatusgrn = xstatusgrn;
+        this.zauserid = zauserid;
+    }
+
+    public HeaderXcusDto(int zid,String xtrnxnum, String xgrnnum, Date xdate, String xcus, String xorg, String xwh,
+                        String xlong, String xstatus, String zauserid) {
+        this.zid = zid;
+        this.xtrnxnum=xtrnxnum;
+        this.xgrnnum = xgrnnum;
+        this.xdate = xdate;
+        this.xcus = xcus;
+        this.xorg = xorg;
+        this.xwh = xwh;
+        this.xlong=xlong;
         this.xstatus = xstatus;
         this.zauserid = zauserid;
-        this.xname=xname;
     }
+
+    public HeaderXcusDto(int zid,String xinvoicenumber,  Date xdate, String xcus, String xorg, String xwh,
+                          String xstatussales,String xnote,String xref, String zauserid) {
+        this.zid = zid;
+        this.xinvoicenumber=xinvoicenumber;
+        this.xdate = xdate;
+        this.xcus = xcus;
+        this.xorg = xorg;
+        this.xwh = xwh;
+        this.xstatussales = xstatussales;
+        this.xnote=xnote;
+        this.xref=xref;
+        this.zauserid = zauserid;
+    }
+
 
 
     public HeaderXcusDto(int zid, String xgrnnum) {

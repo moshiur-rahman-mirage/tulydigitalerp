@@ -11,6 +11,7 @@ public class HeaderResponse {
     private String xstatusdoc;
     private String xstatus;
     private String xtrnxnum;
+    private String xinvoicenumber;
     private String xref;
     private String xorg;
     private String xcusdesc;

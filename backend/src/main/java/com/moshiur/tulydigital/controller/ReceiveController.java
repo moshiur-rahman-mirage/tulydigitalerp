@@ -16,7 +16,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -251,7 +250,7 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
     }
 
 
-    @GetMapping("/filteredGrnList/{zid}")
+    @GetMapping("/by-filter/{zid}")
     public Page<HeaderXcusDto> getFilteredGrn(
             @PathVariable int zid,
             @RequestParam Optional<String> user,
@@ -274,7 +273,7 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
         String finalFromDate=fromDate.orElse("");
         String finalToDate=toDate.orElse("");
         String finalXcus=xcus.orElse("");
-        return service.getAllFilteredGrn(zid,allUser,finalSuperior,finalStatus,finalXwh,finalFromDate,finalToDate,finalXcus,page, size, sortBy, ascending);
+        return service.getGrnByFilter(zid,allUser,finalSuperior,finalStatus,finalXwh,finalFromDate,finalToDate,finalXcus,page, size, sortBy, ascending);
     }
 
 

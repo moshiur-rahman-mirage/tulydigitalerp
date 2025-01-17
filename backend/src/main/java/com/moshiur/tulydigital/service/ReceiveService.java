@@ -18,12 +18,10 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.SqlParameter;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.core.simple.SimpleJdbcCall;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import javax.sql.DataSource;
 import java.sql.Types;
-import java.time.LocalDateTime;
 import java.util.*;
 
 
@@ -110,18 +108,17 @@ import java.util.*;
 
 
 
-    public Page<HeaderXcusDto> getAllFilteredGrn(
+    public Page<HeaderXcusDto> getGrnByFilter(
             int zid, String user, String superior, String status,
             String xwh, String fromDate, String toDate, String xcus,
             int page, int size, String sortBy, boolean ascending) {
 
         // Build the base SQL query
         StringBuilder sql = new StringBuilder("SELECT new com.moshiur.tulydigital.dto.HeaderXcusDto(" +
-                "p.zid, p.xgrnnum, p.xdate, s.xcus, s.xorg, p.xwh, x.xlong, p.xstatusgrn, " +
-                "p.zauserid, p.zauserid) " +
+                "p.zid, p.xgrnnum, p.xdate, s.xcus, s.xorg, p.xwh, p.xstatusgrn, " +
+                "p.zauserid) " +
                 "FROM Receiveheader p " +
                 "left JOIN Party s ON p.zid = s.zid AND p.xcus = s.xcus " +
-                "left JOIN Xcodes x ON p.zid = x.zid AND p.xwh = x.xcode AND x.xtype = 'Branch' " +
                 "WHERE p.zid = :zid");
 
         // Add conditions dynamically based on parameters

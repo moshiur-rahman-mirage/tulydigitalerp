@@ -38,6 +38,9 @@ public class SecurityConfig {
     @Value("${cors.allow-credentials}")
     private boolean allowCredentials;
 
+    @Value("${security.enabled:true}") // Default to true if property is not set
+    private boolean securityEnabled;
+
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final ObjectMapper objectMapper; // For JSON serialization
 
@@ -48,74 +51,59 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http.csrf(csrf -> csrf.disable())
-                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                .authorizeHttpRequests(authz -> authz
-                        // Public endpoints (no authentication required)
-                        .requestMatchers("/auth/**").permitAll()
-                        .requestMatchers("/public/**", "/status", "/error").permitAll()
+        if (securityEnabled) {
+            // Enable security
+            http.csrf(csrf -> csrf.disable())
+                    .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                    .authorizeHttpRequests(authz -> authz
+                            // Public endpoints (no authentication required)
+                            .requestMatchers("/auth/**").permitAll()
+                            .requestMatchers("/public/**", "/status", "/error").permitAll()
 
-                        // Admin-only endpoints
-                        .requestMatchers("/admin/**").hasRole("ADMIN")
+                            // Admin-only endpoints
+                            .requestMatchers("/admin/**", "/health/**").hasRole("ADMIN")
 
-                        // User and admin endpoints
-                        .requestMatchers("/user/**").hasAnyRole("USER", "ADMIN")
+                            // User and admin endpoints
+                            .requestMatchers("/user/**").hasAnyRole("USER", "ADMIN")
 
-                        // Guest can only view data (read-only access for GET requests)
-                        .requestMatchers(HttpMethod.GET, "/api/**").hasAnyRole("GUEST", "USER", "ADMIN") // Guests can view data
+                            // Guest can only view data (read-only access for GET requests)
+                            .requestMatchers(HttpMethod.GET, "/api/**").hasAnyRole("GUEST", "USER", "ADMIN") // Guests can view data
+                            .requestMatchers("/reports/**").hasAnyRole("USER", "ADMIN", "AUDIT")
+                            // Only ADMIN and USER can access other methods (POST, PUT, DELETE, etc.) under /api/**
+                            .requestMatchers("/api/**").hasAnyRole("ADMIN", "USER") // ADMIN and USER can access all methods
 
-                        // Only ADMIN and USER can access other methods (POST, PUT, DELETE, etc.) under /api/**
-                        .requestMatchers("/api/**").hasAnyRole("ADMIN", "USER") // ADMIN and USER can access all methods
-
-                        // All other endpoints require authentication
-                        .anyRequest().authenticated()
-                )
-                .sessionManagement(session -> session
-                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS) // Stateless session
-                )
-                .exceptionHandling(exceptions -> exceptions
-                        .authenticationEntryPoint((request, response, authException) -> {
-                            response.setContentType("application/json");
-                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                            ApiError apiError = new ApiError("Unauthorized: Authentication required");
-                            response.getWriter().write(objectMapper.writeValueAsString(apiError));
-                        })
-                        .accessDeniedHandler((request, response, accessDeniedException) -> {
-                            response.setContentType("application/json");
-                            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-                            ApiError apiError = new ApiError("Forbidden: You do not have permission to access this resource");
-                            response.getWriter().write(objectMapper.writeValueAsString(apiError));
-                        })
-                )
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                            // All other endpoints require authentication
+                            .anyRequest().authenticated()
+                    )
+                    .sessionManagement(session -> session
+                            .sessionCreationPolicy(SessionCreationPolicy.STATELESS) // Stateless session
+                    )
+                    .exceptionHandling(exceptions -> exceptions
+                            .authenticationEntryPoint((request, response, authException) -> {
+                                response.setContentType("application/json");
+                                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                                ApiError apiError = new ApiError("Unauthorized: Authentication required");
+                                response.getWriter().write(objectMapper.writeValueAsString(apiError));
+                            })
+                            .accessDeniedHandler((request, response, accessDeniedException) -> {
+                                response.setContentType("application/json");
+                                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                                ApiError apiError = new ApiError("Forbidden: You do not have permission to access this resource");
+                                response.getWriter().write(objectMapper.writeValueAsString(apiError));
+                            })
+                    )
+                    .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+        } else {
+            // Disable security
+            http.csrf(csrf -> csrf.disable())
+                    .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                    .authorizeHttpRequests(authz -> authz
+                            .anyRequest().permitAll() // Allow all requests without authentication
+                    );
+        }
 
         return http.build();
     }
-
-
-
-
-
-
-// security bipass
-//    @Bean
-//    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-//        http.csrf(csrf -> csrf.disable())
-//                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-//                .authorizeHttpRequests(authz -> authz
-////                                .requestMatchers("/auth/**").permitAll()
-////                                .requestMatchers("/auth/**").permitAll()
-////                                .requestMatchers("/public/**", "/status", "/error").permitAll()
-////                                .anyRequest().authenticated()
-//                                .anyRequest().permitAll()
-//                );
-////                .sessionManagement(session -> session
-////                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-////                )
-////                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
-//
-//        return http.build();
-//    }
 
     @Bean
     public PasswordEncoder passwordEncoder() {
