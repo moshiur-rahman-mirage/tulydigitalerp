@@ -26,10 +26,10 @@ export default function SalesEntry() {
   const customerRef = useRef(null);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isReceiveUpdateModalOpen, setIsReceiveUpdateModalOpen] =
+  const [isReceiveUpdateModalOpen, setIsSalesUpdateModalOpen] =
     useState(false);
-  const [selectedGrnNumber, setSelectedGrnNumber] = useState(null);
-  const [grnData, setGrnData] = useState(null);
+  const [selectedInvNum, setSelectedGrnNumber] = useState(null);
+  const [grnData, setSalesData] = useState(null);
   const [filters, setFilters] = useState({
     xwh: "",
     fromDate: "",
@@ -44,7 +44,7 @@ export default function SalesEntry() {
   const [searchClicked, setSearchClicked] = useState(0);
   const [count,setCount]=useState(0);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = `api/invoice/filteredGrnList/${parseInt(zid)}`;
+  const apiUrl = `api/sales/by-filter/${parseInt(zid)}`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 
@@ -53,7 +53,7 @@ export default function SalesEntry() {
     { field: "xdate", title: "Date" },
     { field: "xorg", title: "Customer" },
     { field: "xwh", title: "Store" },
-    { field: "xstatusinv", title: "Status" },
+    { field: "xstatussales", title: "Status" },
   ];
 
   const cusConfig = [
@@ -80,12 +80,14 @@ export default function SalesEntry() {
     setSelectedGrnNumber(row.xinvoicenumber);
     try {
       const response = await axiosInstance.get(
-        `/api/invoice/${zid}/${row.xinvoicenumber}`
+        `/api/sales/${zid}/${row.xinvoicenumber}`
       );
-      setGrnData(response.data);
-      setIsReceiveUpdateModalOpen(true);
+      console.log(response)
+
+      setSalesData(response.data);
+      setIsSalesUpdateModalOpen(true);
     } catch (error) {
-      console.error("Failed to fetch GRN data:", error);
+      console.error("Failed to fetch Invoice data:", error);
     }
   };
 
@@ -98,7 +100,7 @@ export default function SalesEntry() {
   const handlePrintPdf = (row) => {};
 
   const handleReceiveUpdateCloseModal = () => {
-    setIsReceiveUpdateModalOpen(false);
+    setIsSalesUpdateModalOpen(false);
     setSearchClicked((prev) => prev + 1);
   };
 
@@ -242,7 +244,7 @@ export default function SalesEntry() {
           onChange={(e) => {
             handleFilterChange("xcus", e.target.value);
             const query = e.target.value;
-            const apiSearchUrl = `api/parties/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xphone,xcontact`;
+            const apiSearchUrl = `api/parties/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xcontact&where=xtype&value=Customer`;
             handleSearch(
               e.target.value,
               apiSearchUrl,
@@ -283,8 +285,8 @@ export default function SalesEntry() {
         /> */}
 
         <XcodesDropdown
-          id="xstatus"
-          name="xstatus"
+          id="xstatussales"
+          name="xstatussales"
           label="Status"
           type="Status"
           onSelect={(value) => handleDropdownSelect("status", value)}
@@ -345,7 +347,7 @@ export default function SalesEntry() {
         searchInput={localSearch}
         pageSize={pageSize}
         printPdf={handlePrintPdf}
-        conditionColumn="xstatusinv"
+        conditionColumn="xstatussales"
         conditionStatus="Open"
       />
 
@@ -382,8 +384,8 @@ export default function SalesEntry() {
         >
           <SalesModal
             onClose={handleReceiveUpdateCloseModal}
-            grnData={grnData}
-            grnNumber={selectedGrnNumber}
+            salesData={grnData}
+            invNumber={selectedInvNum}
           />
         </Box>
       </Modal>

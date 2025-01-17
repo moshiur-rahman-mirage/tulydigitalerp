@@ -4,7 +4,7 @@ import { Box, Paper, Typography, List, ListItem, ListItemText } from '@mui/mater
 const DynamicDropdown = ({
     isOpen,
     onClose,
-    dropdownPosition = { top: 0, left: 0, width: 200 },
+    dropdownPosition = { top: 0, left: 0, width: 400 },
     data = [],
     headers = [],
     onSelect,

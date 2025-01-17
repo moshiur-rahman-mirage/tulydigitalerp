@@ -27,20 +27,20 @@ import { handleSearch } from "@/app/utils/handleSearch";
 import axiosInstance from "@/app/utils/axiosInstance";
 import Swal from "sweetalert2";
 
-export default function SalesModal({ onClose, grnData, grnNumber }) {
+export default function SalesModal({ onClose, salesData, invNumber }) {
   const [supDropdownOpen, setSupDropdownOpen] = useState("");
   const id = localStorage.getItem("zid");
   const [dropdownState, setDropdownState] = useState([]); // Track dropdown state per row
 
   const [errors, setErrors] = useState({});
-
+  console.log(salesData)
   const [alertInfo, setAlertInfo] = useState({
     open: false,
     severity: "success", // 'success', 'error', 'warning', 'info'
     message: "",
   });
   const zid = localStorage.getItem("zid");
-  const supplierRef = useRef(null);
+  const customerRef = useRef(null);
   const itemRefs = useRef([]);
   const [searchResults, setSearchResults] = useState([]);
   const [itemDropdownPositions, setItemDropdownPositions] = useState({});
@@ -51,7 +51,7 @@ export default function SalesModal({ onClose, grnData, grnNumber }) {
       zid: id,
       zauserid: "",
       ztime: "",
-      xgrnnum: grnNumber,
+      xinvoicenumber: invNumber,
       xcus: "",
       xcusdesc: "",
       xwh: "",
@@ -69,31 +69,31 @@ export default function SalesModal({ onClose, grnData, grnNumber }) {
   });
 
   useEffect(() => {
-    if (grnData) {
+    if (salesData) {
       setFormData({
         heading: {
           zid: localStorage.getItem("zid"),
-          zauserid: grnData.zauserid || "",
-          ztime: grnData.ztime || "",
-          xgrnnum: grnData.xgrnnum || grnNumber,
-          xcus: grnData.xcus || "",
-          xcusdesc: grnData.xcusdesc || "",
-          xwh: grnData.xwh || "",
-          xdate: grnData.xdate || "",
-          xref: grnData.xref || "",
-          xnote: grnData.xnote || "",
+          zauserid: salesData.zauserid || "",
+          ztime: salesData.ztime || "",
+          xinvoicenumber: salesData.xinvoicenumber || invNumber,
+          xcus: salesData.xcus || "",
+          xcusdesc: salesData.xorg || "",
+          xwh: salesData.xwh || "",
+          xdate: salesData.xdate || "",
+          xref: salesData.xref || "",
+          xnote: salesData.xnote || "",
         },
-        details: grnData.details?.length
-          ? grnData.details
-          : [{ xitem: "", xqtygrn: 0, xrate: 0 }],
+        details: salesData.details?.length
+          ? salesData.details
+          : [{ xitem: "", xqty: 0, xrate: 0 }],
       });
     }
-  }, [grnData, grnNumber]);
+  }, [salesData, invNumber]);
 
   const [itemdropdownPosition, setItemDropdownPosition] = useState({});
 
-  const supConfig = [
-    { header: "Supplier ID", field: "xcus" },
+  const cusConfig = [
+    { header: "Customer ID", field: "xcus" },
     { header: "Name", field: "xorg" },
     { header: "Address", field: "xmadd" },
   ];
@@ -165,7 +165,7 @@ export default function SalesModal({ onClose, grnData, grnNumber }) {
   const handleProductAdd = () => {
     setFormData((prevData) => ({
       ...prevData,
-      details: [...prevData.details, { xitem: "", xqtygrn: 0, xrate: 0 }],
+      details: [...prevData.details, { xitem: "", xqty: 0, xrate: 0 }],
     }));
   };
 
@@ -173,7 +173,7 @@ export default function SalesModal({ onClose, grnData, grnNumber }) {
     const requestBody = {
       zid: localStorage.getItem("zid"),
       zemail: localStorage.getItem("zemail"),
-      xgrnnum: formData.heading.xgrnnum,
+      xgrnnum: formData.heading.xinvoicenumber,
       xdate: formData.heading.xdate,
       xwh: formData.heading.xwh,
       len: 8,
@@ -181,7 +181,7 @@ export default function SalesModal({ onClose, grnData, grnNumber }) {
 
     try {
       const response = await axiosInstance.post(
-        "/api/receive/confirmGRN",
+        "/api/sales/confirm",
         requestBody,
         {
           headers: {
@@ -195,7 +195,7 @@ export default function SalesModal({ onClose, grnData, grnNumber }) {
         Swal.fire({
           icon: "success",
           title: "Success!",
-          text: "GRN Confirmation successful!",
+          text: "Invoice Confirmation successful!",
           confirmButtonText: "OK",
         });
 
@@ -216,7 +216,7 @@ export default function SalesModal({ onClose, grnData, grnNumber }) {
         });
       }
     } catch (err) {
-      console.log(err.response.data.message)
+      console.log(err.response.data.message);
       const error = err.response.data.message; // Read error message
       Swal.fire({
         icon: "error",
@@ -229,8 +229,8 @@ export default function SalesModal({ onClose, grnData, grnNumber }) {
 
   useLayoutEffect(() => {
     const handlePositionUpdate = () => {
-      if (supplierRef.current) {
-        const triggerRect = supplierRef.current.getBoundingClientRect();
+      if (customerRef.current) {
+        const triggerRect = customerRef.current.getBoundingClientRect();
         const parentScrollTop =
           document.documentElement.scrollTop || document.body.scrollTop;
         const parentScrollLeft =
@@ -239,7 +239,7 @@ export default function SalesModal({ onClose, grnData, grnNumber }) {
         if (triggerRect) {
           setDropdownPosition({
             top: parentScrollTop + triggerRect.bottom - 25,
-            left: parentScrollLeft + triggerRect.left - 285,
+            left: parentScrollLeft + triggerRect.left - 230,
             width: triggerRect.width + 100,
           });
         }
@@ -271,7 +271,7 @@ export default function SalesModal({ onClose, grnData, grnNumber }) {
         [index]: {
           top: parentScrollTop + triggerRect.bottom + 40, // Add space below
           left: parentScrollLeft + triggerRect.left,
-          width: triggerRect.width,
+          width: triggerRect.width + 400,
         },
       }));
     }
@@ -318,7 +318,7 @@ export default function SalesModal({ onClose, grnData, grnNumber }) {
           zid: id,
           zauserid: "",
           ztime: "",
-          xgrnnum: "",
+          xinvoicenumber: "",
           xcus: "",
           xcusdesc: "",
           xwh: "",
@@ -335,17 +335,16 @@ export default function SalesModal({ onClose, grnData, grnNumber }) {
     e.preventDefault();
 
     const transformFormData = (formData) => ({
-      xgrnnum: formData.heading.xgrnnum,
+      xinvoicenumber: formData.heading.xinvoicenumber,
       zid: localStorage.getItem("zid"),
       xref: formData.heading.xref,
       xnote: formData.heading.xnote,
       xwh: formData.heading.xwh,
       xcus: formData.heading.xcus,
       xdate: formData.heading.xdate,
-      zauserid: localStorage.getItem("zemail"),
       items: formData.details.map((product) => ({
         xitem: product.xitem,
-        xqtygrn: product.xqtygrn,
+        xqty: product.xqty,
         xrate: product.xrate,
       })),
     });
@@ -354,7 +353,7 @@ export default function SalesModal({ onClose, grnData, grnNumber }) {
 
     try {
       const response = await axiosInstance.post(
-        "/api/receive/createOrUpdate",
+        "/api/sales/createOrUpdate",
         requestBody,
         {
           headers: {
@@ -369,15 +368,16 @@ export default function SalesModal({ onClose, grnData, grnNumber }) {
         ...prevFormData,
         heading: {
           ...prevFormData.heading,
-          xgrnnum: createdGrnNumber,
+          xinvoicenumber: createdGrnNumber,
         },
       }));
 
       setAlertInfo({
         open: true,
         severity: "success",
-        message: `GRN Number: ${response.data} Created.`,
+        message: `Invoice: ${response.data} ${invNumber ? 'Updated' : 'Created'}.`,
       });
+
 
       setErrors({});
     } catch (error) {
@@ -415,7 +415,7 @@ export default function SalesModal({ onClose, grnData, grnNumber }) {
       details: updatedProducts,
     }));
 
-    const apiSearchUrl = `api/products/${zid}/search?searchText=${query}&searchFields=xitem,xdesc,xunit`;
+    const apiSearchUrl = `api/items/${zid}/search?searchText=${query}&searchFields=xitem,xdesc,xunit`;
 
     handleSearch(
       query,
@@ -437,7 +437,7 @@ export default function SalesModal({ onClose, grnData, grnNumber }) {
     const { heading, details } = formData;
 
     // Heading Validation
-    if (!heading.xcus) errors.xcus = "Supplier ID is required";
+    if (!heading.xcus) errors.xcus = "Customer ID is required";
     if (!heading.xdate) errors.xdate = "Date is required";
     if (!heading.xwh) errors.xwh = "Store is required";
 
@@ -445,8 +445,8 @@ export default function SalesModal({ onClose, grnData, grnNumber }) {
     details.forEach((product, index) => {
       if (!product.xitem)
         errors[`product[${index}].xitem`] = "Product ID is required";
-      if (product.xqtygrn <= 0)
-        errors[`product[${index}].xqtygrn`] = "Quantity must be greater than 0";
+      if (product.xqty <= 0)
+        errors[`product[${index}].xqty`] = "Quantity must be greater than 0";
       if (product.xrate < 0)
         errors[`product[${index}].xrate`] = "Rate must be non-negative";
     });
@@ -485,24 +485,26 @@ export default function SalesModal({ onClose, grnData, grnNumber }) {
 
         <form onSubmit={handleSubmit} className=" bg-[#FCFCFC]">
           <Typography variant="h6" mb={2}>
-            Product Receive
+            Invoice Entry
           </Typography>
           <Grid container spacing={2} mb={4}>
             <Grid item xs={6}>
               <TextField
-                label="Receive No"
-                name="heading.xgrnnum"
-                value={formData.heading.xgrnnum}
+                label="Invoice No"
+                name="heading.xinvoicenumber"
+                value={formData.heading.xinvoicenumber}
                 fullWidth
                 size="small"
-                onChange={(e) => handleInputChange(e, "heading", "xgrnnum")}
-                error={Boolean(errors.xgrnnum)}
-                helperText={errors.xgrnnum}
+                onChange={(e) =>
+                  handleInputChange(e, "heading", "xinvoicenumber")
+                }
+                error={Boolean(errors.xinvoicenumber)}
+                helperText={errors.xinvoicenumber}
                 InputProps={{
                   readOnly: true,
                 }}
                 InputLabelProps={{
-                  shrink: Boolean(formData.heading.xgrnnum),
+                  shrink: Boolean(formData.heading.xinvoicenumber),
                 }}
               />
             </Grid>
@@ -526,9 +528,9 @@ export default function SalesModal({ onClose, grnData, grnNumber }) {
               <DynamicDropdown
                 isOpen={supDropdownOpen}
                 onClose={() => setSupDropdownOpen(false)}
-                triggerRef={supplierRef}
+                triggerRef={customerRef}
                 data={searchResults}
-                headers={supConfig.map((config) => config.header)}
+                headers={cusConfig.map((config) => config.header)}
                 onSelect={handleResultClick}
                 dropdownWidth={800}
                 dropdownHeight={400}
@@ -536,10 +538,10 @@ export default function SalesModal({ onClose, grnData, grnNumber }) {
               />
 
               <TextField
-                ref={supplierRef}
+                ref={customerRef}
                 id="xcus"
-                name="Supplier"
-                label="Supplier Code"
+                name="Customer"
+                label="Customer Code"
                 size="small"
                 value={formData.heading.xcus || ""}
                 variant="outlined"
@@ -547,14 +549,14 @@ export default function SalesModal({ onClose, grnData, grnNumber }) {
                 onChange={(e) => {
                   handleChange(e, "heading", "xcus");
                   const query = e.target.value;
-                  const apiSearchUrl = `api/parties/${zid}/search?searchText=${query}&searchFields=xcus,xorg`;
+                  const apiSearchUrl = `api/parties/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xcontact&where=xtype&value=Customer`;
                   handleSearch(
                     e.target.value,
                     apiSearchUrl,
-                    supConfig,
+                    cusConfig,
                     setSearchResults,
                     setSupDropdownOpen,
-                    supplierRef,
+                    customerRef,
                     setDropdownPosition,
                     { zid }
                   );
@@ -738,15 +740,15 @@ export default function SalesModal({ onClose, grnData, grnNumber }) {
                         <TextField
                           // label="Quantity"
                           type="number"
-                          name={`details[${index}].xqtygrn`}
-                          value={product.xqtygrn || ""}
+                          name={`details[${index}].xqty`}
+                          value={product.xqty || ""}
                           fullWidth
                           size="small"
                           onChange={(e) =>
-                            handleProductChange(index, e, "xqtygrn")
+                            handleProductChange(index, e, "xqty")
                           }
-                          error={Boolean(errors[`product[${index}].xqtygrn`])}
-                          helperText={errors[`product[${index}].xqtygrn`] || ""}
+                          error={Boolean(errors[`product[${index}].xqty`])}
+                          helperText={errors[`product[${index}].xqty`] || ""}
                           sx={{
                             "& input[type='number']": {
                               appearance: "none", // Standard for modern browsers
@@ -816,7 +818,7 @@ export default function SalesModal({ onClose, grnData, grnNumber }) {
               type="submit"
               variant="contained"
               color="primary"
-              disabled={formData.heading.xstatusgrn === "confirmed"} 
+              disabled={formData.heading.xstatusgrn === "confirmed"}
               style={{ backgroundColor: "#1976D2", width: "120px" }}
             >
               Save
@@ -825,7 +827,7 @@ export default function SalesModal({ onClose, grnData, grnNumber }) {
               onClick={handleConfirm}
               variant="contained"
               color="success"
-              disabled={formData.heading.xstatusgrn === "confirmed"} 
+              disabled={formData.heading.xstatusgrn === "confirmed"}
               style={{ backgroundColor: "#388E3C", width: "120px" }}
             >
               Confirm
