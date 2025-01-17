@@ -35,9 +35,15 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
 
     @PostMapping("/create")
     public ResponseEntity<String> createSales(@RequestBody SalesHeaderRequest salesHeaderRequest) {
+        String prefix="";
         validateDuplicateItems(salesHeaderRequest.getItems());
         validateItemsExistInProductMaster(salesHeaderRequest.getItems(), salesHeaderRequest.getZid());
-        String generatedInvoiceNumber = salesService.generateTransactionNumber("salesheader", "xinvoicenumber", "INV-", 6);
+        if(salesHeaderRequest.getXtype().equals("Sales")){
+            prefix="INV-";
+        }else {
+            prefix="SLR-";
+        }
+        String generatedInvoiceNumber = salesService.generateTransactionNumber("salesheader", "xinvoicenumber", prefix, 6);
         SalesHeader header = createSalesHeader(salesHeaderRequest, generatedInvoiceNumber);
         headerRepository.save(header);
         createSalesDetails(salesHeaderRequest.getItems(), generatedInvoiceNumber, header.getZid());
@@ -110,6 +116,7 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
         header.setXinvoicenumber(invoiceNumber);
         header.setXcus(salesHeaderRequest.getXcus());
         header.setXdate(salesHeaderRequest.getXdate());
+        header.setXtype(salesHeaderRequest.getXtype());
         return header;
     }
 
@@ -233,6 +240,7 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
             @RequestParam Optional<String> user,
             @RequestParam Optional<String> status,
             @RequestParam Optional<String> xwh,
+            @RequestParam String xtype,
             @RequestParam Optional<String> fromDate,
             @RequestParam Optional<String> toDate,
             @RequestParam Optional<String> xcus,
@@ -247,7 +255,7 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
         String finalFromDate=fromDate.orElse("");
         String finalToDate=toDate.orElse("");
         String finalXcus=xcus.orElse("");
-        return salesService.getSalesByFilter(zid,allUser,finalStatus,finalXwh,finalFromDate,finalToDate,finalXcus,page, size, sortBy, ascending);
+        return salesService.getSalesByFilter(zid,allUser,finalStatus,finalXwh,finalFromDate,finalToDate,finalXcus,xtype,page, size, sortBy, ascending);
     }
 
 

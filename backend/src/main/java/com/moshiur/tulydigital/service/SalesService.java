@@ -57,7 +57,7 @@ public class SalesService extends CommonServiceImpl<SalesHeader, SalesHeaderId> 
 
     public Page<HeaderXcusDto> getSalesByFilter(
             int zid, String user, String status,
-            String xwh, String fromDate, String toDate, String xcus,
+            String xwh, String fromDate, String toDate, String xcus,String xtype,
             int page, int size, String sortBy, boolean ascending) {
 
         // Build the base SQL query for sales
@@ -66,7 +66,7 @@ public class SalesService extends CommonServiceImpl<SalesHeader, SalesHeaderId> 
                 "s.zauserid) " +
                 "FROM SalesHeader s " +
                 "LEFT JOIN Party p ON s.zid = p.zid AND s.xcus = p.xcus " +
-                "WHERE s.zid = :zid");
+                "WHERE s.zid = :zid and s.xtype=:xtype ");
 
         // Add conditions dynamically based on parameters
         if (user != null && !user.isEmpty()) sql.append(" AND s.zauserid = :user");
@@ -80,6 +80,8 @@ public class SalesService extends CommonServiceImpl<SalesHeader, SalesHeaderId> 
         String countQueryStr = sql.toString().replaceFirst("SELECT .* FROM", "SELECT COUNT(s) FROM");
         TypedQuery<Long> countQuery = entityManager.createQuery(countQueryStr, Long.class);
         countQuery.setParameter("zid", zid);
+        countQuery.setParameter("xtype", xtype);
+
         if (user != null && !user.isEmpty()) countQuery.setParameter("user", user);
         if (status != null && !status.isEmpty()) countQuery.setParameter("status", status);
         if (xwh != null && !xwh.isEmpty()) countQuery.setParameter("xwh", xwh);
@@ -99,6 +101,7 @@ public class SalesService extends CommonServiceImpl<SalesHeader, SalesHeaderId> 
         // Data query with pagination
         TypedQuery<HeaderXcusDto> query = entityManager.createQuery(sql.toString(), HeaderXcusDto.class);
         query.setParameter("zid", zid);
+        query.setParameter("xtype", xtype);
         if (user != null && !user.isEmpty()) query.setParameter("user", user);
         if (status != null && !status.isEmpty()) query.setParameter("status", status);
         if (xwh != null && !xwh.isEmpty()) query.setParameter("xwh", xwh);

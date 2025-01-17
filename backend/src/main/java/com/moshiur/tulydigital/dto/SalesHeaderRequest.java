@@ -14,6 +14,7 @@ public class SalesHeaderRequest {
     private String xwh;
     private String xcus;
     private Date xdate;
+    private String xtype;
     private List<SalesDetailItemRequest> items;
 
     // Getters and Setters
@@ -66,6 +67,13 @@ public class SalesHeaderRequest {
 
     public Date getXdate() {
         return xdate;
+    }
+
+    public void setXtype(String xtype){
+        this.xtype=xtype;
+    }
+    public String getXtype(){
+        return xtype;
     }
 
     public void setXdate(Date xdate) {

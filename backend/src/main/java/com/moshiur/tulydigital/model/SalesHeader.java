@@ -54,4 +54,6 @@ public class SalesHeader extends BaseEntity {
     @Column(name = "xdiscamt", precision = 20, scale = 4)
     private BigDecimal xdiscamt;
 
+    private String xtype;
+
 }
