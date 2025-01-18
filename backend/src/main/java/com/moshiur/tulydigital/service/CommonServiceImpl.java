@@ -19,6 +19,7 @@ import org.springframework.jdbc.core.simple.SimpleJdbcCall;
 
 import java.sql.SQLOutput;
 import java.sql.Types;
+import java.time.Year;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -71,9 +72,7 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
         return namedParameterJdbcTemplate.query(sql, params, getRowMapper());
     }
 
-    public Page<T> findByZidAndTrnnumWithPaginationAndSorting(int zid, String trnnum, int page, int size, String sortBy, boolean ascending) {
-        return null;
-    }
+
 
 
     @Override
@@ -507,6 +506,68 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
             int nextValue = 1; // Default value
             String formattedNumber = String.format("%0" + length + "d", nextValue);
             transactionNumber = prefix.toUpperCase() + formattedNumber;
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return transactionNumber;
+    }
+
+    @Override
+    public String generateTransactionNumberWithYear(String tableName, String columnName, String prefix, int length, boolean includeYear) {
+        String transactionNumber = "";
+        System.out.println("Starting transaction number generation...");
+
+        String yearSuffix = null;
+        try {
+            // Get the last two digits of the current year (if includeYear is true)
+            yearSuffix = includeYear ? String.valueOf(Year.now().getValue()).substring(2) : "";
+            System.out.println("Year Suffix: " + yearSuffix);
+
+            // Append the year suffix to the prefix (if includeYear is true)
+            String fullPrefix = prefix.toUpperCase() + yearSuffix;
+            System.out.println("Full Prefix: " + fullPrefix);
+
+            // Query to find the latest transaction number with the given prefix and year suffix
+            String query = String.format("SELECT %s FROM %s WHERE %s LIKE ? ORDER BY %s DESC LIMIT 1", columnName, tableName, columnName, columnName);
+            String likePattern = fullPrefix + "%"; // Match values starting with the full prefix
+            System.out.println("Query: " + query);
+            System.out.println("Like Pattern: " + likePattern);
+
+            // Execute the query
+            String latestValue = jdbcTemplate.queryForObject(query, new Object[]{likePattern}, String.class);
+            System.out.println("Latest Value: " + latestValue);
+
+            int nextValue = 1; // Default value if no rows are found
+
+            if (latestValue != null && !latestValue.isEmpty()) {
+                // Remove the full prefix from the latest value if it matches
+                if (latestValue.startsWith(fullPrefix)) {
+                    latestValue = latestValue.substring(fullPrefix.length());
+                }
+
+                // Extract the numeric part from the latest value
+                Pattern pattern = Pattern.compile("\\d+$"); // Matches digits at the end of the string
+                Matcher matcher = pattern.matcher(latestValue);
+
+                if (matcher.find()) {
+                    String numericPart = matcher.group();
+                    nextValue = Integer.parseInt(numericPart) + 1; // Increment the numeric part
+                    System.out.println("Extracted Numeric Part: " + numericPart);
+                    System.out.println("Next Value: " + nextValue);
+                }
+            }
+
+            // Format the transaction number
+            String formattedNumber = String.format("%0" + length + "d", nextValue);
+            transactionNumber = fullPrefix + formattedNumber;
+            System.out.println("Generated Transaction Number: " + transactionNumber);
+
+        } catch (EmptyResultDataAccessException e) {
+            System.out.println("No rows found. Using default value.");
+            int nextValue = 1; // Default value
+            String formattedNumber = String.format("%0" + length + "d", nextValue);
+            transactionNumber = prefix.toUpperCase() + (includeYear ? yearSuffix : "") + formattedNumber;
         } catch (Exception e) {
             e.printStackTrace();
         }

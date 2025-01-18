@@ -20,7 +20,6 @@ public interface CommonService<T,Id> {
     public void deleteByZidAndTransactionNumber(int zid,String column,String transactionNumber);
     public String confirmRequest(int zid, String user, String position,String wh,String tornum,String request);
     public Page<T> findByZidWithPaginationAndSorting(int zid, int page, int size, String sortBy, boolean ascending);
-    public Page<T> findByZidAndTrnnumWithPaginationAndSorting(int zid,String trnnum, int page, int size, String sortBy, boolean ascending);
     public Page<T> findByZidAndOtherWithPaginationAndSorting(int zid,String columnName,String columnValue, int page, int size, String sortBy, boolean ascending);
     public List<T> getBySearchTextAndZid(int zid, String searchText, List<String> searchFields,Map<String, Object> whereConditions);
     public List<Object[]> getDynamicData(List<String> selectedFields,Map<String, Object> whereConditions);
@@ -34,6 +33,9 @@ public interface CommonService<T,Id> {
     );
 
     public String generateTransactionNumber( String tableName, String columnName, String prefix, int length);
+
+    public String generateTransactionNumberWithYear( String tableName, String columnName, String prefix, int length,boolean includeYear);
+
 
     public boolean isDataPresent(int zid, String transactionColumn, String transactionNumber);
 
