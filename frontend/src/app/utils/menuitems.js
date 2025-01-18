@@ -31,6 +31,10 @@ export const menuitems = [
         to: "/home/Sales/Invoice-Entry",
       },
       {
+        title: "Collection Entry",
+        to: "/home/Sales/Collection",
+      },
+      {
         title: "Sales Return",
         to: "/home/Sales/Sales-Return",
       },
