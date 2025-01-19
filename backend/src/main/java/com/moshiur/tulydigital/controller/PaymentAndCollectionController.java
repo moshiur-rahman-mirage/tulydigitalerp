@@ -2,10 +2,7 @@ package com.moshiur.tulydigital.controller;
 
 import com.moshiur.tulydigital.dto.*;
 import com.moshiur.tulydigital.id.PaymentAndCollectionId;
-import com.moshiur.tulydigital.model.Employee;
-import com.moshiur.tulydigital.model.PaymentAndCollection;
-import com.moshiur.tulydigital.model.Receivedetail;
-import com.moshiur.tulydigital.model.Receiveheader;
+import com.moshiur.tulydigital.model.*;
 import com.moshiur.tulydigital.repository.PaymentAndCollectionRepository;
 import com.moshiur.tulydigital.service.CommonService;
 import com.moshiur.tulydigital.service.PaymentAndCollectionService;
@@ -13,13 +10,15 @@ import com.moshiur.tulydigital.util.BaseEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/paymentandcollection")
+@RequestMapping("/api/paymentandcollection")
 @RequiredArgsConstructor
 public class PaymentAndCollectionController extends BaseController <PaymentAndCollection, PaymentAndCollectionId>{
     private final PaymentAndCollectionService service;
@@ -50,6 +49,7 @@ public class PaymentAndCollectionController extends BaseController <PaymentAndCo
         collection.setXstatusap("Open");
         collection.setXnote(dto.getXnote());
         collection.setXref(dto.getXref());
+        collection.setXtype(dto.getXtype());
         repository.save(collection);
         return ResponseEntity.ok(generatedKey);
     }
@@ -59,6 +59,8 @@ public class PaymentAndCollectionController extends BaseController <PaymentAndCo
     public ResponseEntity<String> updatePaymentAndCollection(@RequestBody PaymentAndCollectionDto dto) {
         try {
             String xtrnnumber = dto.getXtrnnumber();
+            System.out.println(xtrnnumber);
+            System.out.println(dto.getZid());
             if (xtrnnumber == null || xtrnnumber.isEmpty()) {
                 throw new IllegalArgumentException("Transaction number is required for update.");
             }
@@ -75,8 +77,8 @@ public class PaymentAndCollectionController extends BaseController <PaymentAndCo
             existingPayment.setXcus(dto.getXcus());
             existingPayment.setXdate(dto.getXdate());
             existingPayment.setXlineamt(dto.getXlineamt());
-            existingPayment.setXstatus(dto.getXstatus());
-            existingPayment.setXstatusap(dto.getXstatusap());
+//            existingPayment.setXstatus(dto.getXstatus());
+//            existingPayment.setXstatusap(dto.getXstatusap());
 
             // Save the updated entity
             repository.save(existingPayment);
@@ -110,6 +112,7 @@ public class PaymentAndCollectionController extends BaseController <PaymentAndCo
             @RequestParam Optional<String> fromDate,
             @RequestParam Optional<String> toDate,
             @RequestParam Optional<String> xcus,
+            @RequestParam String xtype,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "xtrnnumber") String sortBy,
@@ -122,6 +125,32 @@ public class PaymentAndCollectionController extends BaseController <PaymentAndCo
         String finalFromDate=fromDate.orElse("");
         String finalToDate=toDate.orElse("");
         String finalXcus=xcus.orElse("");
-        return service.getPaymentCollectionByFilter(zid,allUser,finalStatus,finalXwh,finalFromDate,finalToDate,finalXcus,page, size, sortBy, ascending);
+        return service.getPaymentCollectionByFilter(zid,allUser,finalStatus,finalXwh,finalFromDate,finalToDate,finalXcus,xtype,page, size, sortBy, ascending);
+    }
+
+    @GetMapping("/{zid}/{xtrnnum}")
+    public ResponseEntity<?> getCollection(@PathVariable Integer zid, @PathVariable String xtrnnum) {
+
+        System.out.println(zid);
+        System.out.println(xtrnnum);
+        PaymentAndCollection paymentAndCollection = repository.findByZidAndXtrnnumber(zid, xtrnnum);
+
+        if (paymentAndCollection == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("No record found for zid: " + zid + " and collection: " + xtrnnum);
+        }
+
+        HeaderResponse response = new HeaderResponse();
+        response.setXinvoicenumber(paymentAndCollection.getXtrnnumber()); // Assuming xtrnnumber is the invoice number
+        response.setXref(paymentAndCollection.getXref());
+        response.setXcus(paymentAndCollection.getXcus());
+        response.setXlineamt(paymentAndCollection.getXlineamt());
+        response.setXorg(paymentAndCollection.getXcus());
+        response.setXnote(paymentAndCollection.getXnote());
+        response.setXwh(paymentAndCollection.getXwh());
+        response.setZid(paymentAndCollection.getZid());
+        response.setXdate(paymentAndCollection.getXdate());
+
+        return ResponseEntity.ok(response);
     }
 }

@@ -18,6 +18,7 @@ public class PaymentAndCollectionDto {
     private String xref;
     private String xnote;
     private String xwh;
+    private String xorg;
     private String xstatusap;
     private BigDecimal xdiscf;
     private String xcus;
@@ -25,4 +26,17 @@ public class PaymentAndCollectionDto {
     private BigDecimal xdiscamt;
     private String xtype;
     private BigDecimal xlineamt;
+
+
+    public PaymentAndCollectionDto(Integer zid, String xtrnnumber, Date xdate, String xstatus, String xwh, String xcus,String xorg, String xtype, BigDecimal xlineamt) {
+        this.zid = zid;
+        this.xtrnnumber = xtrnnumber;
+        this.xdate = xdate;
+        this.xstatus = xstatus;
+        this.xwh = xwh;
+        this.xcus = xcus;
+        this.xorg=xorg;
+        this.xtype = xtype;
+        this.xlineamt = xlineamt;
+    }
 }

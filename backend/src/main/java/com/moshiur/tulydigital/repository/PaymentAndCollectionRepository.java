@@ -7,5 +7,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface PaymentAndCollectionRepository extends JpaRepository<PaymentAndCollection, PaymentAndCollectionId> {
-    PaymentAndCollection findByZidAndXtrnnumber(Integer zid, String xtrnnumber);
+    PaymentAndCollection findByZidAndXtrnnumber(int zid, String xtrnnumber);
 }
