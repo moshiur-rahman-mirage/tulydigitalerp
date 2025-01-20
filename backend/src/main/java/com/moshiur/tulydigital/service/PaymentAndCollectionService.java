@@ -1,5 +1,6 @@
 package com.moshiur.tulydigital.service;
 
+import com.moshiur.tulydigital.dto.HeaderRequest;
 import com.moshiur.tulydigital.dto.HeaderXcusDto;
 import com.moshiur.tulydigital.dto.PaymentAndCollectionDto;
 import com.moshiur.tulydigital.id.PaymentAndCollectionId;
@@ -17,10 +18,12 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 
+import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -34,17 +37,13 @@ public class PaymentAndCollectionService extends CommonServiceImpl<PaymentAndCol
     @PersistenceContext
     private EntityManager entityManager;
 
-    @Autowired
-    private final NamedParameterJdbcTemplate jdbcTemplate;
 
-    public void deleteById(PaymentAndCollectionId id) {
-        repository.deleteById(id);
-    }
 
+    private final JdbcTemplate jdbcTemplate;
 
     @Override
     protected NamedParameterJdbcTemplate getNamedParameterJdbcTemplate() {
-        return jdbcTemplate;
+        return namedParameterJdbcTemplate;
     }
 
     @Override
@@ -124,5 +123,57 @@ public class PaymentAndCollectionService extends CommonServiceImpl<PaymentAndCol
         List<PaymentAndCollectionDto> results = query.getResultList();
 
         return new PageImpl<>(results, PageRequest.of(page, size), totalRecords);
+    }
+
+
+    public HeaderRequest confirm_old(int zid, String user, String xtrnnum, Date date, String wh, int trnlength) {
+        try {
+            // Execute the stored procedure
+            String callSql = "CALL payment_collection_confirm(?, ?, ?)";
+            jdbcTemplate.update(callSql, zid, user, xtrnnum);
+
+            String fetchSql = "SELECT xtrnnumber, xstatus FROM paymentandcollection WHERE zid = ? AND xtrnnumber = ?";
+            return jdbcTemplate.queryForObject(fetchSql, new Object[]{zid, xtrnnum}, (rs, rowNum) -> {
+                HeaderRequest response = new HeaderRequest();
+                response.setXtrnxnum(rs.getString("xtrnnumber"));
+                response.setXstatus(rs.getString("xstatus"));
+                return response;
+            });
+
+
+        } catch (Exception e) {
+            // Log the exception for debugging
+            System.err.println("Error executing procedure: " + e.getMessage());
+            e.printStackTrace();
+            throw new RuntimeException("Error executing procedure: " + e.getMessage(), e);
+        }
+    }
+
+    public HeaderRequest confirm(int zid, String user, String xtrnnum, Date date, String wh, int trnlength) {
+        try {
+            // Execute the stored procedure
+            String callSql = "CALL payment_collection_confirm(?, ?, ?)";
+            jdbcTemplate.update(callSql, zid, user, xtrnnum);
+
+            // Fetch the updated record
+            String fetchSql = "SELECT xtrnnumber, xstatus FROM paymentandcollection WHERE zid = ? AND xtrnnumber = ?";
+            List<HeaderRequest> results = jdbcTemplate.query(fetchSql, new Object[]{zid, xtrnnum}, (rs, rowNum) -> {
+                HeaderRequest response = new HeaderRequest();
+                response.setXtrnxnum(rs.getString("xtrnnumber"));
+                response.setXstatus(rs.getString("xstatus"));
+                return response;
+            });
+
+            if (results.isEmpty()) {
+                throw new RuntimeException("No record found for zid: " + zid + " and xtrnnum: " + xtrnnum);
+            }
+
+            return results.get(0); // Return the first result
+        } catch (Exception e) {
+            // Log the exception for debugging
+            System.err.println("Error executing procedure: " + e.getMessage());
+            e.printStackTrace();
+            throw new RuntimeException("Error executing procedure: " + e.getMessage(), e);
+        }
     }
 }

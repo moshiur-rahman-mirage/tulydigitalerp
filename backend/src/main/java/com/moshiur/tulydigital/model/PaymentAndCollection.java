@@ -1,5 +1,6 @@
 package com.moshiur.tulydigital.model;
 
+import com.moshiur.tulydigital.id.PaymentAndCollectionId;
 import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -14,7 +15,7 @@ import java.sql.Date;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@IdClass(PaymentAndCollection.class)
+@IdClass(PaymentAndCollectionId.class)
 public class PaymentAndCollection extends BaseEntity {
     @Id
     private Integer zid;

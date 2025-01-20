@@ -39,7 +39,6 @@ public class SalesService extends CommonServiceImpl<SalesHeader, SalesHeaderId> 
     @PersistenceContext
     private EntityManager entityManager;
     private final JdbcTemplate jdbcTemplate;
-    private SimpleJdbcCall simpleJdbcCall;
     @Override
     public JpaRepository<SalesHeader, SalesHeaderId> getRepository() {
         return headerRepository;

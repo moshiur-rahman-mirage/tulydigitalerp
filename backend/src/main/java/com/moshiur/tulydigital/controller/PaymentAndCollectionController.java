@@ -6,7 +6,6 @@ import com.moshiur.tulydigital.model.*;
 import com.moshiur.tulydigital.repository.PaymentAndCollectionRepository;
 import com.moshiur.tulydigital.service.CommonService;
 import com.moshiur.tulydigital.service.PaymentAndCollectionService;
-import com.moshiur.tulydigital.util.BaseEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -15,12 +14,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/paymentandcollection")
 @RequiredArgsConstructor
 public class PaymentAndCollectionController extends BaseController <PaymentAndCollection, PaymentAndCollectionId>{
+    @Autowired
     private final PaymentAndCollectionService service;
 
     @Autowired
@@ -83,7 +82,7 @@ public class PaymentAndCollectionController extends BaseController <PaymentAndCo
             // Save the updated entity
             repository.save(existingPayment);
 
-            return ResponseEntity.ok("PaymentAndCollection updated successfully with transaction number: " + xtrnnumber);
+            return ResponseEntity.ok( xtrnnumber);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
         } catch (Exception e) {
@@ -118,6 +117,10 @@ public class PaymentAndCollectionController extends BaseController <PaymentAndCo
             @RequestParam(defaultValue = "xtrnnumber") String sortBy,
             @RequestParam(defaultValue = "true") boolean ascending) {
 
+        System.out.println("xtype: " + xtype);
+        System.out.println("zid: " + zid);
+        System.out.println("fromDate: " + fromDate);
+        System.out.println("toDate: " + toDate);
 
         String finalStatus = status.orElse("");
         String allUser= user.orElse("");
@@ -128,20 +131,21 @@ public class PaymentAndCollectionController extends BaseController <PaymentAndCo
         return service.getPaymentCollectionByFilter(zid,allUser,finalStatus,finalXwh,finalFromDate,finalToDate,finalXcus,xtype,page, size, sortBy, ascending);
     }
 
-    @GetMapping("/{zid}/{xtrnnum}")
-    public ResponseEntity<?> getCollection(@PathVariable Integer zid, @PathVariable String xtrnnum) {
+    @GetMapping("/{zid}/{xtrnnumber}")
+    public ResponseEntity<?> getCollection(@PathVariable int zid, @PathVariable String xtrnnumber) {
 
         System.out.println(zid);
-        System.out.println(xtrnnum);
-        PaymentAndCollection paymentAndCollection = repository.findByZidAndXtrnnumber(zid, xtrnnum);
+        System.out.println(xtrnnumber);
+        System.out.println(repository.findByZidAndXtrnnumber(zid,xtrnnumber));
+        PaymentAndCollection paymentAndCollection = repository.findByZidAndXtrnnumber(zid, xtrnnumber);
 
         if (paymentAndCollection == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body("No record found for zid: " + zid + " and collection: " + xtrnnum);
+                    .body("No record found for zid: " + zid + " and collection: " + xtrnnumber);
         }
 
         HeaderResponse response = new HeaderResponse();
-        response.setXinvoicenumber(paymentAndCollection.getXtrnnumber()); // Assuming xtrnnumber is the invoice number
+        response.setXinvoicenumber(paymentAndCollection.getXtrnnumber());
         response.setXref(paymentAndCollection.getXref());
         response.setXcus(paymentAndCollection.getXcus());
         response.setXlineamt(paymentAndCollection.getXlineamt());
@@ -152,5 +156,19 @@ public class PaymentAndCollectionController extends BaseController <PaymentAndCo
         response.setXdate(paymentAndCollection.getXdate());
 
         return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/confirm")
+    public HeaderRequest confirm(@RequestBody ConfirmTrnDto confirmTrn) {
+        int zid = confirmTrn.getZid();
+        String zemail = confirmTrn.getZemail();
+        String xtrnnum = confirmTrn.getXtrnxnum();
+        Date xdate = confirmTrn.getXdate();
+        String xwh = confirmTrn.getXwh();
+        int len = confirmTrn.getLen();
+        System.out.println(xtrnnum);
+        confirmTrn.toString();
+        System.out.println("mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm");
+        return service.confirm(zid, zemail, xtrnnum, xdate, xwh, len);
     }
 }

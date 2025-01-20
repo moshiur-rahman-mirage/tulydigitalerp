@@ -2,10 +2,12 @@ package com.moshiur.tulydigital.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
+import lombok.ToString;
 
 import java.util.Date;
 
 @Data
+@ToString
 public class ConfirmTrnDto {
 
     private int zid;
@@ -18,6 +20,7 @@ public class ConfirmTrnDto {
     private String wh;
     private String request;
     private String xgrnnum;
+    @JsonProperty("xtrnxnum")
     private String xtrnxnum;
     private Date xdate;
     private String xwh;
