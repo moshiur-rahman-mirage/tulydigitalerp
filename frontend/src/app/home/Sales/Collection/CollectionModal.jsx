@@ -57,6 +57,7 @@ export default function CollectionModal({ onClose, trnData, trnNumber }) {
       xdate: today,
       xref: "",
       xnote: "",
+      xstatus:"",
       xlineamt: "",
       xtype:"Collection"
     }
@@ -81,6 +82,8 @@ export default function CollectionModal({ onClose, trnData, trnNumber }) {
           xcusdesc: trnData.xorg || "",
           xwh: trnData.xwh || "",
           xdate: trnData.xdate || "",
+          xstatus:trnData.xstatus || "",
+          xlineamt:trnData.xlineamt || "",
           xref: trnData.xref || "",
           xnote: trnData.xnote || "",
         }
@@ -153,15 +156,14 @@ export default function CollectionModal({ onClose, trnData, trnNumber }) {
     const requestBody = {
       zid: localStorage.getItem("zid"),
       zemail: localStorage.getItem("zemail"),
-      xgrnnum: formData.heading.xtrnnumber,
+      xtrnxnum: formData.heading.xtrnnumber,
       xdate: formData.heading.xdate,
       xwh: formData.heading.xwh,
       len: 8,
     };
-
     try {
       const response = await axiosInstance.post(
-        "/api/sales/confirm",
+        "/api/paymentandcollection/confirm",
         requestBody,
         {
           headers: {
@@ -183,7 +185,7 @@ export default function CollectionModal({ onClose, trnData, trnNumber }) {
           ...prevFormData,
           heading: {
             ...prevFormData.heading,
-            xstatusgrn: response.data.xstatusgrn,
+            xstatus: response.data.xstatus,
           },
         }));
       } else {
@@ -307,12 +309,13 @@ export default function CollectionModal({ onClose, trnData, trnNumber }) {
 
     const transformFormData = (formData) => ({
       xtrnnumber: formData.heading.xtrnnumber,
-      zid: localStorage.getItem("zid"),
+      zid: parseInt(localStorage.getItem("zid")),
       xref: formData.heading.xref,
       xnote: formData.heading.xnote,
       xwh: formData.heading.xwh,
       xcus: formData.heading.xcus,
       xdate: formData.heading.xdate,
+      xlineamt:formData.heading.xlineamt,
       xtype:"Collection"
     });
 console.log(formData)
@@ -329,20 +332,20 @@ console.log(formData)
         }
       );
 
-      const createdGrnNumber = response.data;
+      const createdTrnNumber = response.data;
 
       setFormData((prevFormData) => ({
         ...prevFormData,
         heading: {
           ...prevFormData.heading,
-          xtrnnumber: createdGrnNumber,
+          xtrnnumber: createdTrnNumber,
         },
       }));
 
       setAlertInfo({
         open: true,
         severity: "success",
-        message: `Invoice: ${response.data} ${trnNumber ? 'Updated' : 'Created'}.`,
+        message: `Collection: ${response.data} ${trnNumber ? 'Updated' : 'Created'}.`,
       });
 
 
@@ -584,7 +587,7 @@ console.log(formData)
               type="submit"
               variant="contained"
               color="primary"
-              disabled={formData.heading.xstatusgrn === "confirmed"}
+              disabled={formData.heading.xstatus === "Confirmed"}
               style={{ backgroundColor: "#1976D2", width: "120px" }}
             >
               Save
@@ -593,7 +596,7 @@ console.log(formData)
               onClick={handleConfirm}
               variant="contained"
               color="success"
-              disabled={formData.heading.xstatusgrn === "confirmed"}
+              disabled={formData.heading.xstatus === "Confirmed"}
               style={{ backgroundColor: "#388E3C", width: "120px" }}
             >
               Confirm

@@ -28,13 +28,14 @@ export default function Collection() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isReceiveUpdateModalOpen, setIsSalesUpdateModalOpen] =
     useState(false);
-  const [selectedInvNum, setSelectedGrnNumber] = useState(null);
-  const [grnData, setSalesData] = useState(null);
+  const [selectedTrnNumber, setSelectedGrnNumber] = useState(null);
+  const [trnData, setSalesData] = useState(null);
   const [filters, setFilters] = useState({
     xwh: "",
     fromDate: "",
     toDate: "",
     status: "",
+    xtype:"",
     xcus: "",
   });
   const [searchResults, setSearchResults] = useState([]);
@@ -44,15 +45,16 @@ export default function Collection() {
   const [searchClicked, setSearchClicked] = useState(0);
   const [count,setCount]=useState(0);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = `api/sales/by-filter/${parseInt(zid)}`;
+  const apiUrl = `api/paymentandcollection/by-filter/${parseInt(zid)}`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 
   const columns = [
-    { field: "xtrnnumber", title: "Transaction No" },
+    { field: "xtrnnumber", title: "Collection No" },
     { field: "xdate", title: "Date" },
     { field: "xorg", title: "Customer" },
     { field: "xwh", title: "Store" },
+    { field: "xlineamt", title: "Amount" },
     { field: "xstatussales", title: "Status" },
   ];
 
@@ -77,10 +79,10 @@ export default function Collection() {
   };
 
   const handleUpdate = async (row) => {
-    setSelectedGrnNumber(row.xinvoicenumber);
+    setSelectedGrnNumber(row.xtrnnumber);
     try {
       const response = await axiosInstance.get(
-        `/api/sales/${zid}/${row.xinvoicenumber}`
+        `/api/paymentandcollection/${zid}/${row.xtrnnumber}`
       );
       console.log(response)
 
@@ -127,23 +129,12 @@ export default function Collection() {
     console.log(filters);
   };
 
-  // const handleFilterSearch = async () => {
-  //   // setCurrentIndex(1);
-  //   setAdditionalParams(filters);
-  //   setSearchClicked((prev) => !prev);
 
-  //   try {
-  //     const response = await axiosInstance.get(apiUrl, { params: filters });
-  //     setFilteredData(response.data); // Update search results based on the response
-  //   } catch (error) {
-  //     console.error("Failed to fetch filtered data:", error);
-  //   }
-  // };
 
   const handleFilterSearch = async () => {
     const formattedFilters = {
       ...filters,
-      xtype:"Sales",
+      xtype:"Collection",
       fromDate: filters.fromDate
         ? new Date(filters.fromDate).toISOString().split("T")[0]
         : "",
@@ -199,7 +190,7 @@ export default function Collection() {
     <Box sx={{ p: 3, bgcolor: "#fff", minHeight: "100vh" }}>
       <Box sx={{ display: "flex", justifyContent: "space-between", mb: 3 }}>
         <Typography variant="h5" fontWeight="bold" color="textPrimary">
-          Invoice List
+          Collection List
         </Typography>
         <Button variant="contained" color="primary" onClick={handleOpenModal}>
           + Add New
@@ -277,13 +268,7 @@ export default function Collection() {
           value={filters.toDate}
           onChange={(e) => handleFilterChange("toDate", e.target.value)}
         />
-        {/* <TextField
-          label="Status"
-          variant="outlined"
-          size="small"
-          value={filters.status}
-          onChange={(e) => handleFilterChange("status", e.target.value)}
-        /> */}
+
 
         <XcodesDropdown
           id="xstatussales"
@@ -348,7 +333,7 @@ export default function Collection() {
         searchInput={localSearch}
         pageSize={pageSize}
         printPdf={handlePrintPdf}
-        conditionColumn="xstatussales"
+        conditionColumn="xstatus"
         conditionStatus="Open"
       />
 
@@ -385,8 +370,8 @@ export default function Collection() {
         >
           <CollectionModal
             onClose={handleReceiveUpdateCloseModal}
-            salesData={grnData}
-            invNumber={selectedInvNum}
+            trnData={trnData}
+            trnNumber={selectedTrnNumber}
           />
         </Box>
       </Modal>
