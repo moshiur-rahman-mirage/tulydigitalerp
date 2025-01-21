@@ -1,0 +1,51 @@
+package com.moshiur.tulydigital.model;
+
+import com.moshiur.tulydigital.util.BaseEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.MappedSuperclass;
+import lombok.Data;
+
+import java.math.BigDecimal;
+import java.sql.Date;
+    @Data
+    @MappedSuperclass
+    public class PaymentAndAdjustmentBase extends BaseEntity {
+
+        @Column(name = "xdate")
+        private Date xdate;
+
+        @Column(name = "xstatus")
+        private String xstatus;
+
+        @Column(name = "xref")
+        private String xref;
+
+        @Column(name = "xnote")
+        private String xnote;
+
+        @Column(name = "xwh")
+        private String xwh;
+
+        @Column(name = "xstatusap")
+        private String xstatusap;
+
+        @Column(name = "xdiscf")
+        private BigDecimal xdiscf;
+
+        @Column(name = "xcus")
+        private String xcus;
+
+        @Column(name = "xprepdate")
+        private Date xprepdate;
+
+        @Column(name = "xdiscamt")
+        private BigDecimal xdiscamt;
+
+        @Column(name = "xtype")
+        private String xtype;
+
+        @Column(name = "xlineamt")
+        private BigDecimal xlineamt;
+    }
+
+

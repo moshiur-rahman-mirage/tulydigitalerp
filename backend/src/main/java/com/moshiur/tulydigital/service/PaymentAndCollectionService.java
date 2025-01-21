@@ -1,14 +1,11 @@
 package com.moshiur.tulydigital.service;
 
 import com.moshiur.tulydigital.dto.HeaderRequest;
-import com.moshiur.tulydigital.dto.HeaderXcusDto;
-import com.moshiur.tulydigital.dto.PaymentAndCollectionDto;
+import com.moshiur.tulydigital.dto.PayAndReceieveBalanceDto;
 import com.moshiur.tulydigital.id.PaymentAndCollectionId;
-import com.moshiur.tulydigital.model.Party;
 import com.moshiur.tulydigital.model.PaymentAndCollection;
 import com.moshiur.tulydigital.repository.PaymentAndCollectionRepository;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.EntityNotFoundException;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
 import lombok.RequiredArgsConstructor;
@@ -25,7 +22,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.Date;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -63,13 +59,13 @@ public class PaymentAndCollectionService extends CommonServiceImpl<PaymentAndCol
 
 
 
-    public Page<PaymentAndCollectionDto> getPaymentCollectionByFilter(
+    public Page<PayAndReceieveBalanceDto> getPaymentCollectionByFilter(
             int zid, String user, String status,
             String xwh, String fromDate, String toDate,
             String xcus,String xtype, int page, int size, String sortBy,
             boolean ascending) {
 
-        StringBuilder sql = new StringBuilder("SELECT new com.moshiur.tulydigital.dto.PaymentAndCollectionDto(" +
+        StringBuilder sql = new StringBuilder("SELECT new com.moshiur.tulydigital.dto.PayAndReceieveBalanceDto(" +
                 "p.zid, p.xtrnnumber, p.xdate,p.xstatus,p.xwh, s.xcus,p.xtype, s.xorg,p.xlineamt)  " +
                 "FROM PaymentAndCollection p " +
                 "left JOIN Party s ON p.zid = s.zid AND p.xcus = s.xcus " +
@@ -107,7 +103,7 @@ public class PaymentAndCollectionService extends CommonServiceImpl<PaymentAndCol
         }
 
         // Data query with pagination
-        TypedQuery<PaymentAndCollectionDto> query = entityManager.createQuery(sql.toString(), PaymentAndCollectionDto.class);
+        TypedQuery<PayAndReceieveBalanceDto> query = entityManager.createQuery(sql.toString(), PayAndReceieveBalanceDto.class);
         query.setParameter("zid", zid);
         if (user != null && !user.isEmpty()) query.setParameter("user", user);
         if (status != null && !status.isEmpty()) query.setParameter("status", status);
@@ -120,7 +116,7 @@ public class PaymentAndCollectionService extends CommonServiceImpl<PaymentAndCol
         query.setFirstResult(page * size);
         query.setMaxResults(size);
 
-        List<PaymentAndCollectionDto> results = query.getResultList();
+        List<PayAndReceieveBalanceDto> results = query.getResultList();
 
         return new PageImpl<>(results, PageRequest.of(page, size), totalRecords);
     }

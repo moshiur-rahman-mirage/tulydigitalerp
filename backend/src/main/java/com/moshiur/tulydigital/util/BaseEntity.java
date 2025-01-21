@@ -40,7 +40,6 @@ public abstract class BaseEntity implements Serializable {
 
     // Replace this method to fetch the logged-in user's ID
     private String getCurrentUserId() {
-        // Fetch logged-in user ID from security context or session
         return SecurityContextHolder.getContext().getAuthentication().getName();
     }
 

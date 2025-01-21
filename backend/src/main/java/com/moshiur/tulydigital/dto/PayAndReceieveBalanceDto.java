@@ -10,7 +10,7 @@ import java.sql.Date;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class PaymentAndCollectionDto {
+public class PayAndReceieveBalanceDto {
     private Integer zid;
     private String xtrnnumber;
     private Date xdate;
@@ -28,7 +28,7 @@ public class PaymentAndCollectionDto {
     private BigDecimal xlineamt;
 
 
-    public PaymentAndCollectionDto(Integer zid, String xtrnnumber, Date xdate, String xstatus, String xwh, String xcus,String xorg, String xtype, BigDecimal xlineamt) {
+    public PayAndReceieveBalanceDto(Integer zid, String xtrnnumber, Date xdate, String xstatus, String xwh, String xcus, String xorg, String xtype, BigDecimal xlineamt) {
         this.zid = zid;
         this.xtrnnumber = xtrnnumber;
         this.xdate = xdate;

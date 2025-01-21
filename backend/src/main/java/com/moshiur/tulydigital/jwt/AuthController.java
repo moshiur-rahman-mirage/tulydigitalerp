@@ -61,8 +61,7 @@ public class AuthController {
         Employee employee = empService.findByZidAndXstaff(user.getZid(), user.getXstaff());
         Zbusiness zbusiness = zbusinessService.findByZid(user.getZid());
 
-        // Generate JWT token with roles
-//        List<String> roles = List.of(user.getXrole());
+
         List<String> roles = user.getXrole() != null ? List.of(user.getXrole()) : List.of("GUEST");
         String token = jwtTokenUtil.generateTokenWithRoles(username, roles);
 

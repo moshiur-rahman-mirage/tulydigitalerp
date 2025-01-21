@@ -2,6 +2,7 @@ package com.moshiur.tulydigital.controller;
 
 import com.moshiur.tulydigital.dto.EmployeeDTO;
 import com.moshiur.tulydigital.id.EmpId;
+import com.moshiur.tulydigital.model.ApiError;
 import com.moshiur.tulydigital.model.Employee;
 import com.moshiur.tulydigital.repository.EmployeeRepository;
 import com.moshiur.tulydigital.service.CommonService;
@@ -54,7 +55,7 @@ public class EmpController extends BaseController<Employee, EmpId>{
     }
 
     @PostMapping("/update")
-    public ResponseEntity<String> updateEmployee(@RequestBody EmployeeDTO employeeDTO) {
+    public ResponseEntity<?> updateEmployee(@RequestBody EmployeeDTO employeeDTO) {
         try {
             String xstaff = employeeDTO.getXstaff();
             boolean isMobileUsed = repository.existsByZidAndXmobileAndNotThisStaff(employeeDTO.getZid(), employeeDTO.getXmobile(),employeeDTO.getXstaff());
@@ -62,13 +63,13 @@ public class EmpController extends BaseController<Employee, EmpId>{
             boolean isNidUsed = repository.existsByZidAndXnidAndNotThisStaff(employeeDTO.getZid(), employeeDTO.getXnid(),employeeDTO.getXstaff());
 
             if (xstaff == null || xstaff.isEmpty()) {
-                throw new IllegalArgumentException("Employee ID  is required for update.");
+                return ResponseEntity.badRequest().body(new ApiError("Employee ID  is required for update."));
             }else if (existsEmployee == null) {
-                throw new IllegalArgumentException("Employee not found.");
+                return ResponseEntity.badRequest().body(new ApiError("Employee not found."));
             }else if (isNidUsed) {
-                throw new IllegalArgumentException("The provided NID is already in use by another Employee.");
+                return ResponseEntity.badRequest().body(new ApiError("The provided NID is already in use by another Employee."));
             }else if (isMobileUsed) {
-                throw new IllegalArgumentException("The provided Mobile Number is already in use by another Employee.");
+                return ResponseEntity.badRequest().body(new ApiError("The provided Mobile Number is already in use by another Employee."));
             }
 
             existsEmployee.setXname(employeeDTO.getXname());
@@ -89,12 +90,12 @@ public class EmpController extends BaseController<Employee, EmpId>{
             return ResponseEntity.badRequest().body(ex.getMessage());
         } catch (Exception ex) {
             ex.printStackTrace();
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("An error occurred while updating Employee.");
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new ApiError("An error occurred while updating Employee."));
         }
     }
 
     @PostMapping("/createOrUpdate")
-    public ResponseEntity<String> createOrUpdate(@RequestBody EmployeeDTO employeeDTO) {
+    public ResponseEntity<?> createOrUpdate(@RequestBody EmployeeDTO employeeDTO) {
         String xstaff = employeeDTO.getXstaff();
 
         if (xstaff == null || xstaff.isEmpty()) {
