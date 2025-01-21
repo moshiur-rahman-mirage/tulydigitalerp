@@ -534,7 +534,7 @@ console.log(formData)
             </Grid>
             <Grid item xs={6}>
               <TextField
-                label="Challan No"
+                label="Invoice No"
                 name="heading.xref"
                 value={formData.heading.xref}
                 fullWidth

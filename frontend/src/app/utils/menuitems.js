@@ -46,8 +46,19 @@ export const menuitems = [
     submenu: [
 
           { title: "Receive", to: "/home/Inventory/Receive" }, // Add leading '/'
+          { title: "Payment", to: "/home/Inventory/Payment" },
           { title: "Return", to: "/home/Inventory/Return" }, // Add leading '/'
         
+      
+    ],
+  },
+  {
+    title: "Adjustment",
+    icon: "/icons/warehouse.png",
+    submenu: [
+
+          { title: "Payable", to: "/home/Adjustment/Payable" },
+          { title: "Receivable", to: "/home/Adjustment/Receivable" },
       
     ],
   },
