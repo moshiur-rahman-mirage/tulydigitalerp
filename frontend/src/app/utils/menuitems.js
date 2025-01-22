@@ -57,8 +57,8 @@ export const menuitems = [
     icon: "/icons/warehouse.png",
     submenu: [
 
-          { title: "Payable", to: "/home/Adjustment/Payable" },
-          { title: "Receivable", to: "/home/Adjustment/Receivable" },
+          { title: "Supplier Adjustment", to: "/home/Adjustment/Supplier-Adjustment" },
+          { title: "Customer Adjustment", to: "/home/Adjustment/Customer-Adjustment" },
       
     ],
   },

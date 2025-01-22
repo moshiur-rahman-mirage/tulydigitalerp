@@ -20,6 +20,7 @@ import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
 import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
 import { handleSearch } from "@/app/utils/handleSearch";
 import PaymentModal from "../../Inventory/Payment/Paymentmodal";
+import PayableModal from "./PayableModal";
 
 export default function Payable() {
   const zid = localStorage.getItem("zid");
@@ -45,7 +46,7 @@ export default function Payable() {
   const [searchClicked, setSearchClicked] = useState(0);
   const [count,setCount]=useState(0);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = `api/paymentandcollection/by-filter/${parseInt(zid)}`;
+  const apiUrl = `api/adjustment/by-filter/${parseInt(zid)}`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 
@@ -55,7 +56,7 @@ export default function Payable() {
     { field: "xorg", title: "Supplier" },
     { field: "xwh", title: "Store" },
     { field: "xlineamt", title: "Amount" },
-    { field: "xstatussales", title: "Status" },
+    { field: "xstatus", title: "Status" },
   ];
 
   const cusConfig = [
@@ -82,7 +83,7 @@ export default function Payable() {
     setSelectedGrnNumber(row.xtrnnumber);
     try {
       const response = await axiosInstance.get(
-        `/api/paymentandcollection/${zid}/${row.xtrnnumber}`
+        `/api/adjustment/${zid}/${row.xtrnnumber}`
       );
       console.log(response)
 
@@ -134,7 +135,7 @@ export default function Payable() {
   const handleFilterSearch = async () => {
     const formattedFilters = {
       ...filters,
-      xtype:"Payment",
+      xtype:"Supplier",
       fromDate: filters.fromDate
         ? new Date(filters.fromDate).toISOString().split("T")[0]
         : "",
@@ -228,7 +229,7 @@ export default function Payable() {
           ref={customerRef}
           id="xcus"
           name="Customer"
-          label="Customer Code"
+          label="Supplier Code"
           size="small"
           value={filters.xcus || ""}
           variant="outlined"
@@ -271,8 +272,8 @@ export default function Payable() {
 
 
         <XcodesDropdown
-          id="xstatussales"
-          name="xstatussales"
+          id="xstatus"
+          name="xstatus"
           label="Status"
           type="Status"
           onSelect={(value) => handleDropdownSelect("status", value)}
@@ -349,7 +350,7 @@ export default function Payable() {
             borderRadius: 2,
           }}
         >
-          <PaymentModal onClose={handleCloseModal} />
+          <PayableModal onClose={handleCloseModal} />
         </Box>
       </Modal>
 
@@ -368,7 +369,7 @@ export default function Payable() {
             borderRadius: 2,
           }}
         >
-          <PaymentModal
+          <PayableModal
             onClose={handleReceiveUpdateCloseModal}
             trnData={trnData}
             trnNumber={selectedTrnNumber}
