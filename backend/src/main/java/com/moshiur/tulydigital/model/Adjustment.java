@@ -20,6 +20,7 @@ public class Adjustment extends PaymentAndAdjustmentBase {
 
     @Id
     private String xtrnnumber;
+    private String xadjtype;
 
 }
 

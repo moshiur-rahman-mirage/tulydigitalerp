@@ -36,9 +36,7 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
     @Autowired
     private ProductRepository productRepository;
 
-    @PostMapping("/create")
     public ResponseEntity<String> createReturn(@RequestBody HeaderRequest headerRequest) {
-
         Set<String> itemSet = new HashSet<>();
         for (DetailItemRequest item : headerRequest.getItems()) {
             if (!itemSet.add(item.getXitem())) {
@@ -96,7 +94,6 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
 
 
 
-    @PostMapping("/update")
     public ResponseEntity<String> updateReturn(@RequestBody HeaderRequest headerRequest) {
         try {
 

@@ -25,6 +25,7 @@ public class PayAndReceieveBalanceDto {
     private Date xprepdate;
     private BigDecimal xdiscamt;
     private String xtype;
+    private String xadjtype;
     private BigDecimal xlineamt;
 
 

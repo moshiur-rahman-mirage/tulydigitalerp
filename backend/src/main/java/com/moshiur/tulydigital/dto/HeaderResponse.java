@@ -18,6 +18,7 @@ public class HeaderResponse {
     private String xcusdesc;
     private String xnote;
     private String xwh;
+    private String xadjtype;
     private BigDecimal xlineamt;
     private int zid;
     private String xcus;

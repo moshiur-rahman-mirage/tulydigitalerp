@@ -36,7 +36,6 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
     @Autowired
     private ProductRepository productRepository;
 
-    @PostMapping("/create")
     public ResponseEntity<String> createGrn(@RequestBody HeaderRequest headerRequest) {
         // Generate GRN number (you can replace this logic with your own)
 
@@ -101,7 +100,6 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
 
 
 
-    @PostMapping("/update")
     public ResponseEntity<String> updateGrn(@RequestBody HeaderRequest headerRequest) {
         try {
 

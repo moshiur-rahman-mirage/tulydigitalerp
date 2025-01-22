@@ -35,9 +35,14 @@ public class AdjustmentController extends BaseController<Adjustment, AdjustmentI
         return service;
     }
 
-    @PostMapping("/create")
     public ResponseEntity<?> createAdjustment(@RequestBody PayAndReceieveBalanceDto dto) {
-        String prefix = "ADJ-"; // Prefix for adjustment transaction numbers
+        String prefix = "ADJ-";
+
+        if (dto.getXtype().equals("Supplier")){
+            prefix="SADJ";
+        }else{
+            prefix="CADJ";
+        }
 
         if (dto.getXlineamt() == null || dto.getXlineamt().compareTo(BigDecimal.ZERO) < 0) {
             return ResponseEntity.badRequest().body(new ApiError("Please enter a valid amount!"));
@@ -51,6 +56,7 @@ public class AdjustmentController extends BaseController<Adjustment, AdjustmentI
         adjustment.setXtrnnumber(generatedKey);
         adjustment.setXcus(dto.getXcus());
         adjustment.setXwh(dto.getXwh());
+        adjustment.setXadjtype(dto.getXadjtype());
         adjustment.setXlineamt(dto.getXlineamt());
         adjustment.setXdate(dto.getXdate());
         adjustment.setXstatus("Open");
@@ -65,7 +71,6 @@ public class AdjustmentController extends BaseController<Adjustment, AdjustmentI
         return ResponseEntity.ok(response);
     }
 
-    @PostMapping("/update")
     public ResponseEntity<?> updateAdjustment(@RequestBody PayAndReceieveBalanceDto dto) {
         try {
             String xtrnnumber = dto.getXtrnnumber();
@@ -77,12 +82,15 @@ public class AdjustmentController extends BaseController<Adjustment, AdjustmentI
                 return ResponseEntity.badRequest().body(new ApiError("Transaction number: " + xtrnnumber + " Not found!"));
             } else if (dto.getXlineamt() == null || dto.getXlineamt().compareTo(BigDecimal.ZERO) < 0) {
                 return ResponseEntity.badRequest().body(new ApiError("Please enter a valid amount!"));
+            }else if (dto.getXcus() == null || dto.getXcus()=="") {
+                return ResponseEntity.badRequest().body(new ApiError("Please Select Party!"));
             }
 
             existingAdjustment.setXref(dto.getXref());
             existingAdjustment.setXnote(dto.getXnote());
             existingAdjustment.setXwh(dto.getXwh());
             existingAdjustment.setXcus(dto.getXcus());
+            existingAdjustment.setXadjtype(dto.getXadjtype());
             existingAdjustment.setXdate(dto.getXdate());
             existingAdjustment.setXlineamt(dto.getXlineamt());
 
@@ -98,7 +106,7 @@ public class AdjustmentController extends BaseController<Adjustment, AdjustmentI
         }
     }
 
-    @PostMapping("/createOrUpdate")
+    @PostMapping()
     public ResponseEntity<?> createOrUpdate(@RequestBody PayAndReceieveBalanceDto dto) {
         String xtrnnumber = dto.getXtrnnumber();
         if (xtrnnumber == null || xtrnnumber.isEmpty()) {
@@ -148,6 +156,7 @@ public class AdjustmentController extends BaseController<Adjustment, AdjustmentI
         response.setXcus(adjustment.getXcus());
         response.setXlineamt(adjustment.getXlineamt());
         response.setXorg(adjustment.getXcus());
+        response.setXadjtype(adjustment.getXadjtype());
         response.setXnote(adjustment.getXnote());
         response.setXwh(adjustment.getXwh());
         response.setZid(adjustment.getZid());
