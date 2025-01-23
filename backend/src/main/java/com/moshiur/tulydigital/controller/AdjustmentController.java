@@ -170,13 +170,10 @@ public class AdjustmentController extends BaseController<Adjustment, AdjustmentI
         int zid = confirmTrn.getZid();
         String zemail = confirmTrn.getZemail();
         String xtrnnum = confirmTrn.getXtrnxnum();
-        Date xdate = confirmTrn.getXdate();
-        String xwh = confirmTrn.getXwh();
-        int len = confirmTrn.getLen();
 
         System.out.println(xtrnnum);
         confirmTrn.toString();
 
-        return service.confirm(zid, zemail, xtrnnum, xdate, xwh, len);
+        return service.confirm(zid, zemail, xtrnnum);
     }
 }

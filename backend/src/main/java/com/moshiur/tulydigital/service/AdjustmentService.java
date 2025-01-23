@@ -62,7 +62,7 @@ public class AdjustmentService extends CommonServiceImpl<Adjustment, AdjustmentI
             boolean ascending) {
 
         StringBuilder sql = new StringBuilder("SELECT new com.moshiur.tulydigital.dto.PayAndReceieveBalanceDto(" +
-                "a.zid, a.xtrnnumber, a.xdate, a.xstatus, a.xwh, p.xcus, a.xtype, p.xorg, a.xlineamt) " +
+                "a.zid, a.xtrnnumber, a.xdate, a.xstatus, a.xwh, p.xcus, p.xorg,a.xtype, a.xlineamt) " +
                 "FROM Adjustment a " +
                 "LEFT JOIN Party p ON a.zid = p.zid AND a.xcus = p.xcus " +
                 "WHERE a.zid = :zid AND a.xtype = :xtype");
@@ -113,7 +113,7 @@ public class AdjustmentService extends CommonServiceImpl<Adjustment, AdjustmentI
         return new PageImpl<>(results, PageRequest.of(page, size), totalRecords);
     }
 
-    public HeaderRequest confirm(int zid, String user, String xtrnnum, Date date, String wh, int trnlength) {
+    public HeaderRequest confirm(int zid, String user, String xtrnnum) {
         try {
             // Execute the stored procedure
             String callSql = "CALL adjustment_confirm(?, ?, ?)";
@@ -132,7 +132,7 @@ public class AdjustmentService extends CommonServiceImpl<Adjustment, AdjustmentI
                 throw new RuntimeException("No record found for zid: " + zid + " and xtrnnum: " + xtrnnum);
             }
 
-            return results.get(0); // Return the first result
+            return results.get(0);
         } catch (Exception e) {
             // Log the exception for debugging
             System.err.println("Error executing procedure: " + e.getMessage());

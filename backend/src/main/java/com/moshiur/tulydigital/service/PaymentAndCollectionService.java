@@ -66,7 +66,7 @@ public class PaymentAndCollectionService extends CommonServiceImpl<PaymentAndCol
             boolean ascending) {
 
         StringBuilder sql = new StringBuilder("SELECT new com.moshiur.tulydigital.dto.PayAndReceieveBalanceDto(" +
-                "p.zid, p.xtrnnumber, p.xdate,p.xstatus,p.xwh, s.xcus,p.xtype, s.xorg,p.xlineamt)  " +
+                "p.zid, p.xtrnnumber, p.xdate,p.xstatus,p.xwh, s.xcus,s.xorg,p.xtype, p.xlineamt)  " +
                 "FROM PaymentAndCollection p " +
                 "left JOIN Party s ON p.zid = s.zid AND p.xcus = s.xcus " +
                 "WHERE p.zid = :zid and p.xtype=:xtype");
