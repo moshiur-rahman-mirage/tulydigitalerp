@@ -19,6 +19,7 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import PrintIcon from "@mui/icons-material/Print";
 
 import axiosInstance from "@/app/utils/axiosInstance";
+import { formatFieldValue } from "@/app/utils/formatFieldValue";
 
 const SortableList = ({
   apiUrl,
@@ -185,7 +186,8 @@ const SortableList = ({
                       key={col.field}
                       sx={{ padding: "8px", fontSize: "0.875rem" }}
                     >
-                      {row[col.field] || "N/A"}
+                      {/* {row[col.field] || "N/A"} */}
+                      {formatFieldValue(row[col.field])}
                     </TableCell>
                   ))}
                   <TableCell>

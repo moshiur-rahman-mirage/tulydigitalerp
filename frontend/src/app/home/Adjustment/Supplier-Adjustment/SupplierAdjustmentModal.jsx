@@ -8,15 +8,12 @@ import {
   Typography,
   IconButton,
   Grid,
-  TableContainer,
-  Table,
-  TableHead,
-  TableBody,
-  TableRow,
-  TableCell,
-  Paper,
   Snackbar,
   Alert,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
 } from "@mui/material";
 
 import { Close as CloseIcon } from "@mui/icons-material";
@@ -26,13 +23,13 @@ import { handleSearch } from "@/app/utils/handleSearch";
 import axiosInstance from "@/app/utils/axiosInstance";
 import Swal from "sweetalert2";
 
-export default function ReceivableModal({ onClose, trnData, trnNumber }) {
+export default function SupplierAdjustmentModal({ onClose, trnData, trnNumber }) {
   const [supDropdownOpen, setSupDropdownOpen] = useState("");
   const id = localStorage.getItem("zid");
   const [dropdownState, setDropdownState] = useState([]); // Track dropdown state per row
 
   const [errors, setErrors] = useState({});
-  console.log(trnData)
+  console.log(trnData);
   const [alertInfo, setAlertInfo] = useState({
     open: false,
     severity: "success", // 'success', 'error', 'warning', 'info'
@@ -57,11 +54,11 @@ export default function ReceivableModal({ onClose, trnData, trnNumber }) {
       xdate: today,
       xref: "",
       xnote: "",
-      xstatus:"",
+      xstatus: "",
       xlineamt: "",
-      xtype:"Payment"
-    }
-    
+      xadjtype: "",
+      xtype: "Supplier",
+    },
   });
 
   const [dropdownPosition, setDropdownPosition] = useState({
@@ -82,11 +79,12 @@ export default function ReceivableModal({ onClose, trnData, trnNumber }) {
           xcusdesc: trnData.xorg || "",
           xwh: trnData.xwh || "",
           xdate: trnData.xdate || "",
-          xstatus:trnData.xstatus || "",
-          xlineamt:trnData.xlineamt || "",
+          xstatus: trnData.xstatus || "",
+          xlineamt: trnData.xlineamt || "",
           xref: trnData.xref || "",
+          xadjtype: trnData.xadjtype || "",
           xnote: trnData.xnote || "",
-        }
+        },
       });
     }
   }, [trnData, trnNumber]);
@@ -98,8 +96,6 @@ export default function ReceivableModal({ onClose, trnData, trnNumber }) {
     { header: "Name", field: "xorg" },
     { header: "Address", field: "xmadd" },
   ];
-
-
 
   const handleInputChange = (e, section, field) => {
     const { value } = e.target;
@@ -149,21 +145,15 @@ export default function ReceivableModal({ onClose, trnData, trnNumber }) {
     }));
   };
 
-
-
-
   const handleConfirm = async () => {
     const requestBody = {
       zid: localStorage.getItem("zid"),
       zemail: localStorage.getItem("zemail"),
-      xtrnxnum: formData.heading.xtrnnumber,
-      xdate: formData.heading.xdate,
-      xwh: formData.heading.xwh,
-      len: 8,
+      xtrnxnum: formData.heading.xtrnnumber
     };
     try {
       const response = await axiosInstance.post(
-        "/api/paymentandcollection/confirm",
+        "/api/adjustment/confirm",
         requestBody,
         {
           headers: {
@@ -177,7 +167,7 @@ export default function ReceivableModal({ onClose, trnData, trnNumber }) {
         Swal.fire({
           icon: "success",
           title: "Success!",
-          text: "Payment Confirmation successful!",
+          text: "Supplier Adjustment Confirmation successful!",
           confirmButtonText: "OK",
         });
 
@@ -189,7 +179,7 @@ export default function ReceivableModal({ onClose, trnData, trnNumber }) {
           },
         }));
       } else {
-        const error = await response.data.message; 
+        const error = await response.data.message;
         Swal.fire({
           icon: "error",
           title: "Error!",
@@ -283,8 +273,6 @@ export default function ReceivableModal({ onClose, trnData, trnNumber }) {
     };
   }, [formData.details]);
 
-
-
   const handleClearForm = () => {
     if (window.confirm("Are you sure you want to clear the form?")) {
       setFormData({
@@ -299,7 +287,7 @@ export default function ReceivableModal({ onClose, trnData, trnNumber }) {
           xdate: "",
           xref: "",
           xnote: "",
-        }
+        },
       });
     }
   };
@@ -313,17 +301,18 @@ export default function ReceivableModal({ onClose, trnData, trnNumber }) {
       xref: formData.heading.xref,
       xnote: formData.heading.xnote,
       xwh: formData.heading.xwh,
+      xadjtype:formData.heading.xadjtype,
       xcus: formData.heading.xcus,
       xdate: formData.heading.xdate,
-      xlineamt:formData.heading.xlineamt,
-      xtype:"Payment"
+      xlineamt: formData.heading.xlineamt,
+      xtype: "Supplier",
     });
-console.log(formData)
+    console.log(formData);
     const requestBody = transformFormData(formData);
 
     try {
       const response = await axiosInstance.post(
-        "/api/paymentandcollection/createOrUpdate",
+        "/api/adjustment",
         requestBody,
         {
           headers: {
@@ -341,13 +330,12 @@ console.log(formData)
           xtrnnumber: createdTrnNumber,
         },
       }));
-console.log(response)
+      console.log(response);
       setAlertInfo({
         open: true,
         severity: "success",
-        message: `Payment: ${response.data.message}`,
+        message: ` ${response.data.message}`,
       });
-
 
       setErrors({});
     } catch (error) {
@@ -443,19 +431,17 @@ console.log(response)
 
         <form onSubmit={handleSubmit} className=" bg-[#FCFCFC]">
           <Typography variant="h6" mb={2}>
-            Payment Entry
+            Supplier Adjustment
           </Typography>
           <Grid container spacing={2} mb={4}>
             <Grid item xs={6}>
               <TextField
-                label="Transaction No"
+                label="Adjustment No"
                 name="heading.xtrnnumber"
                 value={formData.heading.xtrnnumber}
                 fullWidth
                 size="small"
-                onChange={(e) =>
-                  handleInputChange(e, "heading", "xtrnnumber")
-                }
+                onChange={(e) => handleInputChange(e, "heading", "xtrnnumber")}
                 error={Boolean(errors.xtrnnumber)}
                 helperText={errors.xtrnnumber}
                 InputProps={{
@@ -474,6 +460,7 @@ console.log(response)
                 name="heading.xdate"
                 value={formData.heading.xdate}
                 fullWidth
+                autoComplete="off"
                 size="small"
                 InputLabelProps={{ shrink: true }}
                 onChange={(e) => handleInputChange(e, "heading", "xdate")}
@@ -501,6 +488,7 @@ console.log(response)
                 name="Supplier"
                 label="Supplier Code"
                 size="small"
+                autoComplete="off"
                 value={formData.heading.xcus || ""}
                 variant="outlined"
                 fullWidth
@@ -533,14 +521,28 @@ console.log(response)
               />
             </Grid>
             <Grid item xs={6}>
-              <TextField
-                label="Challan No"
-                name="heading.xref"
-                value={formData.heading.xref}
+              {/* <TextField
+                label="Adjustment Type"
+                name="heading.xadjtype"
+                value={formData.heading.xadjtype}
                 fullWidth
                 size="small"
-                onChange={(e) => handleInputChange(e, "heading", "xref")}
-              />
+                onChange={(e) => handleInputChange(e, "heading", "xadjtype")}
+              /> */}
+
+              <FormControl fullWidth size="small">
+                <InputLabel id="entry-type-label" >Adjustment Type</InputLabel>
+                <Select
+                
+                  labelId="entry-type-label"
+                  value={formData.heading.xadjtype}
+                  onChange={(e) => handleInputChange(e, "heading", "xadjtype")}
+                  label="Adjustment Type"
+                >
+                  <MenuItem value="Debit">Debit</MenuItem>
+                  <MenuItem value="Credit">Credit</MenuItem>
+                </Select>
+              </FormControl>
             </Grid>
             <Grid item xs={6}>
               <TextField
@@ -548,6 +550,7 @@ console.log(response)
                 name="heading.xlineamt"
                 value={formData.heading.xlineamt}
                 fullWidth
+                autoComplete="off"
                 size="small"
                 onChange={(e) => handleInputChange(e, "heading", "xlineamt")}
               />
@@ -558,13 +561,13 @@ console.log(response)
                 name="heading.xnote"
                 value={formData.heading.xnote}
                 fullWidth
+                autoComplete="off"
+                multiline
                 size="small"
                 onChange={(e) => handleInputChange(e, "heading", "xnote")}
               />
             </Grid>
-
           </Grid>
-
 
           <Grid container mb={4}></Grid>
           <Box

@@ -8,12 +8,23 @@ import {
   Typography,
   IconButton,
   Grid,
+
+
+
+
+
+
+
   Snackbar,
   Alert,
   FormControl,
   InputLabel,
   Select,
   MenuItem,
+			  
+			 
+		 
+		   
 } from "@mui/material";
 
 import { Close as CloseIcon } from "@mui/icons-material";
@@ -23,13 +34,13 @@ import { handleSearch } from "@/app/utils/handleSearch";
 import axiosInstance from "@/app/utils/axiosInstance";
 import Swal from "sweetalert2";
 
-export default function PayableModal({ onClose, trnData, trnNumber }) {
+export default function CustomerAdjustmentModal({ onClose, trnData, trnNumber }) {
   const [supDropdownOpen, setSupDropdownOpen] = useState("");
   const id = localStorage.getItem("zid");
   const [dropdownState, setDropdownState] = useState([]); // Track dropdown state per row
 
   const [errors, setErrors] = useState({});
-  console.log(trnData);
+  console.log(trnData)
   const [alertInfo, setAlertInfo] = useState({
     open: false,
     severity: "success", // 'success', 'error', 'warning', 'info'
@@ -54,11 +65,12 @@ export default function PayableModal({ onClose, trnData, trnNumber }) {
       xdate: today,
       xref: "",
       xnote: "",
-      xstatus: "",
+      xstatus:"",
       xlineamt: "",
-      xadjtype: "",
-      xtype: "Supplier",
-    },
+	    xadjtype: "",	   
+      xtype:"Customer"
+    }
+    
   });
 
   const [dropdownPosition, setDropdownPosition] = useState({
@@ -79,12 +91,12 @@ export default function PayableModal({ onClose, trnData, trnNumber }) {
           xcusdesc: trnData.xorg || "",
           xwh: trnData.xwh || "",
           xdate: trnData.xdate || "",
-          xstatus: trnData.xstatus || "",
-          xlineamt: trnData.xlineamt || "",
+          xstatus:trnData.xstatus || "",
+          xlineamt:trnData.xlineamt || "",
           xref: trnData.xref || "",
-          xadjtype: trnData.xadjtype || "",
+										   
           xnote: trnData.xnote || "",
-        },
+        }
       });
     }
   }, [trnData, trnNumber]);
@@ -92,10 +104,12 @@ export default function PayableModal({ onClose, trnData, trnNumber }) {
   const [itemdropdownPosition, setItemDropdownPosition] = useState({});
 
   const cusConfig = [
-    { header: "Supplier ID", field: "xcus" },
+    { header: "Customer ID", field: "xcus" },
     { header: "Name", field: "xorg" },
     { header: "Address", field: "xmadd" },
   ];
+
+
 
   const handleInputChange = (e, section, field) => {
     const { value } = e.target;
@@ -145,14 +159,14 @@ export default function PayableModal({ onClose, trnData, trnNumber }) {
     }));
   };
 
+
+
+
   const handleConfirm = async () => {
     const requestBody = {
       zid: localStorage.getItem("zid"),
       zemail: localStorage.getItem("zemail"),
-      xtrnxnum: formData.heading.xtrnnumber,
-      xdate: formData.heading.xdate,
-      xwh: formData.heading.xwh,
-      len: 8,
+      xtrnxnum: formData.heading.xtrnnumber
     };
     try {
       const response = await axiosInstance.post(
@@ -170,7 +184,7 @@ export default function PayableModal({ onClose, trnData, trnNumber }) {
         Swal.fire({
           icon: "success",
           title: "Success!",
-          text: "Payment Confirmation successful!",
+          text: "Customer Adjustment Confirmation successful!",
           confirmButtonText: "OK",
         });
 
@@ -182,7 +196,7 @@ export default function PayableModal({ onClose, trnData, trnNumber }) {
           },
         }));
       } else {
-        const error = await response.data.message;
+        const error = await response.data.message; 
         Swal.fire({
           icon: "error",
           title: "Error!",
@@ -276,6 +290,8 @@ export default function PayableModal({ onClose, trnData, trnNumber }) {
     };
   }, [formData.details]);
 
+
+
   const handleClearForm = () => {
     if (window.confirm("Are you sure you want to clear the form?")) {
       setFormData({
@@ -290,7 +306,7 @@ export default function PayableModal({ onClose, trnData, trnNumber }) {
           xdate: "",
           xref: "",
           xnote: "",
-        },
+        }
       });
     }
   };
@@ -304,13 +320,13 @@ export default function PayableModal({ onClose, trnData, trnNumber }) {
       xref: formData.heading.xref,
       xnote: formData.heading.xnote,
       xwh: formData.heading.xwh,
-      xadjtype:formData.heading.xadjtype,
+	  xadjtype:formData.heading.xadjtype,						 
       xcus: formData.heading.xcus,
       xdate: formData.heading.xdate,
-      xlineamt: formData.heading.xlineamt,
-      xtype: "Supplier",
+      xlineamt:formData.heading.xlineamt,
+      xtype:"Customer"
     });
-    console.log(formData);
+console.log(formData)
     const requestBody = transformFormData(formData);
 
     try {
@@ -333,12 +349,12 @@ export default function PayableModal({ onClose, trnData, trnNumber }) {
           xtrnnumber: createdTrnNumber,
         },
       }));
-      console.log(response);
       setAlertInfo({
         open: true,
         severity: "success",
-        message: `Payment: ${response.data.message}`,
+        message: `${response.data.message}`,
       });
+
 
       setErrors({});
     } catch (error) {
@@ -397,7 +413,7 @@ export default function PayableModal({ onClose, trnData, trnNumber }) {
     const errors = {};
     const { heading, details } = formData;
 
-    if (!heading.xcus) errors.xcus = "Supplier ID is required";
+    if (!heading.xcus) errors.xcus = "Customer ID is required";
     if (!heading.xdate) errors.xdate = "Date is required";
     if (!heading.xwh) errors.xwh = "Store is required";
     return errors;
@@ -434,7 +450,7 @@ export default function PayableModal({ onClose, trnData, trnNumber }) {
 
         <form onSubmit={handleSubmit} className=" bg-[#FCFCFC]">
           <Typography variant="h6" mb={2}>
-            Supplier Adjustment
+            Customer Adjustment
           </Typography>
           <Grid container spacing={2} mb={4}>
             <Grid item xs={6}>
@@ -444,7 +460,9 @@ export default function PayableModal({ onClose, trnData, trnNumber }) {
                 value={formData.heading.xtrnnumber}
                 fullWidth
                 size="small"
-                onChange={(e) => handleInputChange(e, "heading", "xtrnnumber")}
+                onChange={(e) =>
+                  handleInputChange(e, "heading", "xtrnnumber")
+                }
                 error={Boolean(errors.xtrnnumber)}
                 helperText={errors.xtrnnumber}
                 InputProps={{
@@ -463,6 +481,7 @@ export default function PayableModal({ onClose, trnData, trnNumber }) {
                 name="heading.xdate"
                 value={formData.heading.xdate}
                 fullWidth
+				autoComplete="off"	  
                 size="small"
                 InputLabelProps={{ shrink: true }}
                 onChange={(e) => handleInputChange(e, "heading", "xdate")}
@@ -487,16 +506,17 @@ export default function PayableModal({ onClose, trnData, trnNumber }) {
               <TextField
                 ref={customerRef}
                 id="xcus"
-                name="Supplier"
-                label="Supplier Code"
+                name="Customer"
+                label="Customer Code"
                 size="small"
+					autoComplete="off"				  
                 value={formData.heading.xcus || ""}
                 variant="outlined"
                 fullWidth
                 onChange={(e) => {
                   handleChange(e, "heading", "xcus");
                   const query = e.target.value;
-                  const apiSearchUrl = `api/parties/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xcontact&where=xtype&value=Supplier`;
+                  const apiSearchUrl = `api/parties/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xcontact&where=xtype&value=Customer`;
                   handleSearch(
                     e.target.value,
                     apiSearchUrl,
@@ -521,7 +541,7 @@ export default function PayableModal({ onClose, trnData, trnNumber }) {
                 value={formData.heading.xwh}
               />
             </Grid>
-            <Grid item xs={6}>
+          <Grid item xs={6}>
               {/* <TextField
                 label="Adjustment Type"
                 name="heading.xadjtype"
@@ -532,16 +552,16 @@ export default function PayableModal({ onClose, trnData, trnNumber }) {
               /> */}
 
               <FormControl fullWidth size="small">
-                <InputLabel id="entry-type-label" >Entry Type</InputLabel>
+                <InputLabel id="entry-type-label" >Adjustment Type </InputLabel>
                 <Select
                 
                   labelId="entry-type-label"
                   value={formData.heading.xadjtype}
                   onChange={(e) => handleInputChange(e, "heading", "xadjtype")}
-                  label="Entry Type"
+                  label="Adjustment Type "
                 >
-                  <MenuItem value="debit">Debit</MenuItem>
-                  <MenuItem value="credit">Credit</MenuItem>
+                  <MenuItem value="Debit">Debit</MenuItem>
+                  <MenuItem value="Credit">Credit</MenuItem>
                 </Select>
               </FormControl>
             </Grid>
@@ -551,6 +571,7 @@ export default function PayableModal({ onClose, trnData, trnNumber }) {
                 name="heading.xlineamt"
                 value={formData.heading.xlineamt}
                 fullWidth
+								  
                 size="small"
                 onChange={(e) => handleInputChange(e, "heading", "xlineamt")}
               />
@@ -561,12 +582,15 @@ export default function PayableModal({ onClose, trnData, trnNumber }) {
                 name="heading.xnote"
                 value={formData.heading.xnote}
                 fullWidth
-                multiline
+				autoComplete="off"
+                multiline				  	 
                 size="small"
                 onChange={(e) => handleInputChange(e, "heading", "xnote")}
               />
             </Grid>
+
           </Grid>
+
 
           <Grid container mb={4}></Grid>
           <Box

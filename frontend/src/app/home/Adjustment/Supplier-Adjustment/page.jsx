@@ -19,8 +19,8 @@ import axiosInstance from "@/app/utils/axiosInstance";
 import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
 import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
 import { handleSearch } from "@/app/utils/handleSearch";
-import PaymentModal from "../../Inventory/Payment/Paymentmodal";
-import PayableModal from "./PayableModal";
+import PayableModal from "./SupplierAdjustmentModal";
+import SupplierAdjustmentModal from "./SupplierAdjustmentModal";
 
 export default function Payable() {
   const zid = localStorage.getItem("zid");
@@ -350,7 +350,7 @@ export default function Payable() {
             borderRadius: 2,
           }}
         >
-          <PayableModal onClose={handleCloseModal} />
+          <SupplierAdjustmentModal onClose={handleCloseModal} />
         </Box>
       </Modal>
 
@@ -369,7 +369,7 @@ export default function Payable() {
             borderRadius: 2,
           }}
         >
-          <PayableModal
+          <SupplierAdjustmentModal
             onClose={handleReceiveUpdateCloseModal}
             trnData={trnData}
             trnNumber={selectedTrnNumber}

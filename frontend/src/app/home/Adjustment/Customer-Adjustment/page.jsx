@@ -7,10 +7,10 @@ import {
   Box,
   Typography,
   Modal,
-  FormControl,
   InputLabel,
   Select,
   MenuItem,
+  FormControl,
 } from "@mui/material";
 import SortableList from "@/app/ui/components/SortableList";
 
@@ -19,7 +19,7 @@ import axiosInstance from "@/app/utils/axiosInstance";
 import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
 import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
 import { handleSearch } from "@/app/utils/handleSearch";
-import PaymentModal from "../../Inventory/Payment/Paymentmodal";
+import CustomerAdjustmentModal from "./CustomerAdjustmentModal";
 
 export default function Receivable() {
   const zid = localStorage.getItem("zid");
@@ -45,7 +45,7 @@ export default function Receivable() {
   const [searchClicked, setSearchClicked] = useState(0);
   const [count,setCount]=useState(0);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = `api/paymentandcollection/by-filter/${parseInt(zid)}`;
+  const apiUrl = `api/adjustment/by-filter/${parseInt(zid)}`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 
@@ -55,7 +55,7 @@ export default function Receivable() {
     { field: "xorg", title: "Supplier" },
     { field: "xwh", title: "Store" },
     { field: "xlineamt", title: "Amount" },
-    { field: "xstatussales", title: "Status" },
+    { field: "xstatus", title: "Status" },
   ];
 
   const cusConfig = [
@@ -82,7 +82,7 @@ export default function Receivable() {
     setSelectedGrnNumber(row.xtrnnumber);
     try {
       const response = await axiosInstance.get(
-        `/api/paymentandcollection/${zid}/${row.xtrnnumber}`
+        `/api/adjustment/${zid}/${row.xtrnnumber}`
       );
       console.log(response)
 
@@ -134,7 +134,7 @@ export default function Receivable() {
   const handleFilterSearch = async () => {
     const formattedFilters = {
       ...filters,
-      xtype:"Payment",
+      xtype:"Customer",
       fromDate: filters.fromDate
         ? new Date(filters.fromDate).toISOString().split("T")[0]
         : "",
@@ -236,7 +236,7 @@ export default function Receivable() {
           onChange={(e) => {
             handleFilterChange("xcus", e.target.value);
             const query = e.target.value;
-            const apiSearchUrl = `api/parties/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xcontact&where=xtype&value=Supplier`;
+            const apiSearchUrl = `api/parties/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xcontact&where=xtype&value=Customer`;
             handleSearch(
               e.target.value,
               apiSearchUrl,
@@ -271,8 +271,8 @@ export default function Receivable() {
 
 
         <XcodesDropdown
-          id="xstatussales"
-          name="xstatussales"
+          id="xstatus"
+          name="xstatus"
           label="Status"
           type="Status"
           onSelect={(value) => handleDropdownSelect("status", value)}
@@ -349,7 +349,7 @@ export default function Receivable() {
             borderRadius: 2,
           }}
         >
-          <PaymentModal onClose={handleCloseModal} />
+          <CustomerAdjustmentModal onClose={handleCloseModal} />
         </Box>
       </Modal>
 
@@ -368,7 +368,7 @@ export default function Receivable() {
             borderRadius: 2,
           }}
         >
-          <PaymentModal
+          <CustomerAdjustmentModal
             onClose={handleReceiveUpdateCloseModal}
             trnData={trnData}
             trnNumber={selectedTrnNumber}
