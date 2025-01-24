@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.*;
 
 @RestController
@@ -42,7 +43,6 @@ public class PaymentAndCollectionController extends BaseController<PaymentAndCol
      * @param dto The request body containing Payment/Collection details.
      * @return ResponseEntity with the generated transaction number or an error message.
      */
-    @PostMapping("/create")
     public ResponseEntity<?> createPaymentOrCollection(@RequestBody PayAndReceieveBalanceDto dto) {
         // Validate the transaction type and set the prefix
         String prefix = "";
@@ -83,7 +83,7 @@ public class PaymentAndCollectionController extends BaseController<PaymentAndCol
                 generatedKey,
                 null, // No row for header
                 null, // Old data is null for POST
-                collection
+                collection // New data (entity)
         );
 
         // Return the response
@@ -97,7 +97,6 @@ public class PaymentAndCollectionController extends BaseController<PaymentAndCol
      * @param dto The request body containing updated Payment/Collection details.
      * @return ResponseEntity with the transaction number or an error message.
      */
-    @PostMapping("/update")
     public ResponseEntity<?> updatePaymentAndCollection(@RequestBody PayAndReceieveBalanceDto dto) {
         try {
             String xtrnnumber = dto.getXtrnnumber();
@@ -118,24 +117,32 @@ public class PaymentAndCollectionController extends BaseController<PaymentAndCol
                 return ResponseEntity.badRequest().body(new ApiError("Please enter a valid amount!"));
             }
 
+            // Create a new entity object from the DTO
+            PaymentAndCollection updatedPayment = new PaymentAndCollection();
+            updatedPayment.setZid(dto.getZid());
+            updatedPayment.setXtrnnumber(dto.getXtrnnumber());
+            updatedPayment.setXcus(dto.getXcus());
+            updatedPayment.setXwh(dto.getXwh());
+            updatedPayment.setXlineamt(dto.getXlineamt());
+            updatedPayment.setXdate(dto.getXdate());
+            updatedPayment.setXstatus(existingPayment.getXstatus()); // Preserve existing status
+            updatedPayment.setXstatusap(existingPayment.getXstatusap()); // Preserve existing status
+            updatedPayment.setXnote(dto.getXnote());
+            updatedPayment.setXref(dto.getXref());
+            updatedPayment.setXtype(dto.getXtype());
+
             // Log the old data before updating
             changeLogService.logChanges(
                     "current_user", // Replace with actual user ID
                     "paymentandcollection",
                     xtrnnumber,
                     null, // No row for header
-                    existingPayment, // Old data
-                    dto // New data
+                    existingPayment, // Old data (entity)
+                    updatedPayment // New data (entity)
             );
 
             // Update the record
-            existingPayment.setXref(dto.getXref());
-            existingPayment.setXnote(dto.getXnote());
-            existingPayment.setXwh(dto.getXwh());
-            existingPayment.setXcus(dto.getXcus());
-            existingPayment.setXdate(dto.getXdate());
-            existingPayment.setXlineamt(dto.getXlineamt());
-            repository.save(existingPayment);
+            repository.save(updatedPayment);
 
             // Return the response
             ApiResponse response = new ApiResponse(xtrnnumber, "Updated successfully!");

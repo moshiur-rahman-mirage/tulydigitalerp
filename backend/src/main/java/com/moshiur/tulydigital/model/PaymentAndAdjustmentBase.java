@@ -7,7 +7,7 @@ import lombok.Data;
 
 
 import java.math.BigDecimal;
-import java.sql.Date;
+import java.util.Date;
     @Data
     @MappedSuperclass
     public class PaymentAndAdjustmentBase extends BaseEntity {

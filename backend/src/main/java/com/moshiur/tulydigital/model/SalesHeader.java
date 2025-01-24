@@ -6,8 +6,7 @@ import jakarta.persistence.*;
 import lombok.Data;
 
 import java.math.BigDecimal;
-import java.sql.Date;
-import java.sql.Timestamp;
+import java.util.Date;
 
 @Entity
 @Data
@@ -49,7 +48,7 @@ public class SalesHeader extends BaseEntity {
     private String xcus;
 
     @Column(name = "xprepdate")
-    private Timestamp xprepdate;
+    private Date xprepdate;
 
     @Column(name = "xdiscamt", precision = 20, scale = 4)
     private BigDecimal xdiscamt;

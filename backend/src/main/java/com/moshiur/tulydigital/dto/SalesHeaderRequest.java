@@ -2,8 +2,7 @@ package com.moshiur.tulydigital.dto;
 
 
 import java.math.BigDecimal;
-import java.sql.Date;
-import java.sql.Timestamp;
+import java.util.Date;
 import java.util.List;
 
 public class SalesHeaderRequest {

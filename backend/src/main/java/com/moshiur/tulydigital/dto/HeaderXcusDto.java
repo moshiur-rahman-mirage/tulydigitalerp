@@ -2,7 +2,7 @@ package com.moshiur.tulydigital.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;
-import java.sql.Date;
+import java.util.Date;
 
 
 @Data

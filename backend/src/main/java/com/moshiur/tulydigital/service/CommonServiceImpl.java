@@ -20,6 +20,7 @@ import org.springframework.jdbc.core.simple.SimpleJdbcCall;
 import java.sql.SQLOutput;
 import java.sql.Types;
 import java.time.Year;
+import java.time.ZoneId;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -297,23 +298,31 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
             if (value instanceof String) {
                 String valueStr = (String) value;
                 if (valueStr.matches("\\d{4}-\\d{2}-\\d{2}")) { // If matches yyyy-MM-dd format
-                    query.setParameter(paramName, java.sql.Date.valueOf(valueStr));
+                    // Convert String to LocalDate, then to java.util.Date
+                    java.time.LocalDate localDate = java.time.LocalDate.parse(valueStr);
+                    java.util.Date utilDate = java.util.Date.from(localDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
+                    query.setParameter(paramName, utilDate);
                     return;
                 }
             } else if (value instanceof java.time.LocalDate) {
-                query.setParameter(paramName, java.sql.Date.valueOf((java.time.LocalDate) value));
+                // Convert LocalDate to java.util.Date
+                java.util.Date utilDate = java.util.Date.from(((java.time.LocalDate) value).atStartOfDay(ZoneId.systemDefault()).toInstant());
+                query.setParameter(paramName, utilDate);
                 return;
             } else if (value instanceof java.util.Date) {
-                query.setParameter(paramName, new java.sql.Date(((java.util.Date) value).getTime()));
+                // Pass java.util.Date directly
+                query.setParameter(paramName, value);
                 return;
             }
 
+            // Default case for other data types
             query.setParameter(paramName, value);
         } catch (Exception e) {
             e.printStackTrace();
-            throw e;
+            throw new RuntimeException("Error setting parameter: " + paramName, e);
         }
     }
+
 
 
     public String confirmRequest(int zid, String user, String position, String wh, String tornum, String request) {

@@ -5,7 +5,7 @@ import lombok.Data;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "database_log_table")
+@Table(name = "dblog")
 @Data
 public class DatabaseLog {
 
@@ -20,17 +20,17 @@ public class DatabaseLog {
     @Column(name = "timestamp", nullable = false)
     private LocalDateTime timestamp;
 
-    @Column(name = "table_name", nullable = false)
-    private String tableName;
+    @Column(name = "table", nullable = false)
+    private String table;
 
-    @Column(name = "column_name", nullable = false)
-    private String columnName;
+    @Column(name = "column", nullable = false)
+    private String column;
 
-    @Column(name = "primary_key_trn", nullable = false)
-    private String primaryKeyTrn;
+    @Column(name = "trn", nullable = false)
+    private String trn;
 
-    @Column(name = "primary_key_row")
-    private String primaryKeyRow;
+    @Column(name = "row")
+    private String row;
 
     @Column(name = "old_data")
     private String oldData;

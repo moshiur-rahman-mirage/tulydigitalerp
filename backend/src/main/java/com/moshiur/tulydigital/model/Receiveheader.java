@@ -9,7 +9,7 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.sql.Date;
+import java.util.Date;
 
 @Entity
 @Data
