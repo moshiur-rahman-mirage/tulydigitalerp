@@ -1,10 +1,12 @@
 package com.moshiur.tulydigital.id;
 import jakarta.persistence.Embeddable;
+import lombok.EqualsAndHashCode;
 
 import java.io.Serializable;
 import java.util.Objects;
 
 @Embeddable
+@EqualsAndHashCode
 public class ReceiveHeaderId implements Serializable {
 
     private int zid;

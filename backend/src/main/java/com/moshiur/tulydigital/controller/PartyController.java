@@ -1,12 +1,12 @@
 package com.moshiur.tulydigital.controller;
 
 import com.moshiur.tulydigital.dto.PartyDTO;
-
 import com.moshiur.tulydigital.id.PartyId;
 import com.moshiur.tulydigital.model.ApiError;
 import com.moshiur.tulydigital.model.Party;
 import com.moshiur.tulydigital.repository.CacusRepository;
 import com.moshiur.tulydigital.service.CacusService;
+import com.moshiur.tulydigital.service.ChangeLogService;
 import com.moshiur.tulydigital.service.CommonService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -16,11 +16,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Optional;
 
-@RestController
 @RequestMapping("api/parties")
-public class PartyController  extends BaseController<Party, PartyId> {
-
-
+@RestController
+public class PartyController extends BaseController<Party, PartyId> {
 
     @Autowired
     private CacusRepository repository;
@@ -28,98 +26,125 @@ public class PartyController  extends BaseController<Party, PartyId> {
     @Autowired
     private CacusService service;
 
+    @Autowired
+    private ChangeLogService changeLogService;
 
-
+    /**
+     * Creates a new Party (Supplier or Customer).
+     *
+     * @param partyDTO The request containing Party details.
+     * @return ResponseEntity with the generated Party code or an error message.
+     */
     @PostMapping("/create")
-    public ResponseEntity<String> createParty(@RequestBody PartyDTO partyDTO) {
-        String type;
-        String typetrn;
-        System.out.println(partyDTO.getXtype());
-        if(partyDTO.getXtype().equals("Supplier")){
-            type="SUP-";
-            typetrn="Supplier Code";
-        }else{
-            type="CUS-";
-            typetrn="Customer Code";
+    public ResponseEntity<?> createParty(@RequestBody PartyDTO partyDTO) {
+        // Validate the Party type
+        if (partyDTO.getXtype() == null || (!partyDTO.getXtype().equals("Supplier") && !partyDTO.getXtype().equals("Customer"))) {
+            return ResponseEntity.badRequest().body(new ApiError("Invalid Party type. Must be 'Supplier' or 'Customer'."));
         }
 
+        // Generate a unique Party code
+        String prefix = partyDTO.getXtype().equals("Supplier") ? "SUP-" : "CUS-";
+        String generatedKey = service.generateTransactionNumber("party", "xcus", prefix, 6);
 
-        String generatedKey=service.generateTransactionNumber("party","xcus",type,6);
-
-        // Create Party object
-        Party party = new Party();
-        party.setZid(partyDTO.getZid());
-        party.setXcus(generatedKey);
-        party.setXorg(partyDTO.getXorg());
-        party.setXmadd(partyDTO.getXmadd());
-        party.setXphone(partyDTO.getXphone());
-        party.setXtype(partyDTO.getXtype());
-        party.setXgtype(partyDTO.getXgtype());
-        party.setXemail(partyDTO.getXemail());
-        party.setXcontact(partyDTO.getXcontact());
-        party.setXcontactmobile(partyDTO.getXcontactmobile());
-
+        // Create and save the Party
+        Party party = createPartyFromDto(partyDTO, generatedKey);
         repository.save(party);
+
+        // Log the creation of the Party
+        changeLogService.logChanges(
+                "current_user", // Replace with actual user ID
+                "party",
+                generatedKey,
+                null, // No row for header
+                null, // Old data is null for POST
+                party
+        );
+
+        // Return the generated Party code
         return ResponseEntity.ok(generatedKey);
     }
 
+    /**
+     * Updates an existing Party.
+     *
+     * @param partyDTO The request containing updated Party details.
+     * @return ResponseEntity with the Party code or an error message.
+     */
     @PostMapping("/update")
     public ResponseEntity<?> updateParty(@RequestBody PartyDTO partyDTO) {
         try {
             String xcus = partyDTO.getXcus();
 
+            // Validate the request
             if (xcus == null || xcus.isEmpty()) {
-                throw new IllegalArgumentException("Party Code is required for update.");
+                return ResponseEntity.badRequest().body(new ApiError("Party Code is required for update."));
             }
 
-            // Fetch the existing party
-            Party existsParty = repository.findByZidAndXcus(partyDTO.getZid(), xcus);
-            if (existsParty == null) {
-                throw new IllegalArgumentException("Party not found.");
+            // Fetch the existing Party
+            Party existingParty = repository.findByZidAndXcus(partyDTO.getZid(), xcus);
+            if (existingParty == null) {
+                return ResponseEntity.badRequest().body(new ApiError("Party not found."));
             }
 
-            // Check if the new xorg is already in use by another party
+            // Check if the new organization name is already in use by another Party
             boolean isXorgUsed = repository.existsByXorgAndZidAndXcusNot(partyDTO.getXorg(), partyDTO.getZid(), xcus);
             if (isXorgUsed) {
-                throw new IllegalArgumentException("The provided organization name is already in use by another party.");
+                return ResponseEntity.badRequest().body(new ApiError("The provided organization name is already in use by another party."));
             }
 
-            // Update party fields
-            existsParty.setXorg(partyDTO.getXorg());
-            existsParty.setXmadd(partyDTO.getXmadd());
-            existsParty.setXphone(partyDTO.getXphone());
-            existsParty.setXtype(partyDTO.getXtype());
-            existsParty.setXgtype(partyDTO.getXgtype());
-            existsParty.setXemail(partyDTO.getXemail());
-            existsParty.setXcontact(partyDTO.getXcontact());
-            existsParty.setXcontactmobile(partyDTO.getXcontactmobile());
+            // Log the old data before updating
+            changeLogService.logChanges(
+                    "current_user", // Replace with actual user ID
+                    "party",
+                    xcus,
+                    null, // No row for header
+                    existingParty, // Old data
+                    partyDTO // New data
+            );
 
-            repository.save(existsParty);
+            // Update the Party fields
+            updatePartyFromDto(existingParty, partyDTO);
+            repository.save(existingParty);
 
-            return ResponseEntity.ok(xcus); // Return the updated party code on success
-        } catch (IllegalArgumentException ex) {
-            // Return a structured error response for client errors
-            ApiError apiError = new ApiError(ex.getMessage());
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(apiError);
+            // Return the Party code
+            return ResponseEntity.ok(xcus);
         } catch (Exception ex) {
-            // Return a structured error response for server errors
             ex.printStackTrace();
-            ApiError apiError = new ApiError("An error occurred while updating Party.");
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(apiError);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new ApiError("An error occurred while updating Party."));
         }
     }
 
+    /**
+     * Creates or updates a Party based on the presence of a Party code.
+     *
+     * @param partyDTO The request containing Party details.
+     * @return ResponseEntity with the Party code or an error message.
+     */
     @PostMapping("/createOrUpdate")
     public ResponseEntity<?> createOrUpdate(@RequestBody PartyDTO partyDTO) {
         String xcus = partyDTO.getXcus();
 
+        // If Party code is not provided, create a new Party
         if (xcus == null || xcus.isEmpty()) {
             return createParty(partyDTO);
         } else {
+            // Otherwise, update the existing Party
             return updateParty(partyDTO);
         }
     }
 
+    /**
+     * Retrieves a paginated list of filtered Parties.
+     *
+     * @param zid    The zone ID.
+     * @param xtype  Optional Party type filter (Supplier or Customer).
+     * @param xcus   Optional Party code filter.
+     * @param page   The page number (default: 0).
+     * @param size   The page size (default: 10).
+     * @param sortBy The field to sort by (default: "xcus").
+     * @param ascending Whether to sort in ascending order (default: true).
+     * @return A paginated list of filtered Parties.
+     */
     @GetMapping("/filteredCus/{xtype}/{zid}")
     public Page<PartyDTO> getFilteredItem(
             @PathVariable int zid,
@@ -133,14 +158,50 @@ public class PartyController  extends BaseController<Party, PartyId> {
         String finalXtype = xtype.orElse("");
         String finalXcus = xcus.orElse("");
 
-
-
-        return service.getAllFilteredCus(zid,finalXtype,finalXcus,page, size, sortBy, ascending);
+        return service.getAllFilteredCus(zid, finalXtype, finalXcus, page, size, sortBy, ascending);
     }
-
 
     @Override
     protected CommonService<Party, PartyId> getService() {
         return service;
+    }
+
+    /**
+     * Creates a Party entity from the DTO.
+     *
+     * @param partyDTO    The request containing Party details.
+     * @param generatedKey The generated Party code.
+     * @return The created Party entity.
+     */
+    private Party createPartyFromDto(PartyDTO partyDTO, String generatedKey) {
+        Party party = new Party();
+        party.setZid(partyDTO.getZid());
+        party.setXcus(generatedKey);
+        party.setXorg(partyDTO.getXorg());
+        party.setXmadd(partyDTO.getXmadd());
+        party.setXphone(partyDTO.getXphone());
+        party.setXtype(partyDTO.getXtype());
+        party.setXgtype(partyDTO.getXgtype());
+        party.setXemail(partyDTO.getXemail());
+        party.setXcontact(partyDTO.getXcontact());
+        party.setXcontactmobile(partyDTO.getXcontactmobile());
+        return party;
+    }
+
+    /**
+     * Updates an existing Party entity from the DTO.
+     *
+     * @param party     The existing Party entity.
+     * @param partyDTO  The request containing updated Party details.
+     */
+    private void updatePartyFromDto(Party party, PartyDTO partyDTO) {
+        party.setXorg(partyDTO.getXorg());
+        party.setXmadd(partyDTO.getXmadd());
+        party.setXphone(partyDTO.getXphone());
+        party.setXtype(partyDTO.getXtype());
+        party.setXgtype(partyDTO.getXgtype());
+        party.setXemail(partyDTO.getXemail());
+        party.setXcontact(partyDTO.getXcontact());
+        party.setXcontactmobile(partyDTO.getXcontactmobile());
     }
 }

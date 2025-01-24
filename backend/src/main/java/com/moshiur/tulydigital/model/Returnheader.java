@@ -4,6 +4,7 @@ import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Data;
 
+
 import java.sql.Date;
 import java.time.LocalDateTime;
 

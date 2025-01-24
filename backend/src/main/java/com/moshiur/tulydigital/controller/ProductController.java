@@ -1,12 +1,13 @@
 package com.moshiur.tulydigital.controller;
 
-
 import com.moshiur.tulydigital.dto.ProductDTO;
 import com.moshiur.tulydigital.id.ProductId;
+import com.moshiur.tulydigital.jwt.SecurityConfig;
 import com.moshiur.tulydigital.model.Product;
 import com.moshiur.tulydigital.repository.ProductRepository;
 import com.moshiur.tulydigital.service.ProductService;
 import com.moshiur.tulydigital.service.CommonService;
+import com.moshiur.tulydigital.service.ChangeLogService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
@@ -18,8 +19,7 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping("api/items")
-public class ProductController extends BaseController<Product, ProductId>{
-
+public class ProductController extends BaseController<Product, ProductId> {
 
     @Autowired
     private ProductRepository productRepository;
@@ -27,12 +27,21 @@ public class ProductController extends BaseController<Product, ProductId>{
     @Autowired
     private ProductService service;
 
+    @Autowired
+    private ChangeLogService changeLogService;
+
+    /**
+     * Creates a new Product.
+     *
+     * @param products The request body containing Product details.
+     * @return ResponseEntity with the generated Product code or an error message.
+     */
     @PostMapping("/create")
     public ResponseEntity<String> createItem(@RequestBody ProductDTO products) {
+        // Generate a unique Product code
+        String generatedKey = service.generateTransactionNumber("product", "xitem", "1", 4);
 
-
-//        String generatedKey = primaryKeyService.getGeneratedPrimaryKey(products.getZid(), "Product Code", "IC--", 6);
-        String generatedKey=service.generateTransactionNumber("product","xitem","1",4);
+        // Create and save the Product
         Product item = new Product();
         item.setZid(products.getZid());
         item.setXitem(generatedKey);
@@ -43,45 +52,64 @@ public class ProductController extends BaseController<Product, ProductId>{
         item.setXcatitem(products.getXcatitem());
         item.setXcfpur(products.getXcfpur());
 
-
         productRepository.save(item);
+
+        // Log the creation of the Product
+        changeLogService.logChanges(
+                SecurityConfig.getCurrentUsername(), // Replace with actual user ID
+                "product",
+                generatedKey,
+                null, // No row for header
+                null, // Old data is null for POST
+                item
+        );
+
         return ResponseEntity.ok(generatedKey);
     }
 
+    /**
+     * Updates an existing Product.
+     *
+     * @param productDTO The request body containing updated Product details.
+     * @return ResponseEntity with the Product code or an error message.
+     */
     @PostMapping("/update")
     public ResponseEntity<String> updateItem(@RequestBody ProductDTO productDTO) {
         try {
-            System.out.println("Updating item");
-
             String xitem = productDTO.getXitem();
             String xdesc = productDTO.getXdesc();
 
+            // Validate the request
             if (xitem == null || xitem.isEmpty()) {
-                System.out.println("1");
                 throw new IllegalArgumentException("Product Code is required for update.");
             }
-
             if (xdesc == null || xdesc.isEmpty()) {
-                System.out.println("2");
                 throw new IllegalArgumentException("Description (xdesc) is required.");
             }
 
-            // Fetch the existing item
+            // Fetch the existing Product
             Product existsItem = productRepository.findByZidAndXitem(productDTO.getZid(), productDTO.getXitem());
-            System.out.println(existsItem);
             if (existsItem == null) {
-                System.out.println("3");
                 throw new IllegalArgumentException("Item not found.");
             }
 
-            // Check if the new xdesc is already in use by another item
+            // Check if the new description is already in use by another Product
             boolean isXdescUsed = productRepository.existsByXdescAndZidAndXitemNot(xdesc, productDTO.getZid(), productDTO.getXitem());
             if (isXdescUsed) {
-                System.out.println("4");
                 throw new IllegalArgumentException("The provided xdesc is already in use by another item.");
             }
 
-            // Update item fields
+            // Log the old data before updating
+            changeLogService.logChanges(
+                    SecurityConfig.getCurrentUsername(), // Replace with actual user ID
+                    "product",
+                    xitem,
+                    null, // No row for header
+                    existsItem, // Old data
+                    productDTO // New data
+            );
+
+            // Update Product fields
             existsItem.setXdesc(productDTO.getXdesc());
             existsItem.setXgitem(productDTO.getXgitem());
             existsItem.setXcatitem(productDTO.getXcatitem());
@@ -89,7 +117,7 @@ public class ProductController extends BaseController<Product, ProductId>{
             existsItem.setXunit(productDTO.getXunit());
             existsItem.setXcfpur(productDTO.getXcfpur());
 
-            // Save the updated item
+            // Save the updated Product
             productRepository.save(existsItem);
 
             // Return success message
@@ -102,30 +130,51 @@ public class ProductController extends BaseController<Product, ProductId>{
         }
     }
 
-
+    /**
+     * Searches for Products based on a search text.
+     *
+     * @param zid        The zone ID.
+     * @param searchText The text to search for.
+     * @return A list of Products matching the search criteria.
+     */
     @GetMapping("/search")
     public List<Product> search(
             @RequestParam("zid") int zid,
             @RequestParam("text") String searchText
     ) {
         return service.searchByText(zid, searchText);
-
     }
 
-
+    /**
+     * Creates or updates a Product based on the presence of a Product code.
+     *
+     * @param productDTO The request body containing Product details.
+     * @return ResponseEntity with the Product code or an error message.
+     */
     @PostMapping("/createOrUpdate")
-    public ResponseEntity<String> createOrUpdate(@RequestBody ProductDTO productDTO){
-        System.out.println(productDTO.toString());
+    public ResponseEntity<String> createOrUpdate(@RequestBody ProductDTO productDTO) {
         String xitem = productDTO.getXitem();
 
         if (xitem == null || xitem.isEmpty()) {
             return createItem(productDTO);
-        }else{
+        } else {
             return updateItem(productDTO);
         }
     }
 
-
+    /**
+     * Retrieves a paginated list of filtered Products.
+     *
+     * @param zid        The zone ID.
+     * @param xgitem     Optional group item filter.
+     * @param xcatitem   Optional category item filter.
+     * @param xitem      Optional item code filter.
+     * @param page       The page number (default: 0).
+     * @param size       The page size (default: 10).
+     * @param sortBy     The field to sort by (default: "xitem").
+     * @param ascending  Whether to sort in ascending order (default: true).
+     * @return A paginated list of filtered Products.
+     */
     @GetMapping("/filteredItem/{zid}")
     public Page<ProductDTO> getFilteredItem(
             @PathVariable int zid,
@@ -139,10 +188,9 @@ public class ProductController extends BaseController<Product, ProductId>{
 
         String finalGitem = xgitem.orElse("");
         String finalCatitem = xcatitem.orElse("");
-        String finalItem= xitem.orElse("");
+        String finalItem = xitem.orElse("");
 
-
-        return service.getAllFilteredItem(zid,finalGitem,finalCatitem,finalItem,page, size, sortBy, ascending);
+        return service.getAllFilteredItem(zid, finalGitem, finalCatitem, finalItem, page, size, sortBy, ascending);
     }
 
     @Override

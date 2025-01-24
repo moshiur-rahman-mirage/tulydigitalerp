@@ -2,6 +2,8 @@ package com.moshiur.tulydigital.model;
 
 import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.*;
+
+
 import java.time.LocalDateTime;
 
 @Entity

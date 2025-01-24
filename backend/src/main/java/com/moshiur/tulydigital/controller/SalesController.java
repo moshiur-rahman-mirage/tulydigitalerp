@@ -3,12 +3,10 @@ package com.moshiur.tulydigital.controller;
 import com.moshiur.tulydigital.dto.*;
 import com.moshiur.tulydigital.id.SalesHeaderId;
 import com.moshiur.tulydigital.model.*;
-import com.moshiur.tulydigital.repository.CacusRepository;
-import com.moshiur.tulydigital.repository.ProductRepository;
-import com.moshiur.tulydigital.repository.SalesDetailRepository;
-import com.moshiur.tulydigital.repository.SalesRepository;
+import com.moshiur.tulydigital.repository.*;
 import com.moshiur.tulydigital.service.CommonService;
 import com.moshiur.tulydigital.service.SalesService;
+import com.moshiur.tulydigital.service.ChangeLogService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
@@ -22,54 +20,112 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("api/sales")
 public class SalesController extends BaseController<SalesHeader, SalesHeaderId> {
+
     @Autowired
     private SalesService salesService;
+
     @Autowired
     private SalesRepository headerRepository;
+
     @Autowired
     private SalesDetailRepository detailRepository;
+
     @Autowired
     private ProductRepository productRepository;
+
     @Autowired
     private CacusRepository partyRepository;
 
+    @Autowired
+    private ChangeLogService changeLogService;
+
+    /**
+     * Creates a new Sales Invoice.
+     *
+     * @param salesHeaderRequest The request body containing Sales Invoice details.
+     * @return ResponseEntity with the generated Invoice number or an error message.
+     */
     @PostMapping("/create")
     public ResponseEntity<String> createSales(@RequestBody SalesHeaderRequest salesHeaderRequest) {
-        String prefix="";
+        // Validate for duplicate items in the request
         validateDuplicateItems(salesHeaderRequest.getItems());
+
+        // Validate if items exist in the product master
         validateItemsExistInProductMaster(salesHeaderRequest.getItems(), salesHeaderRequest.getZid());
-        if(salesHeaderRequest.getXtype().equals("Sales")){
-            prefix="INV-";
-        }else {
-            prefix="SLR-";
-        }
+
+        // Generate a unique Invoice number
+        String prefix = salesHeaderRequest.getXtype().equals("Sales") ? "INV-" : "SLR-";
         String generatedInvoiceNumber = salesService.generateTransactionNumber("salesheader", "xinvoicenumber", prefix, 6);
+
+        // Create and save the Sales Header
         SalesHeader header = createSalesHeader(salesHeaderRequest, generatedInvoiceNumber);
         headerRepository.save(header);
+
+        // Log the creation of the Sales Header
+        changeLogService.logChanges(
+                "current_user", // Replace with actual user ID
+                "salesheader",
+                generatedInvoiceNumber,
+                null, // No row for header
+                null, // Old data is null for POST
+                header
+        );
+
+        // Create and save the Sales Details
         createSalesDetails(salesHeaderRequest.getItems(), generatedInvoiceNumber, header.getZid());
 
         return ResponseEntity.ok(generatedInvoiceNumber);
     }
 
+    /**
+     * Updates an existing Sales Invoice.
+     *
+     * @param salesHeaderRequest The request body containing updated Sales Invoice details.
+     * @return ResponseEntity with the Invoice number or an error message.
+     */
     @PostMapping("/update")
     public ResponseEntity<String> updateSales(@RequestBody SalesHeaderRequest salesHeaderRequest) {
         try {
             String invoiceNumber = salesHeaderRequest.getXinvoicenumber();
+
+            // Validate the Invoice number
             validateInvoiceNumber(invoiceNumber);
+
+            // Validate for duplicate items in the request
             validateDuplicateItems(salesHeaderRequest.getItems());
+
+            // Validate if items exist in the product master
             validateItemsExistInProductMaster(salesHeaderRequest.getItems(), salesHeaderRequest.getZid());
 
+            // Fetch the existing Sales Header
             SalesHeader existingHeader = getExistingSalesHeader(salesHeaderRequest.getZid(), invoiceNumber);
+
+            // Log the old data before updating
+            changeLogService.logChanges(
+                    "current_user", // Replace with actual user ID
+                    "salesheader",
+                    invoiceNumber,
+                    null, // No row for header
+                    existingHeader, // Old data
+                    salesHeaderRequest // New data
+            );
+
+            // Update the Sales Header
             updateSalesHeader(existingHeader, salesHeaderRequest);
             headerRepository.save(existingHeader);
 
+            // Fetch existing Sales Details
             List<SalesDetail> existingDetails = detailRepository.findByZidAndXinvoicenumber(salesHeaderRequest.getZid(), invoiceNumber);
             Map<String, SalesDetail> existingDetailMap = mapExistingDetails(existingDetails);
 
+            // Process items from the request
             int maxRowNumber = getMaxRowNumber(existingDetails);
             Set<String> requestItems = getRequestItems(salesHeaderRequest.getItems());
 
+            // Update or create Sales Details
             updateOrCreateSalesDetails(salesHeaderRequest.getItems(), existingDetailMap, invoiceNumber, existingHeader.getZid(), maxRowNumber);
+
+            // Delete removed items
             deleteRemovedItems(existingDetails, requestItems);
 
             return ResponseEntity.ok(invoiceNumber);
@@ -81,6 +137,12 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
         }
     }
 
+    /**
+     * Creates or updates a Sales Invoice based on the presence of an Invoice number.
+     *
+     * @param headerRequest The request body containing Sales Invoice details.
+     * @return ResponseEntity with the Invoice number or an error message.
+     */
     @PostMapping("/createOrUpdate")
     public ResponseEntity<String> createOrUpdate(@RequestBody SalesHeaderRequest headerRequest) {
         String invNum = headerRequest.getXinvoicenumber();
@@ -96,6 +158,11 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
         return salesService;
     }
 
+    /**
+     * Validates for duplicate items in the request.
+     *
+     * @param items The list of items in the request.
+     */
     private void validateDuplicateItems(List<SalesDetailItemRequest> items) {
         Set<String> itemSet = new HashSet<>();
         for (SalesDetailItemRequest item : items) {
@@ -105,6 +172,13 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
         }
     }
 
+    /**
+     * Creates a Sales Header from the request.
+     *
+     * @param salesHeaderRequest The request body containing Sales Header details.
+     * @param invoiceNumber      The generated Invoice number.
+     * @return The created Sales Header.
+     */
     private SalesHeader createSalesHeader(SalesHeaderRequest salesHeaderRequest, String invoiceNumber) {
         SalesHeader header = new SalesHeader();
         header.setXstatussales("Open");
@@ -120,6 +194,13 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
         return header;
     }
 
+    /**
+     * Creates Sales Details from the request.
+     *
+     * @param items          The list of items in the request.
+     * @param invoiceNumber  The Invoice number.
+     * @param zid            The zone ID.
+     */
     private void createSalesDetails(List<SalesDetailItemRequest> items, String invoiceNumber, Integer zid) {
         int rowNumber = 1;
         for (SalesDetailItemRequest item : items) {
@@ -132,15 +213,37 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
             detail.setXrate(item.getXrate());
             detail.setXlineamt(item.getXqty().multiply(item.getXrate()));
             detailRepository.save(detail);
+
+            // Log the creation of each Sales Detail
+            changeLogService.logChanges(
+                    "current_user", // Replace with actual user ID
+                    "salesdetail",
+                    invoiceNumber,
+                    rowNumber+"", // Row number for detail
+                    null, // Old data is null for POST
+                    detail
+            );
         }
     }
 
+    /**
+     * Validates the Invoice number.
+     *
+     * @param invoiceNumber The Invoice number.
+     */
     private void validateInvoiceNumber(String invoiceNumber) {
         if (invoiceNumber == null || invoiceNumber.isEmpty()) {
             throw new IllegalArgumentException("Invoice number is required for update.");
         }
     }
 
+    /**
+     * Fetches the existing Sales Header.
+     *
+     * @param zid           The zone ID.
+     * @param invoiceNumber The Invoice number.
+     * @return The existing Sales Header.
+     */
     private SalesHeader getExistingSalesHeader(Integer zid, String invoiceNumber) {
         SalesHeader existingHeader = headerRepository.findByZidAndXinvoicenumber(zid, invoiceNumber);
         if (existingHeader == null) {
@@ -149,6 +252,12 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
         return existingHeader;
     }
 
+    /**
+     * Updates the Sales Header from the request.
+     *
+     * @param existingHeader      The existing Sales Header.
+     * @param salesHeaderRequest  The request body containing updated Sales Header details.
+     */
     private void updateSalesHeader(SalesHeader existingHeader, SalesHeaderRequest salesHeaderRequest) {
         validateCustomerExists(salesHeaderRequest.getZid(), salesHeaderRequest.getXcus());
         existingHeader.setXref(salesHeaderRequest.getXref());
@@ -158,12 +267,23 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
         existingHeader.setXdate(salesHeaderRequest.getXdate());
     }
 
+    /**
+     * Maps existing Sales Details by item code.
+     *
+     * @param existingDetails The list of existing Sales Details.
+     * @return A map of Sales Details by item code.
+     */
     private Map<String, SalesDetail> mapExistingDetails(List<SalesDetail> existingDetails) {
         return existingDetails.stream()
                 .collect(Collectors.toMap(SalesDetail::getXitem, detail -> detail));
     }
 
-
+    /**
+     * Validates if the customer exists in the customer master.
+     *
+     * @param zid  The zone ID.
+     * @param xcus The customer code.
+     */
     private void validateCustomerExists(Integer zid, String xcus) {
         boolean customerExists = partyRepository.existsByZidAndXcus(zid, xcus);
         if (!customerExists) {
@@ -171,6 +291,12 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
         }
     }
 
+    /**
+     * Gets the maximum row number from existing Sales Details.
+     *
+     * @param existingDetails The list of existing Sales Details.
+     * @return The maximum row number.
+     */
     private int getMaxRowNumber(List<SalesDetail> existingDetails) {
         return existingDetails.stream()
                 .mapToInt(SalesDetail::getXrow)
@@ -178,23 +304,56 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
                 .orElse(0);
     }
 
+    /**
+     * Gets the set of item codes from the request.
+     *
+     * @param items The list of items in the request.
+     * @return The set of item codes.
+     */
     private Set<String> getRequestItems(List<SalesDetailItemRequest> items) {
         return items.stream()
                 .map(SalesDetailItemRequest::getXitem)
                 .collect(Collectors.toSet());
     }
 
+    /**
+     * Updates or creates Sales Details based on the request.
+     *
+     * @param items              The list of items in the request.
+     * @param existingDetailMap  The map of existing Sales Details.
+     * @param invoiceNumber      The Invoice number.
+     * @param zid                The zone ID.
+     * @param maxRowNumber       The maximum row number.
+     */
     private void updateOrCreateSalesDetails(List<SalesDetailItemRequest> items, Map<String, SalesDetail> existingDetailMap, String invoiceNumber, Integer zid, int maxRowNumber) {
         for (SalesDetailItemRequest item : items) {
             SalesDetail detail = existingDetailMap.get(item.getXitem());
             if (detail != null) {
+                // Update existing Sales Detail
                 updateSalesDetail(detail, item);
+
+                // Log the update of each Sales Detail
+                changeLogService.logChanges(
+                        "current_user", // Replace with actual user ID
+                        "salesdetail",
+                        invoiceNumber,
+                        detail.getXrow()+"", // Row number for detail
+                        detail, // Old data
+                        item // New data
+                );
             } else {
+                // Create new Sales Detail
                 createNewSalesDetail(item, invoiceNumber, zid, ++maxRowNumber);
             }
         }
     }
 
+    /**
+     * Updates an existing Sales Detail.
+     *
+     * @param detail The existing Sales Detail.
+     * @param item   The item in the request.
+     */
     private void updateSalesDetail(SalesDetail detail, SalesDetailItemRequest item) {
         detail.setXqty(item.getXqty());
         detail.setXrate(item.getXrate());
@@ -202,6 +361,14 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
         detailRepository.save(detail);
     }
 
+    /**
+     * Creates a new Sales Detail.
+     *
+     * @param item          The item in the request.
+     * @param invoiceNumber The Invoice number.
+     * @param zid           The zone ID.
+     * @param rowNumber     The row number.
+     */
     private void createNewSalesDetail(SalesDetailItemRequest item, String invoiceNumber, Integer zid, int rowNumber) {
         SalesDetail newDetail = new SalesDetail();
         newDetail.setXinvoicenumber(invoiceNumber);
@@ -212,28 +379,77 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
         newDetail.setXrate(item.getXrate());
         newDetail.setXlineamt(item.getXqty().multiply(item.getXrate()));
         detailRepository.save(newDetail);
+
+        // Log the creation of each new Sales Detail
+        changeLogService.logChanges(
+                "current_user", // Replace with actual user ID
+                "salesdetail",
+                invoiceNumber,
+                rowNumber+"", // Row number for detail
+                null, // Old data is null for POST
+                newDetail
+        );
     }
 
+    /**
+     * Deletes removed items from the existing Sales Details.
+     *
+     * @param existingDetails The list of existing Sales Details.
+     * @param requestItems    The set of item codes in the request.
+     */
     private void deleteRemovedItems(List<SalesDetail> existingDetails, Set<String> requestItems) {
         for (SalesDetail existingDetail : existingDetails) {
             if (!requestItems.contains(existingDetail.getXitem())) {
                 detailRepository.delete(existingDetail);
+
+                // Log the deletion of each Sales Detail
+                changeLogService.logChanges(
+                        "current_user", // Replace with actual user ID
+                        "salesdetail",
+                        existingDetail.getXinvoicenumber(),
+                        existingDetail.getXrow()+"", // Row number for detail
+                        existingDetail, // Old data
+                        null // New data is null for DELETE
+                );
             }
         }
     }
 
+    /**
+     * Validates if items exist in the product master.
+     *
+     * @param items The list of items in the request.
+     * @param zid   The zone ID.
+     */
     private void validateItemsExistInProductMaster(List<SalesDetailItemRequest> items, Integer zid) {
         for (SalesDetailItemRequest item : items) {
             boolean itemExists = productRepository.existsByZidAndXitem(zid, item.getXitem());
             if (!itemExists) {
                 throw new IllegalArgumentException("Item " + item.getXitem() + " does not exist in the product master.");
             }
-            if (item.getXqty().compareTo(BigDecimal.ZERO)<=0){
-                throw new IllegalArgumentException("Item quantity can not be less than 0.");
+            if (item.getXqty().compareTo(BigDecimal.ZERO) <= 0) {
+                throw new IllegalArgumentException("Item quantity cannot be less than or equal to 0.");
             }
         }
     }
 
+    /**
+     * Retrieves a paginated list of filtered Sales Invoices.
+     *
+     * @param zid        The zone ID.
+     * @param user       Optional user filter.
+     * @param status     Optional status filter.
+     * @param xwh        Optional warehouse filter.
+     * @param xtype      The transaction type (Sales or Sales Return).
+     * @param fromDate   Optional start date filter.
+     * @param toDate     Optional end date filter.
+     * @param xcus       Optional customer filter.
+     * @param page       The page number (default: 0).
+     * @param size       The page size (default: 10).
+     * @param sortBy     The field to sort by (default: "xinvoicenumber").
+     * @param ascending  Whether to sort in ascending order (default: true).
+     * @return A paginated list of filtered Sales Invoices.
+     */
     @GetMapping("/by-filter/{zid}")
     public Page<HeaderXcusDto> getFilteredGrn(
             @PathVariable int zid,
@@ -250,26 +466,31 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
             @RequestParam(defaultValue = "true") boolean ascending) {
 
         String finalStatus = status.orElse("");
-        String allUser= user.orElse("");
-        String finalXwh= xwh.orElse("");
-        String finalFromDate=fromDate.orElse("");
-        String finalToDate=toDate.orElse("");
-        String finalXcus=xcus.orElse("");
-        return salesService.getSalesByFilter(zid,allUser,finalStatus,finalXwh,finalFromDate,finalToDate,finalXcus,xtype,page, size, sortBy, ascending);
+        String allUser = user.orElse("");
+        String finalXwh = xwh.orElse("");
+        String finalFromDate = fromDate.orElse("");
+        String finalToDate = toDate.orElse("");
+        String finalXcus = xcus.orElse("");
+        return salesService.getSalesByFilter(zid, allUser, finalStatus, finalXwh, finalFromDate, finalToDate, finalXcus, xtype, page, size, sortBy, ascending);
     }
 
-
+    /**
+     * Retrieves a specific Sales Invoice by its number.
+     *
+     * @param zid  The zone ID.
+     * @param inv  The Invoice number.
+     * @return ResponseEntity with the Sales Invoice details or an error message.
+     */
     @GetMapping("/{zid}/{inv}")
     public ResponseEntity<?> getSalesData(@PathVariable int zid, @PathVariable String inv) {
-
         SalesHeaderDto dto = headerRepository.findHeaderWithCustomerName(zid, inv);
 
-        if (dto  == null) {
+        if (dto == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Invoice not found with number: " + inv);
         }
 
         SalesHeader header = dto.getHeader();
-        String xcus=dto.getXcus();
+        String xcus = dto.getXcus();
         String customerName = dto.getCustomerName();
 
         List<Object[]> detailsWithItems = productRepository.findDetailsWithInvoice(zid, inv);
@@ -304,6 +525,12 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Confirms a Sales Invoice.
+     *
+     * @param confirmGrn The request body containing confirmation details.
+     * @return The confirmed Sales Invoice.
+     */
     @PostMapping("/confirm")
     public HeaderRequest confirmInvoice(@RequestBody ConfirmTrnDto confirmGrn) {
         int zid = confirmGrn.getZid();
@@ -313,8 +540,16 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
         String xwh = confirmGrn.getXwh();
         int len = confirmGrn.getLen();
 
+        // Log the confirmation
+        changeLogService.logChanges(
+                zemail, // User ID
+                "salesheader",
+                xgrnnum,
+                null, // No row for header
+                null, // Old data is null for confirmation
+                confirmGrn // New data
+        );
+
         return salesService.confirm(zid, zemail, xgrnnum, xdate, xwh, len);
     }
-
-
 }

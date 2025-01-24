@@ -1,15 +1,13 @@
 package com.moshiur.tulydigital.controller;
 
-
 import com.moshiur.tulydigital.dto.*;
 import com.moshiur.tulydigital.id.ReturnHeaderId;
-import com.moshiur.tulydigital.model.ApiError;
-import com.moshiur.tulydigital.model.Product;
-import com.moshiur.tulydigital.model.ReturnDetail;
-import com.moshiur.tulydigital.model.Returnheader;
+import com.moshiur.tulydigital.jwt.SecurityConfig;
+import com.moshiur.tulydigital.model.*;
 import com.moshiur.tulydigital.repository.*;
 import com.moshiur.tulydigital.service.CommonService;
 import com.moshiur.tulydigital.service.ReturnService;
+import com.moshiur.tulydigital.service.ChangeLogService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
@@ -36,16 +34,28 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
     @Autowired
     private ProductRepository productRepository;
 
+    @Autowired
+    private ChangeLogService changeLogService;
+
+    /**
+     * Creates a new Return.
+     *
+     * @param headerRequest The request body containing Return details.
+     * @return ResponseEntity with the generated Return number or an error message.
+     */
     public ResponseEntity<String> createReturn(@RequestBody HeaderRequest headerRequest) {
+        // Validate for duplicate items in the request
         Set<String> itemSet = new HashSet<>();
         for (DetailItemRequest item : headerRequest.getItems()) {
             if (!itemSet.add(item.getXitem())) {
-                // Duplicate xitem found, return an error response
-                return ResponseEntity.badRequest().body("Item " + item.getXitem() + " is duplicated in the GRN request.");
+                return ResponseEntity.badRequest().body("Item " + item.getXitem() + " is duplicated in the Return request.");
             }
         }
 
-        String generatedKey= service.generateTransactionNumber("returnheader","xtrnxnum","RTN-",6);
+        // Generate a unique Return number
+        String generatedKey = service.generateTransactionNumber("returnheader", "xtrnxnum", "RTN-", 6);
+
+        // Create and save the Return header
         Returnheader header = new Returnheader();
         header.setXstatus("Open");
         header.setXref(headerRequest.getXref());
@@ -58,7 +68,17 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
         header.setZauserid(headerRequest.getZauserid());
         returnHeaderRepository.save(header);
 
+        // Log the creation of the Return header
+        changeLogService.logChanges(
+                "current_user", // Replace with actual user ID
+                "returnheader",
+                generatedKey,
+                null, // No row for header
+                null, // Old data is null for POST
+                header
+        );
 
+        // Create and save the Return details
         int rowNumber = 1;
         for (DetailItemRequest item : headerRequest.getItems()) {
             ReturnDetail detail = new ReturnDetail();
@@ -68,36 +88,34 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
             detail.setXitem(item.getXitem());
             detail.setXqty(item.getXqty());
             detail.setXrate(item.getXrate());
-            detail.setXrate(item.getXrate());
             detail.setXlineamt(item.getXqty().multiply(item.getXrate()));
             returnDetailRepository.save(detail);
+
+            // Log the creation of each Return detail
+            changeLogService.logChanges(
+                    SecurityConfig.getCurrentUsername(), // Replace with actual user ID
+                    "returndetail",
+                    generatedKey,
+                    rowNumber+"", // Row number for detail
+                    null, // Old data is null for POST
+                    detail
+            );
         }
 
         return ResponseEntity.ok(generatedKey);
     }
 
-
-
-
-
-
-    @PostMapping("/createOrUpdate")
-    public ResponseEntity<String> createOrUpdate(@RequestBody HeaderRequest headerRequest){
-        String returnNumber = headerRequest.getXtrnxnum();
-        System.out.println(returnNumber);
-        if (returnNumber == null || returnNumber.isEmpty()) {
-            return createReturn(headerRequest);
-        }else{
-            return updateReturn(headerRequest);
-        }
-    }
-
-
-
+    /**
+     * Updates an existing Return.
+     *
+     * @param headerRequest The request body containing updated Return details.
+     * @return ResponseEntity with the Return number or an error message.
+     */
     public ResponseEntity<String> updateReturn(@RequestBody HeaderRequest headerRequest) {
         try {
-
             String rtnNumber = headerRequest.getXtrnxnum();
+
+            // Validate the Return number
             if (rtnNumber == null || rtnNumber.isEmpty()) {
                 throw new IllegalArgumentException("Return number is required for update.");
             }
@@ -106,56 +124,70 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
             Set<String> itemSet = new HashSet<>();
             for (DetailItemRequest item : headerRequest.getItems()) {
                 if (!itemSet.add(item.getXitem())) {
-                    throw new IllegalArgumentException("Item " + item.getXitem() + " is duplicated in the GRN request.");
-
+                    throw new IllegalArgumentException("Item " + item.getXitem() + " is duplicated in the Return request.");
                 }
             }
 
-
-            // Retrieve the existing GRN header
+            // Fetch the existing Return header
             Returnheader existingHeader = returnHeaderRepository.findHeaderByZidAndXtrnxnum(headerRequest.getZid(), rtnNumber);
             if (existingHeader == null) {
-                throw new IllegalArgumentException("GRN not found.");
+                throw new IllegalArgumentException("Return not found.");
             }
 
+            // Log the old data before updating
+            changeLogService.logChanges(
+                    "current_user", // Replace with actual user ID
+                    "returnheader",
+                    rtnNumber,
+                    null, // No row for header
+                    existingHeader, // Old data
+                    headerRequest // New data
+            );
+
+            // Update the Return header
             existingHeader.setXref(headerRequest.getXref());
             existingHeader.setXnote(headerRequest.getXnote());
             existingHeader.setXwh(headerRequest.getXwh());
             existingHeader.setXcus(headerRequest.getXcus());
             existingHeader.setXdate(headerRequest.getXdate());
-
             returnHeaderRepository.save(existingHeader);
 
-
+            // Fetch existing Return details
             List<ReturnDetail> existingDetails = returnDetailRepository.findByZidAndXtrnxnum(headerRequest.getZid(), rtnNumber);
             Map<String, ReturnDetail> existingDetailMap = existingDetails.stream()
-                    .collect(Collectors.toMap(ReturnDetail::getXitem, detail -> detail)); // Map by Xitem
-
+                    .collect(Collectors.toMap(ReturnDetail::getXitem, detail -> detail));
 
             // Process items from the request
             int maxRowNumber = existingDetails.stream()
                     .mapToInt(ReturnDetail::getXrow)
                     .max()
-                    .orElse(0); // If no existing rows, start from 0
+                    .orElse(0);
 
             Set<String> requestItems = headerRequest.getItems().stream()
                     .map(DetailItemRequest::getXitem)
                     .collect(Collectors.toSet());
-
 
             for (DetailItemRequest item : headerRequest.getItems()) {
                 ReturnDetail detail = existingDetailMap.get(item.getXitem());
 
                 if (detail != null) {
                     // Update existing item
-                    System.out.println("Updating item: " + item.getXitem());
                     detail.setXqty(item.getXqty());
-                    detail.setXrate(item.getXrate());
                     detail.setXrate(item.getXrate());
                     detail.setXlineamt(item.getXqty().multiply(item.getXrate()));
                     returnDetailRepository.save(detail);
+
+                    // Log the update of each Return detail
+                    changeLogService.logChanges(
+                            "current_user", // Replace with actual user ID
+                            "returndetail",
+                            rtnNumber,
+                            detail.getXrow()+"", // Row number for detail
+                            detail, // Old data
+                            item // New data
+                    );
                 } else {
-                    System.out.println("Adding new item: " + item.getXitem());
+                    // Add new item
                     ReturnDetail newDetail = new ReturnDetail();
                     newDetail.setXtrnxnum(rtnNumber);
                     newDetail.setZid(existingHeader.getZid());
@@ -165,33 +197,73 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
                     newDetail.setXrate(item.getXrate());
                     newDetail.setXlineamt(item.getXqty().multiply(item.getXrate()));
                     returnDetailRepository.save(newDetail);
-                }
 
-                for (ReturnDetail existingDetail : existingDetails) {
-                    if (!requestItems.contains(existingDetail.getXitem())) {
-                        System.out.println("Deleting item: " + existingDetail.getXitem());
-                        returnDetailRepository.delete(existingDetail);
-                    }
+                    // Log the creation of each new Return detail
+                    changeLogService.logChanges(
+                            "current_user", // Replace with actual user ID
+                            "returndetail",
+                            rtnNumber,
+                            newDetail.getXrow()+"", // Row number for detail
+                            null, // Old data is null for POST
+                            newDetail
+                    );
+                }
+            }
+
+            // Delete items not present in the request
+            for (ReturnDetail existingDetail : existingDetails) {
+                if (!requestItems.contains(existingDetail.getXitem())) {
+                    returnDetailRepository.delete(existingDetail);
+
+                    // Log the deletion of each Return detail
+                    changeLogService.logChanges(
+                            "current_user", // Replace with actual user ID
+                            "returndetail",
+                            rtnNumber,
+                            existingDetail.getXrow()+"", // Row number for detail
+                            existingDetail, // Old data
+                            null // New data is null for DELETE
+                    );
                 }
             }
 
             return ResponseEntity.ok(rtnNumber);
-        }catch(IllegalArgumentException ex){
+        } catch (IllegalArgumentException ex) {
             throw ex;
-        }catch (Exception ex) {
-            // Log and throw unexpected errors to the handler
+        } catch (Exception ex) {
             ex.printStackTrace();
-            throw new RuntimeException("An error occurred while updating GRN.");
+            throw new RuntimeException("An error occurred while updating Return.");
         }
     }
 
+    /**
+     * Creates or updates a Return based on the presence of a Return number.
+     *
+     * @param headerRequest The request body containing Return details.
+     * @return ResponseEntity with the Return number or an error message.
+     */
+    @PostMapping("/createOrUpdate")
+    public ResponseEntity<String> createOrUpdate(@RequestBody HeaderRequest headerRequest) {
+        String returnNumber = headerRequest.getXtrnxnum();
+        if (returnNumber == null || returnNumber.isEmpty()) {
+            return createReturn(headerRequest);
+        } else {
+            return updateReturn(headerRequest);
+        }
+    }
 
-
+    /**
+     * Retrieves a specific Return by its number.
+     *
+     * @param zid       The zone ID.
+     * @param rtnNumber The Return number.
+     * @return ResponseEntity with the Return details or an error message.
+     */
     @GetMapping("/{zid}/{rtnNumber}")
     public ResponseEntity<?> getGrnData(@PathVariable int zid, @PathVariable String rtnNumber) {
         HeaderCusDTO dto = returnHeaderRepository.findHeaderWithCustomerName(zid, rtnNumber);
 
-        if (dto  == null) {
+        if (dto == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Return not found with number: " + rtnNumber);
         }
 
@@ -205,7 +277,6 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
                     ReturnDetail detail = (ReturnDetail) row[0];
                     Product item = (Product) row[1];
 
-                    // Create a response object with both Receivedetail and Item data
                     DetailResponse detailResponse = new DetailResponse();
                     detailResponse.setXitem(detail.getXitem());
                     detailResponse.setXdesc(item.getXdesc());
@@ -219,7 +290,6 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
 
         HeaderResponse response = new HeaderResponse();
         response.setXtrnxnum(header.getXtrnxnum());
-        response.setXgrnnum(header.getXgrnnum());
         response.setXref(header.getXref());
         response.setXorg(supName);
         response.setXcusdesc(supName);
@@ -230,10 +300,27 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
         response.setXdate(header.getXdate());
         response.setZauserid(header.getZauserid());
         response.setDetails(detailResponses);
+
         return ResponseEntity.ok(response);
     }
 
-
+    /**
+     * Retrieves a paginated list of filtered Returns.
+     *
+     * @param zid        The zone ID.
+     * @param user       Optional user filter.
+     * @param superior   Optional superior filter.
+     * @param status     Optional status filter.
+     * @param xwh        Optional warehouse filter.
+     * @param fromDate   Optional start date filter.
+     * @param toDate     Optional end date filter.
+     * @param xcus       Optional customer filter.
+     * @param page       The page number (default: 0).
+     * @param size       The page size (default: 10).
+     * @param sortBy     The field to sort by (default: "xtrnxnum").
+     * @param ascending  Whether to sort in ascending order (default: true).
+     * @return A paginated list of filtered Returns.
+     */
     @GetMapping("/filteredReturnList/{zid}")
     public Page<HeaderXcusDto> getFilteredGrn(
             @PathVariable int zid,
@@ -249,31 +336,23 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
             @RequestParam(defaultValue = "xtrnxnum") String sortBy,
             @RequestParam(defaultValue = "true") boolean ascending) {
 
-
         String finalSuperior = superior.orElse("");
         String finalStatus = status.orElse("");
-        String allUser= user.orElse("");
-        String finalXwh= xwh.orElse("");
-        String finalFromDate=fromDate.orElse("");
-        String finalToDate=toDate.orElse("");
-        String finalXcus=xcus.orElse("");
-        return service.getAllFilteredReturn(zid,allUser,finalSuperior,finalStatus,finalXwh,finalFromDate,finalToDate,finalXcus,page, size, sortBy, ascending);
+        String allUser = user.orElse("");
+        String finalXwh = xwh.orElse("");
+        String finalFromDate = fromDate.orElse("");
+        String finalToDate = toDate.orElse("");
+        String finalXcus = xcus.orElse("");
+
+        return service.getAllFilteredReturn(zid, allUser, finalSuperior, finalStatus, finalXwh, finalFromDate, finalToDate, finalXcus, page, size, sortBy, ascending);
     }
 
-
-//    @PostMapping("/confirmReturn")
-//    public Returnheader confirmReturn(@RequestBody ConfirmTrnDto confirmTrn) {
-//        int zid = confirmTrn.getZid();
-//        String zemail = confirmTrn.getZemail();
-//        String trnnum = confirmTrn.getXtrnxnum();
-//        Date xdate = confirmTrn.getXdate();
-//        String xwh = confirmTrn.getXwh();
-//        int len = confirmTrn.getLen();
-//
-//
-//        return service.confirmReturn(zid, zemail, trnnum, xdate, xwh, len);
-//    }
-
+    /**
+     * Confirms a Return.
+     *
+     * @param confirmTrn The request body containing confirmation details.
+     * @return ResponseEntity with the confirmed Return or an error message.
+     */
     @PostMapping("/confirmReturn")
     public ResponseEntity<?> confirmReturn(@RequestBody ConfirmTrnDto confirmTrn) {
         int zid = confirmTrn.getZid();
@@ -284,39 +363,49 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
         int len = confirmTrn.getLen();
 
         try {
-            // Call the service method to confirm the return
+            // Confirm the Return
             Returnheader returnHeader = service.confirmReturn(zid, zemail, trnnum, xdate, xwh, len);
 
-            // Return the successful response
+            // Log the confirmation
+            changeLogService.logChanges(
+                    zemail, // User ID
+                    "returnheader",
+                    trnnum,
+                    null, // No row for header
+                    null, // Old data is null for confirmation
+                    returnHeader
+            );
+
             return ResponseEntity.ok(returnHeader);
         } catch (Exception e) {
-            // Log the exception for debugging
             System.err.println("Error confirming return: " + e.getMessage());
             e.printStackTrace();
 
-            // Extract the specific error message
             String fullErrorMessage = e.getMessage();
-            String specificErrorMessage = extractErrorMessageUpToDelimiter(fullErrorMessage,"END_ERROR");
+            String specificErrorMessage = extractErrorMessageUpToDelimiter(fullErrorMessage, "END_ERROR");
             ApiError apiError = new ApiError(specificErrorMessage);
 
-            // Return a structured error response
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(apiError);
         }
     }
 
+    /**
+     * Extracts a specific error message from a full error message.
+     *
+     * @param fullErrorMessage The full error message.
+     * @param delimiter        The delimiter to extract the message up to.
+     * @return The extracted error message.
+     */
     private String extractErrorMessageUpToDelimiter(String fullErrorMessage, String delimiter) {
-        String prefix="Raised Exception: ";
+        String prefix = "Raised Exception: ";
         if (fullErrorMessage != null && fullErrorMessage.contains(delimiter)) {
             return fullErrorMessage.substring(fullErrorMessage.indexOf(prefix) + prefix.length(), fullErrorMessage.indexOf(delimiter)).trim();
         }
         return fullErrorMessage; // Fallback to the full message if the delimiter is not found
     }
 
-
     @Override
     protected CommonService<Returnheader, ReturnHeaderId> getService() {
         return service;
     }
 }
-
-

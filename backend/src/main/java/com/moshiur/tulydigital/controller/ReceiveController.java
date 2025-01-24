@@ -2,12 +2,15 @@ package com.moshiur.tulydigital.controller;
 
 import com.moshiur.tulydigital.dto.*;
 import com.moshiur.tulydigital.id.ReceiveHeaderId;
+import com.moshiur.tulydigital.jwt.SecurityConfig;
+import com.moshiur.tulydigital.model.ApiError;
 import com.moshiur.tulydigital.model.Product;
 import com.moshiur.tulydigital.model.Receiveheader;
 import com.moshiur.tulydigital.repository.ProductRepository;
 import com.moshiur.tulydigital.repository.ReceiveRepository;
 import com.moshiur.tulydigital.model.Receivedetail;
 import com.moshiur.tulydigital.repository.ReceiveDetailRepository;
+import com.moshiur.tulydigital.service.ChangeLogService;
 import com.moshiur.tulydigital.service.CommonService;
 import com.moshiur.tulydigital.service.ReceiveService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +32,8 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
     @Autowired
     private ReceiveService service;
 
+    @Autowired
+    private ChangeLogService changeLogService;
 
     @Autowired
     private ReceiveDetailRepository receiveDetailRepository;
@@ -36,22 +41,167 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
     @Autowired
     private ProductRepository productRepository;
 
-    public ResponseEntity<String> createGrn(@RequestBody HeaderRequest headerRequest) {
-        // Generate GRN number (you can replace this logic with your own)
-
-
-        Set<String> itemSet = new HashSet<>();
-        for (DetailItemRequest item : headerRequest.getItems()) {
-            if (!itemSet.add(item.getXitem())) {
-                // Duplicate xitem found, return an error response
-                return ResponseEntity.badRequest().body("Item " + item.getXitem() + " is duplicated in the GRN request.");
-            }
+    /**
+     * Creates a new GRN (Goods Received Note).
+     *
+     * @param headerRequest The request containing GRN header and details.
+     * @return ResponseEntity with the generated GRN number or an error message.
+     */
+    public ResponseEntity<?> createGrn(@RequestBody HeaderRequest headerRequest) {
+        // Validate for duplicate items in the request
+        if (hasDuplicateItems(headerRequest.getItems())) {
+            return ResponseEntity.badRequest().body(new ApiError("Duplicate items found in the GRN request."));
         }
 
+        // Generate GRN number
+        String generatedKey = service.generateTransactionNumber("receiveheader", "xgrnnum", "GRN-", 6);
 
-//        String generatedKey=primaryKeyService.getGeneratedPrimaryKey(headerRequest.getZid(),"GRN Number","GRN-",6);
-        String generatedKey= service.generateTransactionNumber("receiveheader","xgrnnum","GRN-",6);
-        // Create header object
+        // Create and save the GRN header
+        Receiveheader header = createAndSaveHeader(headerRequest, generatedKey);
+
+        // Save and log details
+        saveAndLogDetails(headerRequest.getItems(), header, generatedKey);
+
+        return ResponseEntity.ok(generatedKey);
+    }
+
+    /**
+     * Creates or updates a GRN based on the presence of a GRN number.
+     *
+     * @param headerRequest The request containing GRN header and details.
+     * @return ResponseEntity with the GRN number or an error message.
+     */
+    @PostMapping("/createOrUpdate")
+    public ResponseEntity<?> createOrUpdate(@RequestBody HeaderRequest headerRequest) {
+        String grnNumber = headerRequest.getXgrnnum();
+        if (grnNumber == null || grnNumber.isEmpty()) {
+            return createGrn(headerRequest);
+        } else {
+            return updateGrn(headerRequest);
+        }
+    }
+
+    /**
+     * Updates an existing GRN.
+     *
+     * @param headerRequest The request containing updated GRN header and details.
+     * @return ResponseEntity with the GRN number or an error message.
+     */
+    public ResponseEntity<?> updateGrn(@RequestBody HeaderRequest headerRequest) {
+        try {
+            String grnNumber = headerRequest.getXgrnnum();
+            if (grnNumber == null || grnNumber.isEmpty()) {
+                return ResponseEntity.badRequest().body(new ApiError("GRN number is required for update."));
+            }
+
+            // Validate for duplicate items in the request
+            if (hasDuplicateItems(headerRequest.getItems())) {
+                return ResponseEntity.badRequest().body(new ApiError("Duplicate items found in the GRN request."));
+            }
+
+            // Retrieve the existing GRN header
+            Receiveheader existingHeader = pogrnheaderRepository.findHeaderByZidAndXgrnnum(headerRequest.getZid(), grnNumber);
+            if (existingHeader == null) {
+                return ResponseEntity.badRequest().body(new ApiError("GRN not found."));
+            }
+
+            // Update header fields
+            updateHeaderFields(existingHeader, headerRequest);
+            pogrnheaderRepository.save(existingHeader);
+
+            // Log changes for the header
+            changeLogService.logChanges(
+                    SecurityConfig.getCurrentUsername(), // Current user
+                    "receiveheader",
+                    grnNumber,
+                    null, // No row for header
+                    existingHeader, // Old data
+                    headerRequest // New data
+            );
+
+            // Retrieve existing details for the GRN
+            List<Receivedetail> existingDetails = receiveDetailRepository.findByZidAndXgrnnum(headerRequest.getZid(), grnNumber);
+            Map<String, Receivedetail> existingDetailMap = existingDetails.stream()
+                    .collect(Collectors.toMap(Receivedetail::getXitem, detail -> detail));
+
+            // Process items from the request
+            int maxRowNumber = existingDetails.stream()
+                    .mapToInt(Receivedetail::getXrow)
+                    .max()
+                    .orElse(0);
+
+            Set<String> requestItems = headerRequest.getItems().stream()
+                    .map(DetailItemRequest::getXitem)
+                    .collect(Collectors.toSet());
+
+            for (DetailItemRequest item : headerRequest.getItems()) {
+                Receivedetail detail = existingDetailMap.get(item.getXitem());
+
+                if (detail != null) {
+                    // Update existing item
+                    updateDetailFields(detail, item);
+                    receiveDetailRepository.save(detail);
+
+                    // Log changes for the detail
+                    changeLogService.logChanges(
+                            SecurityConfig.getCurrentUsername(), // Current user
+                            "receivedetail",
+                            grnNumber,
+                            detail.getXrow() + " ",
+                            detail, // Old data
+                            item // New data
+                    );
+                } else {
+                    // Add new item
+                    Receivedetail newDetail = createDetail(item, existingHeader, ++maxRowNumber, grnNumber);
+                    receiveDetailRepository.save(newDetail);
+
+                    // Log changes for the new detail
+                    changeLogService.logChanges(
+                            SecurityConfig.getCurrentUsername(), // Current user
+                            "receivedetail",
+                            grnNumber,
+                            newDetail.getXrow() + " ",
+                            null, // Old data is null for new items
+                            newDetail
+                    );
+                }
+            }
+
+            // Delete items that are not present in the request
+            deleteUnusedDetails(existingDetails, requestItems);
+
+            return ResponseEntity.ok(grnNumber);
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            return ResponseEntity.badRequest().body(new ApiError("An error occurred while updating GRN."));
+        }
+    }
+
+    /**
+     * Checks for duplicate items in the request.
+     *
+     * @param items The list of items to check.
+     * @return True if duplicates are found, otherwise false.
+     */
+    private boolean hasDuplicateItems(List<DetailItemRequest> items) {
+        Set<String> itemSet = new HashSet<>();
+        for (DetailItemRequest item : items) {
+            if (!itemSet.add(item.getXitem())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Creates and saves the GRN header.
+     *
+     * @param headerRequest The request containing GRN header data.
+     * @param generatedKey  The generated GRN number.
+     * @return The saved Receiveheader object.
+     */
+    private Receiveheader createAndSaveHeader(HeaderRequest headerRequest, String generatedKey) {
         Receiveheader header = new Receiveheader();
         header.setXstatusgrn("Open");
         header.setXref(headerRequest.getXref());
@@ -61,150 +211,123 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
         header.setXgrnnum(generatedKey);
         header.setXcus(headerRequest.getXcus());
         header.setXdate(headerRequest.getXdate());
-
         pogrnheaderRepository.save(header);
 
+        // Log changes for the header
+        changeLogService.logChanges(
+                SecurityConfig.getCurrentUsername(), // Current user
+                "receiveheader",
+                generatedKey,
+                null, // No row for header
+                null, // Old data is null for POST
+                header
+        );
 
+        return header;
+    }
+
+    /**
+     * Saves and logs GRN details.
+     *
+     * @param items        The list of items to save.
+     * @param header       The GRN header.
+     * @param generatedKey The generated GRN number.
+     */
+    private void saveAndLogDetails(List<DetailItemRequest> items, Receiveheader header, String generatedKey) {
         int rowNumber = 1;
-        for (DetailItemRequest item : headerRequest.getItems()) {
-            Receivedetail detail = new Receivedetail();
-            detail.setXgrnnum(generatedKey);
-            detail.setZid(header.getZid());
-            detail.setXrow(rowNumber++);
-            detail.setXitem(item.getXitem());
-            detail.setXqtygrn(item.getXqtygrn());
-            detail.setXrate(item.getXrate());
-            detail.setXrategrn(item.getXrate());
-            detail.setXlineamt(item.getXqtygrn().multiply(item.getXrate()));
+        for (DetailItemRequest item : items) {
+            Receivedetail detail = createDetail(item, header, rowNumber++, generatedKey);
             receiveDetailRepository.save(detail);
-        }
 
-        return ResponseEntity.ok(generatedKey);
-    }
-
-
-
-
-
-
-    @PostMapping("/createOrUpdate")
-    public ResponseEntity<String> createOrUpdate(@RequestBody HeaderRequest headerRequest){
-        String grnNumber = headerRequest.getXgrnnum();
-        System.out.println(grnNumber);
-        if (grnNumber == null || grnNumber.isEmpty()) {
-            return createGrn(headerRequest);
-        }else{
-            return updateGrn(headerRequest);
+            // Log changes for the detail
+            changeLogService.logChanges(
+                    SecurityConfig.getCurrentUsername(), // Current user
+                    "receivedetail",
+                    generatedKey,
+                    detail.getXrow() + " ",
+                    null, // Old data is null for POST
+                    detail
+            );
         }
     }
 
+    /**
+     * Creates a new Receivedetail object.
+     *
+     * @param item         The item data.
+     * @param header       The GRN header.
+     * @param rowNumber    The row number.
+     * @param generatedKey The generated GRN number.
+     * @return The created Receivedetail object.
+     */
+    private Receivedetail createDetail(DetailItemRequest item, Receiveheader header, int rowNumber, String generatedKey) {
+        Receivedetail detail = new Receivedetail();
+        detail.setXgrnnum(generatedKey);
+        detail.setZid(header.getZid());
+        detail.setXrow(rowNumber);
+        detail.setXitem(item.getXitem());
+        detail.setXqtygrn(item.getXqtygrn());
+        detail.setXrate(item.getXrate());
+        detail.setXrategrn(item.getXrate());
+        detail.setXlineamt(item.getXqtygrn().multiply(item.getXrate()));
+        return detail;
+    }
 
+    /**
+     * Updates the fields of an existing GRN header.
+     *
+     * @param header        The existing GRN header.
+     * @param headerRequest The request containing updated data.
+     */
+    private void updateHeaderFields(Receiveheader header, HeaderRequest headerRequest) {
+        header.setXref(headerRequest.getXref());
+        header.setXnote(headerRequest.getXnote());
+        header.setXwh(headerRequest.getXwh());
+        header.setXcus(headerRequest.getXcus());
+        header.setXdate(headerRequest.getXdate());
+    }
 
-    public ResponseEntity<String> updateGrn(@RequestBody HeaderRequest headerRequest) {
-        try {
+    /**
+     * Updates the fields of an existing Receivedetail object.
+     *
+     * @param detail The existing Receivedetail object.
+     * @param item   The item data.
+     */
+    private void updateDetailFields(Receivedetail detail, DetailItemRequest item) {
+        detail.setXqtygrn(item.getXqtygrn());
+        detail.setXrate(item.getXrate());
+        detail.setXrategrn(item.getXrate());
+        detail.setXlineamt(item.getXqtygrn().multiply(item.getXrate()));
+    }
 
-            String grnNumber = headerRequest.getXgrnnum();
-            if (grnNumber == null || grnNumber.isEmpty()) {
-                throw new IllegalArgumentException("GRN number is required for update.");
+    /**
+     * Deletes unused details from the database.
+     *
+     * @param existingDetails The list of existing details.
+     * @param requestItems    The set of items in the request.
+     */
+    private void deleteUnusedDetails(List<Receivedetail> existingDetails, Set<String> requestItems) {
+        for (Receivedetail existingDetail : existingDetails) {
+            if (!requestItems.contains(existingDetail.getXitem())) {
+                receiveDetailRepository.delete(existingDetail);
             }
-
-            // Validate for duplicate items in the request
-            Set<String> itemSet = new HashSet<>();
-            for (DetailItemRequest item : headerRequest.getItems()) {
-                if (!itemSet.add(item.getXitem())) {
-                    throw new IllegalArgumentException("Item " + item.getXitem() + " is duplicated in the GRN request.");
-
-                }
-            }
-
-            System.out.println("2");
-
-            // Retrieve the existing GRN header
-            Receiveheader existingHeader = pogrnheaderRepository.findHeaderByZidAndXgrnnum(headerRequest.getZid(), grnNumber);
-            if (existingHeader == null) {
-                throw new IllegalArgumentException("GRN not found.");
-            }
-
-            // Update header fields
-            existingHeader.setXref(headerRequest.getXref());
-            existingHeader.setXnote(headerRequest.getXnote());
-            existingHeader.setXwh(headerRequest.getXwh());
-            existingHeader.setXcus(headerRequest.getXcus());
-            existingHeader.setXdate(headerRequest.getXdate());
-
-            pogrnheaderRepository.save(existingHeader);
-
-
-            // Retrieve existing details for the GRN
-            List<Receivedetail> existingDetails = receiveDetailRepository.findByZidAndXgrnnum(headerRequest.getZid(), grnNumber);
-            Map<String, Receivedetail> existingDetailMap = existingDetails.stream()
-                    .collect(Collectors.toMap(Receivedetail::getXitem, detail -> detail)); // Map by Xitem
-
-
-            // Process items from the request
-            int maxRowNumber = existingDetails.stream()
-                    .mapToInt(Receivedetail::getXrow)
-                    .max()
-                    .orElse(0); // If no existing rows, start from 0
-
-            Set<String> requestItems = headerRequest.getItems().stream()
-                    .map(DetailItemRequest::getXitem)
-                    .collect(Collectors.toSet());
-
-
-            for (DetailItemRequest item : headerRequest.getItems()) {
-                Receivedetail detail = existingDetailMap.get(item.getXitem());
-
-                if (detail != null) {
-                    // Update existing item
-                    System.out.println("Updating item: " + item.getXitem());
-                    detail.setXqtygrn(item.getXqtygrn());
-                    detail.setXrate(item.getXrate());
-                    detail.setXrategrn(item.getXrate());
-                    detail.setXlineamt(item.getXqtygrn().multiply(item.getXrate()));
-                    receiveDetailRepository.save(detail);
-                } else {
-                    // Add new item
-                    System.out.println("Adding new item: " + item.getXitem());
-                    Receivedetail newDetail = new Receivedetail();
-                    newDetail.setXgrnnum(grnNumber);
-                    newDetail.setZid(existingHeader.getZid());
-                    newDetail.setXrow(++maxRowNumber); // Assign a new row number
-                    newDetail.setXitem(item.getXitem());
-                    newDetail.setXqtygrn(item.getXqtygrn());
-                    newDetail.setXrate(item.getXrate());
-                    newDetail.setXlineamt(item.getXqtygrn().multiply(item.getXrate()));
-                    receiveDetailRepository.save(newDetail);
-                }
-
-                // Delete items that are not present in the request
-                for (Receivedetail existingDetail : existingDetails) {
-                    if (!requestItems.contains(existingDetail.getXitem())) {
-                        System.out.println("Deleting item: " + existingDetail.getXitem());
-                        receiveDetailRepository.delete(existingDetail);
-                    }
-                }
-            }
-
-            return ResponseEntity.ok(grnNumber);
-        }catch(IllegalArgumentException ex){
-            throw ex;
-        }catch (Exception ex) {
-            // Log and throw unexpected errors to the handler
-            ex.printStackTrace();
-            throw new RuntimeException("An error occurred while updating GRN.");
         }
     }
 
-
-
+    /**
+     * Retrieves GRN data by GRN number.
+     *
+     * @param zid       The zone ID.
+     * @param grnNumber The GRN number.
+     * @return ResponseEntity with the GRN data or an error message.
+     */
     @GetMapping("/{zid}/{grnNumber}")
     public ResponseEntity<?> getGrnData(@PathVariable int zid, @PathVariable String grnNumber) {
         // Fetch the GRN header
         HeaderCusDTO dto = pogrnheaderRepository.findHeaderWithCustomerName(zid, grnNumber);
 
-        if (dto  == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("GRN not found with number: " + grnNumber);
+        if (dto == null) {
+            return ResponseEntity.badRequest().body(new ApiError("GRN not found with number: " + grnNumber));
         }
 
         Receiveheader header = dto.getHeader();
@@ -219,15 +342,12 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
                     Receivedetail detail = (Receivedetail) row[0];
                     Product item = (Product) row[1];
 
-                    // Create a response object with both Receivedetail and Item data
                     DetailResponse detailResponse = new DetailResponse();
                     detailResponse.setXitem(detail.getXitem());
                     detailResponse.setXdesc(item.getXdesc());
                     detailResponse.setXqtygrn(detail.getXqtygrn());
                     detailResponse.setXrate(detail.getXrate());
                     detailResponse.setXlineamt(detail.getXlineamt());
-                    // Add more fields as necessary
-
                     return detailResponse;
                 })
                 .collect(Collectors.toList());
@@ -247,7 +367,23 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
         return ResponseEntity.ok(response);
     }
 
-
+    /**
+     * Retrieves filtered GRN data.
+     *
+     * @param zid        The zone ID.
+     * @param user       Optional user filter.
+     * @param superior   Optional superior filter.
+     * @param status     Optional status filter.
+     * @param xwh        Optional warehouse filter.
+     * @param fromDate   Optional start date filter.
+     * @param toDate     Optional end date filter.
+     * @param xcus       Optional customer filter.
+     * @param page       The page number.
+     * @param size       The page size.
+     * @param sortBy     The field to sort by.
+     * @param ascending  Whether to sort in ascending order.
+     * @return A page of filtered GRN data.
+     */
     @GetMapping("/by-filter/{zid}")
     public Page<HeaderXcusDto> getFilteredGrn(
             @PathVariable int zid,
@@ -263,34 +399,42 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
             @RequestParam(defaultValue = "xgrnnum") String sortBy,
             @RequestParam(defaultValue = "true") boolean ascending) {
 
-
         String finalSuperior = superior.orElse("");
         String finalStatus = status.orElse("");
-        String allUser= user.orElse("");
-        String finalXwh= xwh.orElse("");
-        String finalFromDate=fromDate.orElse("");
-        String finalToDate=toDate.orElse("");
-        String finalXcus=xcus.orElse("");
-        return service.getGrnByFilter(zid,allUser,finalSuperior,finalStatus,finalXwh,finalFromDate,finalToDate,finalXcus,page, size, sortBy, ascending);
+        String allUser = user.orElse("");
+        String finalXwh = xwh.orElse("");
+        String finalFromDate = fromDate.orElse("");
+        String finalToDate = toDate.orElse("");
+        String finalXcus = xcus.orElse("");
+        return service.getGrnByFilter(zid, allUser, finalSuperior, finalStatus, finalXwh, finalFromDate, finalToDate, finalXcus, page, size, sortBy, ascending);
     }
 
-
+    /**
+     * Confirms a GRN.
+     *
+     * @param confirmGrn The confirmation request.
+     * @return The confirmed GRN data.
+     */
     @PostMapping("/confirmGRN")
-    public HeaderRequest confirmGRN(@RequestBody ConfirmTrnDto confirmGrn) {
-        int zid = confirmGrn.getZid();
-        String zemail = confirmGrn.getZemail();
-        String xgrnnum = confirmGrn.getXgrnnum();
-        Date xdate = confirmGrn.getXdate();
-        String xwh = confirmGrn.getXwh();
-        int len = confirmGrn.getLen();
+    public ResponseEntity<?> confirmGRN(@RequestBody ConfirmTrnDto confirmGrn) {
+        try {
+            int zid = confirmGrn.getZid();
+            String zemail = confirmGrn.getZemail();
+            String xgrnnum = confirmGrn.getXgrnnum();
+            Date xdate = confirmGrn.getXdate();
+            String xwh = confirmGrn.getXwh();
+            int len = confirmGrn.getLen();
 
-        return service.confirmGRN(zid, zemail, xgrnnum, xdate, xwh, len);
+            HeaderRequest result = service.confirmGRN(zid, zemail, xgrnnum, xdate, xwh, len);
+            return ResponseEntity.ok(result);
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            return ResponseEntity.badRequest().body(new ApiError("An error occurred while confirming GRN."));
+        }
     }
-
 
     @Override
     protected CommonService<Receiveheader, ReceiveHeaderId> getService() {
         return service;
     }
 }
-

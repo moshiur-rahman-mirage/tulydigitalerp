@@ -1,9 +1,11 @@
 package com.moshiur.tulydigital.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.moshiur.tulydigital.id.ReceiveHeaderId;
 import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Data;
+
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -12,6 +14,7 @@ import java.sql.Date;
 @Entity
 @Data
 @Table(name = "receiveheader")
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"}) // Add this line
 @IdClass(ReceiveHeaderId.class)
 public class Receiveheader extends BaseEntity {
 

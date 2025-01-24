@@ -6,6 +6,7 @@ import com.moshiur.tulydigital.model.*;
 import com.moshiur.tulydigital.repository.PaymentAndCollectionRepository;
 import com.moshiur.tulydigital.service.CommonService;
 import com.moshiur.tulydigital.service.PaymentAndCollectionService;
+import com.moshiur.tulydigital.service.ChangeLogService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -19,32 +20,48 @@ import java.util.*;
 @RestController
 @RequestMapping("/api/paymentandcollection")
 @RequiredArgsConstructor
-public class PaymentAndCollectionController extends BaseController <PaymentAndCollection, PaymentAndCollectionId>{
+public class PaymentAndCollectionController extends BaseController<PaymentAndCollection, PaymentAndCollectionId> {
+
     @Autowired
     private final PaymentAndCollectionService service;
 
     @Autowired
     private PaymentAndCollectionRepository repository;
+
+    @Autowired
+    private ChangeLogService changeLogService;
+
     @Override
     protected CommonService<PaymentAndCollection, PaymentAndCollectionId> getService() {
         return service;
     }
 
+    /**
+     * Creates a new Payment or Collection record.
+     *
+     * @param dto The request body containing Payment/Collection details.
+     * @return ResponseEntity with the generated transaction number or an error message.
+     */
     @PostMapping("/create")
     public ResponseEntity<?> createPaymentOrCollection(@RequestBody PayAndReceieveBalanceDto dto) {
-        String prefix="";
-        if (dto.getXtype().equals("Payment")){
-            prefix="PM--";
+        // Validate the transaction type and set the prefix
+        String prefix = "";
+        if (dto.getXtype().equals("Payment")) {
+            prefix = "PM--";
         } else if (dto.getXtype().equals("Collection")) {
-            prefix="COL-";
+            prefix = "COL-";
         }
 
-        if(dto.getXlineamt()==null || dto.getXlineamt().compareTo(BigDecimal.ZERO)<0){
-            return ResponseEntity.badRequest().body(new ApiError("Please enter valid amount!"));
+        // Validate the amount
+        if (dto.getXlineamt() == null || dto.getXlineamt().compareTo(BigDecimal.ZERO) < 0) {
+            return ResponseEntity.badRequest().body(new ApiError("Please enter a valid amount!"));
         }
 
-        String generatedKey=service.generateTransactionNumberWithYear("paymentandcollection","xtrnnumber",prefix,6,true);
+        // Generate a unique transaction number
+        String generatedKey = service.generateTransactionNumberWithYear("paymentandcollection", "xtrnnumber", prefix, 6, true);
         System.out.println(generatedKey);
+
+        // Create and save the Payment/Collection record
         PaymentAndCollection collection = new PaymentAndCollection();
         collection.setZid(dto.getZid());
         collection.setXtrnnumber(generatedKey);
@@ -58,25 +75,60 @@ public class PaymentAndCollectionController extends BaseController <PaymentAndCo
         collection.setXref(dto.getXref());
         collection.setXtype(dto.getXtype());
         repository.save(collection);
-        ApiResponse response = new ApiResponse(generatedKey,"Created successfully!");
+
+        // Log the creation of the record
+        changeLogService.logChanges(
+                "current_user", // Replace with actual user ID
+                "paymentandcollection",
+                generatedKey,
+                null, // No row for header
+                null, // Old data is null for POST
+                collection
+        );
+
+        // Return the response
+        ApiResponse response = new ApiResponse(generatedKey, "Created successfully!");
         return ResponseEntity.ok(response);
     }
 
-
+    /**
+     * Updates an existing Payment or Collection record.
+     *
+     * @param dto The request body containing updated Payment/Collection details.
+     * @return ResponseEntity with the transaction number or an error message.
+     */
     @PostMapping("/update")
     public ResponseEntity<?> updatePaymentAndCollection(@RequestBody PayAndReceieveBalanceDto dto) {
         try {
             String xtrnnumber = dto.getXtrnnumber();
-            PaymentAndCollection existingPayment = repository.findByZidAndXtrnnumber(dto.getZid(), xtrnnumber);
 
+            // Validate the transaction number
             if (xtrnnumber == null || xtrnnumber.isEmpty()) {
                 return ResponseEntity.badRequest().body(new ApiError("Transaction number is required for update."));
-            }else if (existingPayment == null) {
-                return ResponseEntity.badRequest().body(new ApiError("Transaction number: " + xtrnnumber+" Not found!"));
-            }else if(dto.getXlineamt()==null || dto.getXlineamt().compareTo(BigDecimal.ZERO)<0){
-                return ResponseEntity.badRequest().body(new ApiError("Please enter valid amount!"));
             }
 
+            // Fetch the existing record
+            PaymentAndCollection existingPayment = repository.findByZidAndXtrnnumber(dto.getZid(), xtrnnumber);
+            if (existingPayment == null) {
+                return ResponseEntity.badRequest().body(new ApiError("Transaction number: " + xtrnnumber + " Not found!"));
+            }
+
+            // Validate the amount
+            if (dto.getXlineamt() == null || dto.getXlineamt().compareTo(BigDecimal.ZERO) < 0) {
+                return ResponseEntity.badRequest().body(new ApiError("Please enter a valid amount!"));
+            }
+
+            // Log the old data before updating
+            changeLogService.logChanges(
+                    "current_user", // Replace with actual user ID
+                    "paymentandcollection",
+                    xtrnnumber,
+                    null, // No row for header
+                    existingPayment, // Old data
+                    dto // New data
+            );
+
+            // Update the record
             existingPayment.setXref(dto.getXref());
             existingPayment.setXnote(dto.getXnote());
             existingPayment.setXwh(dto.getXwh());
@@ -84,8 +136,9 @@ public class PaymentAndCollectionController extends BaseController <PaymentAndCo
             existingPayment.setXdate(dto.getXdate());
             existingPayment.setXlineamt(dto.getXlineamt());
             repository.save(existingPayment);
-            ApiResponse response = new ApiResponse(xtrnnumber,"Updated successfully!");
 
+            // Return the response
+            ApiResponse response = new ApiResponse(xtrnnumber, "Updated successfully!");
             return ResponseEntity.ok(response);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -95,17 +148,39 @@ public class PaymentAndCollectionController extends BaseController <PaymentAndCo
         }
     }
 
-
+    /**
+     * Creates or updates a Payment or Collection record based on the presence of a transaction number.
+     *
+     * @param headerRequest The request body containing Payment/Collection details.
+     * @return ResponseEntity with the transaction number or an error message.
+     */
     @PostMapping("/createOrUpdate")
-    public ResponseEntity<?> createOrUpdate(@RequestBody PayAndReceieveBalanceDto headerRequest){
+    public ResponseEntity<?> createOrUpdate(@RequestBody PayAndReceieveBalanceDto headerRequest) {
         String grnNumber = headerRequest.getXtrnnumber();
         if (grnNumber == null || grnNumber.isEmpty()) {
             return createPaymentOrCollection(headerRequest);
-        }else{
+        } else {
             return updatePaymentAndCollection(headerRequest);
         }
     }
 
+    /**
+     * Retrieves a paginated list of filtered Payment/Collection records.
+     *
+     * @param zid       The zone ID.
+     * @param user      Optional user filter.
+     * @param status    Optional status filter.
+     * @param xwh       Optional warehouse filter.
+     * @param fromDate  Optional start date filter.
+     * @param toDate    Optional end date filter.
+     * @param xcus      Optional customer filter.
+     * @param xtype     The transaction type (Payment or Collection).
+     * @param page      The page number (default: 0).
+     * @param size      The page size (default: 10).
+     * @param sortBy    The field to sort by (default: "xtrnnumber").
+     * @param ascending Whether to sort in ascending order (default: true).
+     * @return A paginated list of filtered Payment/Collection records.
+     */
     @GetMapping("/by-filter/{zid}")
     public Page<PayAndReceieveBalanceDto> getFilteredPaymentCollection(
             @PathVariable int zid,
@@ -121,19 +196,24 @@ public class PaymentAndCollectionController extends BaseController <PaymentAndCo
             @RequestParam(defaultValue = "xtrnnumber") String sortBy,
             @RequestParam(defaultValue = "true") boolean ascending) {
 
-
         String finalStatus = status.orElse("");
-        String allUser= user.orElse("");
-        String finalXwh= xwh.orElse("");
-        String finalFromDate=fromDate.orElse("");
-        String finalToDate=toDate.orElse("");
-        String finalXcus=xcus.orElse("");
-        return service.getPaymentCollectionByFilter(zid,allUser,finalStatus,finalXwh,finalFromDate,finalToDate,finalXcus,xtype,page, size, sortBy, ascending);
+        String allUser = user.orElse("");
+        String finalXwh = xwh.orElse("");
+        String finalFromDate = fromDate.orElse("");
+        String finalToDate = toDate.orElse("");
+        String finalXcus = xcus.orElse("");
+        return service.getPaymentCollectionByFilter(zid, allUser, finalStatus, finalXwh, finalFromDate, finalToDate, finalXcus, xtype, page, size, sortBy, ascending);
     }
 
+    /**
+     * Retrieves a specific Payment/Collection record by transaction number.
+     *
+     * @param zid        The zone ID.
+     * @param xtrnnumber The transaction number.
+     * @return ResponseEntity with the Payment/Collection record or an error message.
+     */
     @GetMapping("/{zid}/{xtrnnumber}")
     public ResponseEntity<?> getCollection(@PathVariable int zid, @PathVariable String xtrnnumber) {
-
         PaymentAndCollection paymentAndCollection = repository.findByZidAndXtrnnumber(zid, xtrnnumber);
 
         if (paymentAndCollection == null) {
@@ -155,6 +235,12 @@ public class PaymentAndCollectionController extends BaseController <PaymentAndCo
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Confirms a Payment/Collection transaction.
+     *
+     * @param confirmTrn The request body containing confirmation details.
+     * @return The confirmed transaction details.
+     */
     @PostMapping("/confirm")
     public HeaderRequest confirm(@RequestBody ConfirmTrnDto confirmTrn) {
         int zid = confirmTrn.getZid();
@@ -163,8 +249,17 @@ public class PaymentAndCollectionController extends BaseController <PaymentAndCo
         Date xdate = confirmTrn.getXdate();
         String xwh = confirmTrn.getXwh();
         int len = confirmTrn.getLen();
-        System.out.println(xtrnnum);
-        confirmTrn.toString();
+
+        // Log the confirmation
+        changeLogService.logChanges(
+                zemail, // User ID
+                "paymentandcollection",
+                xtrnnum,
+                null, // No row for header
+                null, // Old data is null for confirmation
+                confirmTrn // New data
+        );
+
         return service.confirm(zid, zemail, xtrnnum, xdate, xwh, len);
     }
 }

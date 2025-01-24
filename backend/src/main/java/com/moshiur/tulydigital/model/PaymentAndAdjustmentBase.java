@@ -5,6 +5,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.MappedSuperclass;
 import lombok.Data;
 
+
 import java.math.BigDecimal;
 import java.sql.Date;
     @Data

@@ -4,6 +4,8 @@ import com.moshiur.tulydigital.id.PogrndetailId;
 import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.ToString;
+
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -11,6 +13,7 @@ import java.time.LocalDateTime;
 @Data
 @Entity
 @Table(name = "receivedetail")
+@ToString
 @IdClass(PogrndetailId.class)
 public class Receivedetail extends BaseEntity {
 

@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
 
-
+@RestController
 public abstract class BaseController<T, Id> {
 
 
@@ -28,7 +28,6 @@ public abstract class BaseController<T, Id> {
             @PathVariable int zid,
             @RequestParam String column,
             @RequestParam String transactionNumber) {
-        System.out.println("1@");
         Optional<T> result = getService().findByZidAndTransactionNumber(zid, column, transactionNumber);
         if (result.isPresent()) {
             return ResponseEntity.ok(result);
@@ -102,7 +101,7 @@ public abstract class BaseController<T, Id> {
     }
 
 
-    @GetMapping("/{zid}/search")
+    @GetMapping("/common/{zid}/search")
     public ResponseEntity<List<T>> getBySearchTextAndZid(
             @PathVariable int zid,
             @RequestParam String searchText,
@@ -150,7 +149,7 @@ public abstract class BaseController<T, Id> {
     }
 
 
-    @PutMapping("/update")
+    @PatchMapping("common")
     public String updateTable(@RequestBody Map<String, Object> payload) {
         try {
 

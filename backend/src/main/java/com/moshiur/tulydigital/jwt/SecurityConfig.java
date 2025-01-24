@@ -12,6 +12,8 @@ import org.springframework.security.config.annotation.authentication.configurati
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -49,6 +51,14 @@ public class SecurityConfig {
         this.objectMapper = objectMapper;
     }
 
+    public static String getCurrentUsername() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.isAuthenticated()) {
+            return authentication.getName();
+        }
+        return "anonymous";
+    }
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         if (securityEnabled) {
@@ -56,23 +66,13 @@ public class SecurityConfig {
             http.csrf(csrf -> csrf.disable())
                     .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                     .authorizeHttpRequests(authz -> authz
-                            // Public endpoints (no authentication required)
                             .requestMatchers("/auth/**").permitAll()
                             .requestMatchers("/public/**", "/status", "/error").permitAll()
-
-                            // Admin-only endpoints
                             .requestMatchers("/admin/**", "/health/**").hasRole("ADMIN")
-
-                            // User and admin endpoints
                             .requestMatchers("/user/**").hasAnyRole("USER", "ADMIN")
-
-                            // Guest can only view data (read-only access for GET requests)
                             .requestMatchers(HttpMethod.GET, "/api/**").hasAnyRole("GUEST", "USER", "ADMIN") // Guests can view data
                             .requestMatchers("/reports/**").hasAnyRole("USER", "ADMIN", "AUDIT")
-                            // Only ADMIN and USER can access other methods (POST, PUT, DELETE, etc.) under /api/**
                             .requestMatchers("/api/**").hasAnyRole("ADMIN", "USER") // ADMIN and USER can access all methods
-
-                            // All other endpoints require authentication
                             .anyRequest().authenticated()
                     )
                     .sessionManagement(session -> session

@@ -1,6 +1,7 @@
 package com.moshiur.tulydigital.QueryLog;
 
 
+import com.moshiur.tulydigital.jwt.SecurityConfig;
 import jakarta.servlet.http.HttpServletRequest;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
@@ -34,7 +35,6 @@ public class QueryLoggingAspect {
         String ipAddress = getClientIpAddress(request);
         boolean success = true; // Flag to indicate success or failure
         String errorMessage = null; // Store error message if any exception occurs
-        String userId = getCurrentUsername();
         Object result = null;
         try {
             result = joinPoint.proceed();
@@ -56,7 +56,7 @@ public class QueryLoggingAspect {
                 queryLog.setMethod(httpMethod);
                 queryLog.setIp(ipAddress);
                 queryLog.setSuccess(success);
-                queryLog.setUsername(userId);
+                queryLog.setUsername(SecurityConfig.getCurrentUsername());
                 if (!success) {
                     queryLog.setError(errorMessage);
                 }
@@ -75,11 +75,9 @@ public class QueryLoggingAspect {
         return parameters.toString();
     }
 
-    private String getCurrentUsername() {
+    private String getCurrentUsernameold() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null && authentication.isAuthenticated()) {
-            System.out.println("Authentication: " + authentication);
-            System.out.println("Authorities: " + authentication.getAuthorities());
             if (!(authentication instanceof AnonymousAuthenticationToken)) {
                 return authentication.getName();
             } else {
@@ -90,6 +88,8 @@ public class QueryLoggingAspect {
         }
         return "anonymous";
     }
+
+
 
     private String getClientIpAddress(HttpServletRequest request) {
         String ipAddress = request.getHeader("X-Forwarded-For");

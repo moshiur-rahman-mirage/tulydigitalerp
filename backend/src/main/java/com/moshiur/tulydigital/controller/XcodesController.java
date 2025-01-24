@@ -2,8 +2,10 @@ package com.moshiur.tulydigital.controller;
 
 
 import com.moshiur.tulydigital.id.XcodesId;
+import com.moshiur.tulydigital.service.ChangeLogService;
 import com.moshiur.tulydigital.service.XcodesService;
 import com.moshiur.tulydigital.model.Xcodes;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -15,6 +17,9 @@ import java.util.List;
 public class XcodesController {
 
     private final XcodesService service;
+
+    @Autowired
+    private ChangeLogService changeLogService;
 
     public XcodesController(XcodesService service) {
         this.service = service;
@@ -32,10 +37,21 @@ public class XcodesController {
                     .body("Validation failed: Blank name is not accepted.");
         }
         Xcodes savedXcodes = service.save(xcodes);
+
+        changeLogService.logChanges(
+                "current_user", // Replace with actual user ID
+                "xcodes",
+                xcodes.getXtype(),
+                xcodes.getXcode(), // Row number for detail
+                null, // Old data is null for POST
+                xcodes
+        );
+
+
         return ResponseEntity.ok(savedXcodes);
     }
 
-    @PutMapping
+    @PatchMapping
     public ResponseEntity<?> updateXcodes(
             @RequestParam Integer zid,
             @RequestParam String xtype,
@@ -54,6 +70,16 @@ public class XcodesController {
                     updatedXcodes.setZid(zid);
                     updatedXcodes.setXtype(xtype);
                     updatedXcodes.setXcode(xcode);
+
+
+                    changeLogService.logChanges(
+                            "current_user", // Replace with actual user ID
+                            "xcodes",
+                            updatedXcodes.getXtype(),
+                            updatedXcodes.getXcode(), // Row number for detail
+                            null, // Old data is null for POST
+                            updatedXcodes
+                    );
 
                     // Update the entity
                     return ResponseEntity.ok(service.save(updatedXcodes));
