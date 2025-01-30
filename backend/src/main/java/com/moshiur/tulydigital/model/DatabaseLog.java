@@ -20,10 +20,10 @@ public class DatabaseLog {
     @Column(name = "timestamp", nullable = false)
     private LocalDateTime timestamp;
 
-    @Column(name = "table", nullable = false)
+    @Column(name = "xtable", nullable = false)
     private String table;
 
-    @Column(name = "column", nullable = false)
+    @Column(name = "xcolumn", nullable = false)
     private String column;
 
     @Column(name = "trn", nullable = false)

@@ -1,11 +1,11 @@
 package com.moshiur.tulydigital.jwt;
 
+import com.moshiur.tulydigital.model.Business;
 import com.moshiur.tulydigital.model.Employee;
 import com.moshiur.tulydigital.model.Xusers;
-import com.moshiur.tulydigital.model.Zbusiness;
 import com.moshiur.tulydigital.service.EmpService;
 import com.moshiur.tulydigital.service.XusersService;
-import com.moshiur.tulydigital.service.ZbusinessService;
+import com.moshiur.tulydigital.service.BusinessService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -28,7 +28,7 @@ public class AuthController {
     private final UserDetailsService userDetailsService;
     private final XusersService service;
     private final EmpService empService;
-    private final ZbusinessService zbusinessService;
+    private final BusinessService businessService;
 
     public AuthController(
             AuthenticationManager authenticationManager,
@@ -36,14 +36,14 @@ public class AuthController {
             UserDetailsService userDetailsService,
             XusersService service,
             EmpService empService,
-            ZbusinessService zbusinessService
+            BusinessService businessService
     ) {
         this.authenticationManager = authenticationManager;
         this.jwtTokenUtil = jwtTokenUtil;
         this.userDetailsService = userDetailsService;
         this.service = service;
         this.empService = empService;
-        this.zbusinessService = zbusinessService;
+        this.businessService = businessService;
     }
 
     @PostMapping("/login")
@@ -59,7 +59,7 @@ public class AuthController {
         String username = ((UserDetails) authentication.getPrincipal()).getUsername();
         Xusers user = service.findByZemail(username);
         Employee employee = empService.findByZidAndXstaff(user.getZid(), user.getXstaff());
-        Zbusiness zbusiness = zbusinessService.findByZid(user.getZid());
+        Business business = businessService.findByZid(user.getZid());
 
 
         List<String> roles = user.getXrole() != null ? List.of(user.getXrole()) : List.of("GUEST");
@@ -72,7 +72,7 @@ public class AuthController {
         response.put("xwh", user.getXwh());
         response.put("xname", employee != null ? employee.getXname() : user.getZemail());
         response.put("xroles", roles);
-        response.put("zorg", zbusiness.getZorg());
+        response.put("zorg", business.getXname());
 
         return ResponseEntity.ok(response);
     }
