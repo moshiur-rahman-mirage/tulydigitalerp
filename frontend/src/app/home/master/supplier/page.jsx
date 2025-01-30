@@ -213,7 +213,7 @@ export default function Item() {
           onChange={(e) => {
             handleFilterChange("xcus", e.target.value);
             const query = e.target.value;
-            const apiSearchUrl = `api/parties/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xphone,xcontact&where=xtype&value=Supplier`;
+            const apiSearchUrl = `api/parties/common/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xphone,xcontact&where=xtype&value=Supplier`;
             handleSearch(
               e.target.value,
               apiSearchUrl,

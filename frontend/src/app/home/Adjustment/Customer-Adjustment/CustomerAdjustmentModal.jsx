@@ -226,8 +226,8 @@ export default function CustomerAdjustmentModal({ onClose, trnData, trnNumber })
 
         if (triggerRect) {
           setDropdownPosition({
-            top: parentScrollTop + triggerRect.bottom - 25,
-            left: parentScrollLeft + triggerRect.left - 230,
+            top: parentScrollTop + triggerRect.bottom - 95,
+            left: parentScrollLeft + triggerRect.left - 235,
             width: triggerRect.width + 100,
           });
         }

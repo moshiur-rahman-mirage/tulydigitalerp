@@ -63,7 +63,7 @@ const User = () => {
   const apiBaseUrl = `api/xusers/search?zid=${parseInt(
     zid
   )}&searchtext={query}`;
-  const apiStaffUrl = `api/employee/${parseInt(
+  const apiStaffUrl = `api/employee/common/${parseInt(
     zid
   )}/search?searchText={query}&searchFields=xstaff,xname,xmobile`;
   const fieldConfig = [

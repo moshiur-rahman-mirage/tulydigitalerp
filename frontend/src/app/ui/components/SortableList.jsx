@@ -83,8 +83,7 @@ const SortableList = ({
       setPage(1);
     }
     fetchData();
-    // }
-  }, [constructApiUrl, additionalParams, searchClicked]);
+    }, [constructApiUrl, additionalParams, searchClicked]);
 
   // local search
   useEffect(() => {

@@ -239,7 +239,7 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
         if (triggerRect) {
           setDropdownPosition({
             top: parentScrollTop + triggerRect.bottom - 25,
-            left: parentScrollLeft + triggerRect.left - 285,
+            left: parentScrollLeft + triggerRect.left - 185,
             width: triggerRect.width + 100,
           });
         }
@@ -415,7 +415,7 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
       details: updatedProducts,
     }));
 
-    const apiSearchUrl = `api/products/${zid}/search?searchText=${query}&searchFields=xitem,xdesc,xunit`;
+    const apiSearchUrl = `api/items/common/${zid}/search?searchText=${query}&searchFields=xitem,xdesc,xunit`;
 
     handleSearch(
       query,
@@ -462,7 +462,7 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
           top: "50%",
           left: "50%",
           transform: "translate(-50%, -50%)",
-          width: 900,
+          width: 1000,
           bgcolor: "background.paper",
           boxShadow: 24,
           maxHeight: "90vh",
@@ -541,13 +541,14 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
                 name="Supplier"
                 label="Supplier Code"
                 size="small"
+                autoComplete="off"
                 value={formData.heading.xcus || ""}
                 variant="outlined"
                 fullWidth
                 onChange={(e) => {
                   handleChange(e, "heading", "xcus");
                   const query = e.target.value;
-                  const apiSearchUrl = `api/parties/${zid}/search?searchText=${query}&searchFields=xcus,xorg`;
+                  const apiSearchUrl = `api/parties/common/${zid}/search?searchText=${query}&searchFields=xcus,xorg`;
                   handleSearch(
                     e.target.value,
                     apiSearchUrl,
@@ -685,6 +686,7 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
                           value={formData.details[index].xitem || ""}
                           variant="outlined"
                           fullWidth
+                          autoComplete="off"
                           onChange={(e) => handleItemSearch(index, e)}
                           sx={{
                             "& .MuiInputBase-root": {

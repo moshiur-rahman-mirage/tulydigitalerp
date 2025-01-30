@@ -20,7 +20,7 @@ const ItemWithDropdown = ({
     const dropdownRef = useRef(null);
     const handleSearch = async (query) => {
 
-        const apiSupUrl = `api/products/${zid}/search?searchText=${query}&searchFields=xitem,xdesc`;
+        const apiSupUrl = `api/products/common/${zid}/search?searchText=${query}&searchFields=xitem,xdesc`;
 
         try {
             const results = await fetchSearchResults(query, apiSupUrl, supConfig);

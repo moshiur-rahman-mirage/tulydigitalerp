@@ -232,7 +232,7 @@ export default function Item() {
           onChange={(e) => {
             handleFilterChange("xitem", e.target.value);
             const query = e.target.value;
-            const apiSearchUrl = `api/products/${zid}/search?searchText=${query}&searchFields=xitem,xdesc,xgitem`;
+            const apiSearchUrl = `api/products/common/${zid}/search?searchText=${query}&searchFields=xitem,xdesc,xgitem`;
             handleSearch(
               e.target.value,
               apiSearchUrl,
