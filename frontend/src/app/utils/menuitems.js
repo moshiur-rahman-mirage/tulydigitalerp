@@ -16,11 +16,13 @@ export const menuitems = [
 
         ],
       },
-
-
-
-
-
+      {
+        title: "Excel Upload",
+        submenu: [
+          { title: "Supplier Balance", to: "/home/excel/supplier" },
+          { title: "Customer Balance", to: "/home/excel/customer" },
+        ],
+      },
     ],
   },
   {
@@ -61,6 +63,39 @@ export const menuitems = [
           { title: "Supplier Adjustment", to: "/home/Adjustment/Supplier-Adjustment" },
           { title: "Customer Adjustment", to: "/home/Adjustment/Customer-Adjustment" },
       
+    ],
+  },
+  {
+    title: "Reports",
+    icon: "/icons/warehouse.png",
+    submenu: [
+      {
+        title: "Date Wise Purchase Report",
+        submenu: [
+          { title: "Purchase", to: "/home/reports/purchase/date-wise-purchase" },
+          { title: "Payment", to: "/home/reports/purchase/date-wise-payment" },
+          { title: "Purchase Return", to: "/home/reports/purchase/date-wise-return" },
+          { title: "Supplier Ledger", to: "/home/reports/purchase/supplier-ledger" },
+
+        ],
+      },
+      {
+        title: "Date Wise Sales Report",
+        submenu: [
+          { title: "Sales", to: "/home/reports/sales/date-wise-sales" },
+          { title: "Collection", to: "/home/reports/sales/date-wise-collection" },
+          { title: "Sales Return", to: "/home/reports/sales/date-wise-return" },
+          { title: "Customer Ledger", to: "/home/reports/sales/customer-ledger" },
+        ],
+      },
+      {
+        title: "Date Wise Adjustment",
+        submenu: [
+          { title: "Customer Adjustment", to: "/home/reports/adjustment/customer-adjustment" },
+          { title: "Supplier Adjustment", to: "/home/reports/adjustment/supplier-adjustment" },
+          
+        ],
+      },
     ],
   },
 ];
