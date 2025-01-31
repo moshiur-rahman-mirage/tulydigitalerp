@@ -150,7 +150,6 @@ export default function Item() {
           document.documentElement.scrollLeft || document.body.scrollLeft;
 
         if (triggerRect) {
-          //   console.log(triggerRect.bottom);
           setDropdownPosition({
             top: parentScrollTop + triggerRect.bottom,
             left: parentScrollLeft + triggerRect.left,
