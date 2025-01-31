@@ -11,10 +11,10 @@ import org.springframework.stereotype.Service;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.*;
 
 @Service
@@ -31,58 +31,40 @@ public class ChangeLogService {
             "zauserid", "zuuserid", "ztime", "zutime"
     ));
 
+    // Date/time formatters
+    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+    private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
     /**
      * Logs changes between the old and new data.
-     *
-     * @param userId          The user making the change.
-     * @param tableName       The name of the table being modified.
-     * @param primaryKeyTrn   The primary key of the record (e.g., trnnumber).
-     * @param primaryKeyRow   The row key for detail tables (optional).
-     * @param oldEntity       The old entity from the database.
-     * @param newEntity       The new entity from the request.
      */
-    public void logChanges(String userId, String tableName, String primaryKeyTrn, String primaryKeyRow, Object oldEntity, Object newEntity) {
-        System.out.println("Logging changes for table: " + tableName);
-        System.out.println("Old Entity: " + oldEntity);
-        System.out.println("New Entity: " + newEntity);
-
+    public void logChanges(String userId, String tableName, String primaryKeyTrn, String primaryKeyRow,
+                           Object oldEntity, Object newEntity) {
         Map<String, Object> oldData = convertEntityToMap(oldEntity);
         Map<String, Object> newData = convertEntityToMap(newEntity);
-
-        System.out.println("Old Data: " + oldData);
-        System.out.println("New Data: " + newData);
 
         for (Map.Entry<String, Object> entry : newData.entrySet()) {
             String columnName = entry.getKey();
             Object newValue = entry.getValue();
             Object oldValue = oldData.get(columnName);
 
-            if (EXCLUDED_FIELDS.contains(columnName)) {
-                System.out.println("Skipping excluded field: " + columnName);
-                continue;
-            }
+            if (EXCLUDED_FIELDS.contains(columnName)) continue;
 
             String normalizedOldValue = normalizeValue(oldValue);
             String normalizedNewValue = normalizeValue(newValue);
 
             if (!areValuesEqual(normalizedOldValue, normalizedNewValue)) {
-                saveLog(userId, tableName, primaryKeyTrn, primaryKeyRow, columnName, normalizedOldValue, normalizedNewValue);
+                saveLog(userId, tableName, primaryKeyTrn, primaryKeyRow,
+                        columnName, normalizedOldValue, normalizedNewValue);
             }
         }
     }
 
     /**
      * Saves the log entry to the database.
-     *
-     * @param userId          The user making the change.
-     * @param tableName       The name of the table being modified.
-     * @param primaryKeyTrn   The primary key of the record (e.g., trnnumber).
-     * @param primaryKeyRow   The row key for detail tables (optional).
-     * @param columnName      The name of the column being changed.
-     * @param oldValue        The old value of the column.
-     * @param newValue        The new value of the column.
      */
-    private void saveLog(String userId, String tableName, String primaryKeyTrn, String primaryKeyRow, String columnName, String oldValue, String newValue) {
+    private void saveLog(String userId, String tableName, String primaryKeyTrn, String primaryKeyRow,
+                         String columnName, String oldValue, String newValue) {
         DatabaseLog log = new DatabaseLog();
         log.setUserId(userId);
         log.setTimestamp(LocalDateTime.now());
@@ -94,41 +76,41 @@ public class ChangeLogService {
         log.setNewData(newValue);
 
         databaseLogRepository.save(log);
-        System.out.println("Log saved: " + log);
     }
 
     /**
-     * Compares two values, handling numeric types and normalization.
-     *
-     * @param oldValue The old value.
-     * @param newValue The new value.
-     * @return True if the values are equal, false otherwise.
+     * Compares two values with proper type handling.
      */
     private boolean areValuesEqual(Object oldValue, Object newValue) {
-        if (oldValue == null && newValue == null) {
-            return true;
-        }
-        if (oldValue == null || newValue == null) {
-            return false;
+        if (oldValue == null && newValue == null) return true;
+        if (oldValue == null || newValue == null) return false;
+
+        if (isTemporal(oldValue) && isTemporal(newValue)) {
+            return compareTemporalValues(oldValue, newValue);
         }
 
         if (isNumeric(oldValue) && isNumeric(newValue)) {
             return compareNumericValues(oldValue, newValue);
         }
 
-        if (isDate(oldValue) && isDate(newValue)) {
-            return compareDateValues(oldValue, newValue);
-        }
-
-        return oldValue.equals(newValue);
+        return Objects.equals(oldValue, newValue);
     }
 
     /**
-     * Compares two numeric values.
-     *
-     * @param oldValue The old numeric value.
-     * @param newValue The new numeric value.
-     * @return True if the values are equal, false otherwise.
+     * Compares temporal values (LocalDate/LocalDateTime).
+     */
+    private boolean compareTemporalValues(Object oldValue, Object newValue) {
+        if (oldValue instanceof LocalDate && newValue instanceof LocalDate) {
+            return ((LocalDate) oldValue).isEqual((LocalDate) newValue);
+        }
+        if (oldValue instanceof LocalDateTime && newValue instanceof LocalDateTime) {
+            return ((LocalDateTime) oldValue).isEqual((LocalDateTime) newValue);
+        }
+        return false;
+    }
+
+    /**
+     * Compares numeric values.
      */
     private boolean compareNumericValues(Object oldValue, Object newValue) {
         BigDecimal oldDecimal = toBigDecimal(oldValue);
@@ -137,28 +119,10 @@ public class ChangeLogService {
     }
 
     /**
-     * Compares two date values.
-     *
-     * @param oldValue The old date value.
-     * @param newValue The new date value.
-     * @return True if the values are equal, false otherwise.
-     */
-    private boolean compareDateValues(Object oldValue, Object newValue) {
-        Date oldDate = toDate(oldValue);
-        Date newDate = toDate(newValue);
-        return oldDate.equals(newDate);
-    }
-
-    /**
-     * Checks if an object is numeric.
-     *
-     * @param value The object to check.
-     * @return True if the object is numeric, false otherwise.
+     * Checks if value is numeric.
      */
     private boolean isNumeric(Object value) {
-        if (value instanceof Number) {
-            return true;
-        }
+        if (value instanceof Number) return true;
         if (value instanceof String) {
             try {
                 new BigDecimal((String) value);
@@ -171,124 +135,114 @@ public class ChangeLogService {
     }
 
     /**
-     * Converts a numeric object to BigDecimal.
-     *
-     * @param value The numeric object to convert.
-     * @return The BigDecimal representation of the value.
+     * Checks if value is a temporal type.
      */
-    private BigDecimal toBigDecimal(Object value) {
-        if (value instanceof BigDecimal) {
-            return (BigDecimal) value;
-        }
-        if (value instanceof String) {
-            return new BigDecimal((String) value);
-        }
-        if (value instanceof Number) {
-            return new BigDecimal(value.toString());
-        }
-        throw new IllegalArgumentException("Value is not numeric: " + value);
+    private boolean isTemporal(Object value) {
+        return value instanceof LocalDate ||
+                value instanceof LocalDateTime ||
+                (value instanceof String && isTemporalString((String) value));
     }
 
     /**
-     * Checks if an object is a date.
-     *
-     * @param value The object to check.
-     * @return True if the object is a date, false otherwise.
+     * Checks if string represents a valid date/time.
      */
-    private boolean isDate(Object value) {
-        return value instanceof java.util.Date ||
-                value instanceof java.sql.Timestamp ||
-                (value instanceof String && ((String) value).matches("\\d{4}-\\d{2}-\\d{2}( \\d{2}:\\d{2}:\\d{2}(\\.\\d+)?)?"));
+    private boolean isTemporalString(String value) {
+        try {
+            parseTemporal(value);
+            return true;
+        } catch (DateTimeParseException e) {
+            return false;
+        }
     }
 
     /**
-     * Converts an object to a java.util.Date.
-     *
-     * @param value The object to convert.
-     * @return The java.util.Date representation of the value.
+     * Converts string to temporal type.
      */
-    private Date toDate(Object value) {
-        if (value instanceof java.util.Date) {
-            return (java.util.Date) value;
-        }
-        if (value instanceof java.sql.Timestamp) {
-            return new java.util.Date(((java.sql.Timestamp) value).getTime());
-        }
-        if (value instanceof String) {
+    private Object parseTemporal(String value) {
+        try {
+            return LocalDateTime.parse(value, DATE_TIME_FORMATTER);
+        } catch (DateTimeParseException e1) {
             try {
-                String dateStr = (String) value;
-                SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS");
-                return dateFormat.parse(dateStr);
-            } catch (ParseException e) {
-                e.printStackTrace();
+                return LocalDate.parse(value, DATE_FORMATTER);
+            } catch (DateTimeParseException e2) {
                 throw new IllegalArgumentException("Invalid date format: " + value);
             }
         }
-        throw new IllegalArgumentException("Value is not a date: " + value);
     }
 
     /**
-     * Normalizes a value to a consistent format (e.g., dates to "yyyy-MM-dd HH:mm:ss.SSS").
-     *
-     * @param value The value to normalize.
-     * @return The normalized value as a String.
+     * Normalizes values for consistent comparison.
      */
     private String normalizeValue(Object value) {
-        if (value == null) {
-            return null;
-        }
+        if (value == null) return null;
 
-        if (isDate(value)) {
-            Date date = toDate(value);
-            SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS");
-            return dateFormat.format(date);
+        if (value instanceof LocalDate) {
+            return ((LocalDate) value).format(DATE_FORMATTER);
         }
-
+        if (value instanceof LocalDateTime) {
+            return ((LocalDateTime) value).format(DATE_TIME_FORMATTER);
+        }
+        if (value instanceof String && isTemporal(value)) {
+            return normalizeTemporalString((String) value);
+        }
         if (isNumeric(value)) {
-            BigDecimal decimalValue = toBigDecimal(value).setScale(2, BigDecimal.ROUND_HALF_UP);
-            return decimalValue.toPlainString(); // Avoid scientific notation
+            return toBigDecimal(value).stripTrailingZeros().toPlainString();
         }
 
         return value.toString();
     }
 
     /**
-     * Converts an entity object to a map of field names and values.
-     *
-     * @param entity The entity object to convert.
-     * @return A map of field names and values.
+     * Normalizes temporal strings to standard format.
+     */
+    private String normalizeTemporalString(String value) {
+        Object temporal = parseTemporal(value);
+        if (temporal instanceof LocalDate) {
+            return ((LocalDate) temporal).format(DATE_FORMATTER);
+        }
+        return ((LocalDateTime) temporal).format(DATE_TIME_FORMATTER);
+    }
+
+    /**
+     * Converts numeric objects to BigDecimal.
+     */
+    private BigDecimal toBigDecimal(Object value) {
+        if (value instanceof BigDecimal) return (BigDecimal) value;
+        if (value instanceof String) return new BigDecimal((String) value);
+        if (value instanceof Number) return BigDecimal.valueOf(((Number) value).doubleValue());
+        throw new IllegalArgumentException("Unsupported numeric type: " + value.getClass());
+    }
+
+    /**
+     * Converts entity to map of field values.
      */
     private Map<String, Object> convertEntityToMap(Object entity) {
         Map<String, Object> map = new HashMap<>();
-        if (entity == null) {
-            return map;
-        }
+        if (entity == null) return map;
 
-        // Get all fields, including those from superclasses
         Class<?> clazz = entity.getClass();
         while (clazz != null) {
             for (Field field : clazz.getDeclaredFields()) {
-                field.setAccessible(true); // Allow access to private fields
                 try {
+                    field.setAccessible(true);
                     Object value = field.get(entity);
                     map.put(field.getName(), value);
                 } catch (IllegalAccessException e) {
-                    e.printStackTrace();
+                    // Handle reflection error
                 }
             }
-            clazz = clazz.getSuperclass(); // Move to the superclass
+            clazz = clazz.getSuperclass();
         }
 
-        // Also include fields accessed via getters
         for (Method method : entity.getClass().getMethods()) {
             if (method.getName().startsWith("get") && method.getParameterCount() == 0) {
                 String fieldName = method.getName().substring(3);
-                fieldName = fieldName.substring(0, 1).toLowerCase() + fieldName.substring(1); // Convert to camelCase
+                fieldName = Character.toLowerCase(fieldName.charAt(0)) + fieldName.substring(1);
                 try {
                     Object value = method.invoke(entity);
                     map.put(fieldName, value);
                 } catch (Exception e) {
-                    e.printStackTrace();
+                    // Handle invocation error
                 }
             }
         }
@@ -296,109 +250,74 @@ public class ChangeLogService {
         return map;
     }
 
-
-
-
     /**
-     * Retrieves filtered, sorted, and paginated audit logs.
-     *
-     * @param user        The user ID to filter by (optional).
-     * @param table       The table name to filter by (optional).
-     * @param column      The column name to filter by (optional).
-     * @param trn         The transaction number to filter by (optional).
-     * @param fromDate    The start date to filter by (optional).
-     * @param toDate      The end date to filter by (optional).
-     * @param page        The page number for pagination.
-     * @param size        The number of records per page.
-     * @param sortBy      The field to sort by.
-     * @param ascending   Whether to sort in ascending order.
-     * @return A paginated list of audit logs.
+     * Retrieves filtered audit logs with pagination.
      */
-    public Page<DatabaseLog> getAuditLog(
-            String user, String table, String column, String trn,
-            String fromDate, String toDate,
-            int page, int size, String sortBy, boolean ascending) {
+    public Page<DatabaseLog> getAuditLog(String user, String table, String column, String trn,
+                                         LocalDate fromDate, LocalDate toDate,
+                                         int page, int size, String sortBy, boolean ascending) {
 
-        // Base query for data
-        StringBuilder baseQuery = new StringBuilder(
-                "SELECT dl from DatabaseLog dl where 1=1"
-        );
+        StringBuilder baseQuery = new StringBuilder("SELECT dl FROM DatabaseLog dl WHERE 1=1");
+        StringBuilder countQuery = new StringBuilder("SELECT COUNT(dl) FROM DatabaseLog dl WHERE 1=1");
 
-        // Base query for count
-        StringBuilder countQuery = new StringBuilder(
-                "SELECT COUNT(dl) FROM DatabaseLog dl WHERE 1=1"
-        );
+        Map<String, Object> params = new HashMap<>();
 
-        // Dynamic conditions
         if (user != null && !user.isEmpty()) {
-            baseQuery.append(" AND dl.userId = :user");
-            countQuery.append(" AND dl.userId = :user");
+            appendCondition(baseQuery, countQuery, "dl.userId = :user");
+            params.put("user", user);
         }
         if (table != null && !table.isEmpty()) {
-            baseQuery.append(" AND dl.table = :table");
-            countQuery.append(" AND dl.table = :table");
+            appendCondition(baseQuery, countQuery, "dl.table = :table");
+            params.put("table", table);
         }
         if (column != null && !column.isEmpty()) {
-            baseQuery.append(" AND dl.column = :column");
-            countQuery.append(" AND dl.column = :column");
+            appendCondition(baseQuery, countQuery, "dl.column = :column");
+            params.put("column", column);
         }
         if (trn != null && !trn.isEmpty()) {
-            baseQuery.append(" AND dl.trn = :trn");
-            countQuery.append(" AND dl.trn = :trn");
+            appendCondition(baseQuery, countQuery, "dl.trn = :trn");
+            params.put("trn", trn);
         }
-        if (fromDate != null && !fromDate.isEmpty()) {
-            baseQuery.append(" AND dl.timestamp >= :fromDate");
-            countQuery.append(" AND dl.timestamp >= :fromDate");
+        if (fromDate != null ) {
+            appendCondition(baseQuery, countQuery, "dl.timestamp >= :fromDate");
+            params.put("fromDate", fromDate);
         }
-        if (toDate != null && !toDate.isEmpty()) {
-            baseQuery.append(" AND dl.timestamp <= :toDate");
-            countQuery.append(" AND dl.timestamp <= :toDate");
-        }
-
-        // Sorting
-        if (sortBy != null && !sortBy.isEmpty()) {
-            baseQuery.append(" ORDER BY dl.").append(sortBy).append(ascending ? " ASC" : " DESC");
-        } else {
-            baseQuery.append(" ORDER BY dl.timestamp DESC"); // Default sorting
+        if (toDate != null) {
+            appendCondition(baseQuery, countQuery, "dl.timestamp <= :toDate");
+            params.put("toDate", toDate);
         }
 
-        // Count query
-        TypedQuery<Long> countTypedQuery = entityManager.createQuery(countQuery.toString(), Long.class);
-        setParameters(countTypedQuery, user, table, column, trn, fromDate, toDate);
-        long totalRecords = countTypedQuery.getSingleResult();
+        handleSorting(baseQuery, sortBy, ascending);
 
-        // Data query with pagination
         TypedQuery<DatabaseLog> dataQuery = entityManager.createQuery(baseQuery.toString(), DatabaseLog.class);
-        setParameters(dataQuery, user, table, column, trn, fromDate, toDate);
+        TypedQuery<Long> countQueryObj = entityManager.createQuery(countQuery.toString(), Long.class);
+
+        params.forEach((key, value) -> {
+            dataQuery.setParameter(key, value);
+            countQueryObj.setParameter(key, value);
+        });
 
         dataQuery.setFirstResult(page * size);
         dataQuery.setMaxResults(size);
 
         List<DatabaseLog> results = dataQuery.getResultList();
+        long total = countQueryObj.getSingleResult();
 
-        return new PageImpl<>(results, PageRequest.of(page, size), totalRecords);
+        return new PageImpl<>(results, PageRequest.of(page, size), total);
     }
 
-    /**
-     * Sets query parameters dynamically.
-     *
-     * @param query      The query to set parameters for.
-     * @param user       The user ID.
-     * @param table      The table name.
-     * @param column     The column name.
-     * @param trn        The transaction number.
-     * @param fromDate   The start date.
-     * @param toDate     The end date.
-     */
-    private void setParameters(TypedQuery<?> query, String user, String table, String column, String trn, String fromDate, String toDate) {
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private void appendCondition(StringBuilder base, StringBuilder count, String condition) {
+        base.append(" AND ").append(condition);
+        count.append(" AND ").append(condition);
+    }
 
-        if (user != null && !user.isEmpty()) query.setParameter("user", user);
-        if (table != null && !table.isEmpty()) query.setParameter("table", table);
-        if (column != null && !column.isEmpty()) query.setParameter("column", column);
-        if (trn != null && !trn.isEmpty()) query.setParameter("trn", trn);
-        if (fromDate != null && !fromDate.isEmpty()) query.setParameter("fromDate", LocalDateTime.parse(fromDate, formatter));
-        if (toDate != null && !toDate.isEmpty()) query.setParameter("toDate", LocalDateTime.parse(toDate, formatter));
+    private void handleSorting(StringBuilder query, String sortBy, boolean ascending) {
+        if (sortBy != null && !sortBy.isEmpty()) {
+            query.append(" ORDER BY dl.").append(sortBy)
+                    .append(ascending ? " ASC" : " DESC");
+        } else {
+            query.append(" ORDER BY dl.timestamp DESC");
+        }
     }
 
 

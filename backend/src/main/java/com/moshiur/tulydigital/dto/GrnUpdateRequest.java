@@ -3,7 +3,8 @@ package com.moshiur.tulydigital.dto;
 import lombok.Data;
 
 import java.math.BigDecimal;
-import java.util.Date;
+
+import java.time.LocalDate;
 import java.util.List;
 
 @Data
@@ -16,7 +17,7 @@ public class GrnUpdateRequest {
     private String xnote;
     private String xwh;
     private String xcus;
-    private Date xdate;
+    private LocalDate xdate;
     private String zauserid;
     private List<GrnItemUpdate> items;
 

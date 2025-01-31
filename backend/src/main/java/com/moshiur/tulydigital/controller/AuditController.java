@@ -8,6 +8,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.Optional;
 
 @RestController
@@ -33,9 +35,28 @@ private ChangeLogService service;
         String aLLuser = user.orElse("");
         String allTable = table.orElse("");
         String allColumn = column.orElse("");
-        String finalFromDate = fromDate.orElse("");
-        String finalToDate = toDate.orElse("");
+//        String finalFromDate = fromDate.orElse("");
+//        String finalToDate = toDate.orElse("");
         String allTrn = trn.orElse("");
+
+
+        LocalDate finalFromDate = fromDate
+                .map(date -> {
+                    try {
+                        return LocalDate.parse(date);
+                    } catch (DateTimeParseException e) {
+                        throw new IllegalArgumentException("Invalid date format for fromDate: " + date);
+                    }
+                }).orElse(null);
+
+        LocalDate finalToDate = toDate
+                .map(date -> {
+                    try {
+                        return LocalDate.parse(date);
+                    } catch (DateTimeParseException e) {
+                        throw new IllegalArgumentException("Invalid date format for toDate: " + date);
+                    }
+                }).orElse(null);
 
         return service.getAuditLog( aLLuser, allTable, allColumn, allTrn, finalFromDate, finalToDate,  page, size, sortBy, ascending);
     }

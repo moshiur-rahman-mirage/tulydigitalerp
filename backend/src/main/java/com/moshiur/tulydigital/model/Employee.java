@@ -7,8 +7,9 @@ import jakarta.persistence.*;
 import lombok.Data;
 
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Date;
+
 
 @Entity
 @Data
@@ -36,8 +37,7 @@ public class Employee extends BaseEntity {
     private String xnid;
 
     @Column(name = "xbirthdate")
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
-    private Date xbirthdate;
+    private LocalDate xbirthdate;
 
 
 }

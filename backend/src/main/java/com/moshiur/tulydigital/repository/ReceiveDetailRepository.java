@@ -20,5 +20,11 @@ public interface ReceiveDetailRepository extends JpaRepository<Receivedetail, Po
 
     List<Receivedetail> findByZidAndXgrnnum(int zid, String xgrnnum);
 
+    @Query("SELECT d, p.xdesc,p.xunitpur FROM Receivedetail d join Product p on d.zid=p.zid and d.xitem=p.xitem " +
+            "WHERE d.xgrnnum = :xgrnnum AND d.zid = :zid")
+    List<Object[]> findDetailsByHeader(
+            @Param("xgrnnum") String xgrnnum,
+            @Param("zid") int zid
+    );
 
 }

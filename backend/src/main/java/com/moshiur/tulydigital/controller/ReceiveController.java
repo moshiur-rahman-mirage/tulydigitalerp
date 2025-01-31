@@ -15,10 +15,13 @@ import com.moshiur.tulydigital.service.CommonService;
 import com.moshiur.tulydigital.service.ReceiveService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -403,9 +406,28 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
         String finalStatus = status.orElse("");
         String allUser = user.orElse("");
         String finalXwh = xwh.orElse("");
-        String finalFromDate = fromDate.orElse("");
-        String finalToDate = toDate.orElse("");
+
         String finalXcus = xcus.orElse("");
+
+        LocalDate finalFromDate = fromDate
+                .map(date -> {
+                    try {
+                        return LocalDate.parse(date);
+                    } catch (DateTimeParseException e) {
+                        throw new IllegalArgumentException("Invalid date format for fromDate: " + date);
+                    }
+                }).orElse(null);
+
+        LocalDate finalToDate = toDate
+                .map(date -> {
+                    try {
+                        return LocalDate.parse(date);
+                    } catch (DateTimeParseException e) {
+                        throw new IllegalArgumentException("Invalid date format for toDate: " + date);
+                    }
+                }).orElse(null);
+
+
         return service.getGrnByFilter(zid, allUser, finalSuperior, finalStatus, finalXwh, finalFromDate, finalToDate, finalXcus, page, size, sortBy, ascending);
     }
 
@@ -421,7 +443,7 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
             int zid = confirmGrn.getZid();
             String zemail = confirmGrn.getZemail();
             String xgrnnum = confirmGrn.getXgrnnum();
-            Date xdate = confirmGrn.getXdate();
+            LocalDate xdate = confirmGrn.getXdate();
             String xwh = confirmGrn.getXwh();
             int len = confirmGrn.getLen();
 
@@ -436,5 +458,21 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
     @Override
     protected CommonService<Receiveheader, ReceiveHeaderId> getService() {
         return service;
+    }
+
+
+
+    @GetMapping("/date-wise-report")
+    public ResponseEntity<List<HeaderResponse>> getDetailedReport(
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate startDate,
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate endDate,
+            @RequestParam(required = false) String supplierId,
+            @RequestParam(required = false) String store,
+            @RequestParam(required = false) String status
+    ) {
+        System.out.println(TimeZone.getDefault().getID());
+        return ResponseEntity.ok(
+                service.generateReport(startDate, endDate, supplierId,store,status)
+        );
     }
 }

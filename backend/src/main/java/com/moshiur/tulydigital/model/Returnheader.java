@@ -5,7 +5,8 @@ import jakarta.persistence.*;
 import lombok.Data;
 
 
-import java.util.Date;
+import java.time.LocalDate;
+
 import java.time.LocalDateTime;
 
 @Data
@@ -23,7 +24,7 @@ public class Returnheader extends BaseEntity {
 
 
     @Column(name = "xdate")
-    private Date xdate;
+    private LocalDate xdate;
 
     @Column(name = "xstatus", length = 50)
     private String xstatus;
@@ -48,5 +49,5 @@ public class Returnheader extends BaseEntity {
     private String xcus;
 
     @Column(name = "xprepdate")
-    private Date xprepdate;
+    private LocalDate xprepdate;
 }

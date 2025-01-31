@@ -4,7 +4,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 import lombok.ToString;
 
-import java.util.Date;
+import java.time.LocalDate;
+
 
 @Data
 @ToString
@@ -22,7 +23,7 @@ public class ConfirmTrnDto {
     private String xgrnnum;
     @JsonProperty("xtrnxnum")
     private String xtrnxnum;
-    private Date xdate;
+    private LocalDate xdate;
     private String xwh;
     private int len;
 

@@ -9,6 +9,7 @@ public class DetailResponse {
     private String xitem;
     private String xdesc;
     private BigDecimal xqtygrn;
+    private String xunitpur;
     private BigDecimal xqty;
     private BigDecimal xrate;
     private BigDecimal xlineamt;

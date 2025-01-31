@@ -1,7 +1,11 @@
 package com.moshiur.tulydigital.service;
 
+import com.moshiur.tulydigital.dto.DetailResponse;
 import com.moshiur.tulydigital.dto.HeaderRequest;
+import com.moshiur.tulydigital.dto.HeaderResponse;
 import com.moshiur.tulydigital.dto.HeaderXcusDto;
+import com.moshiur.tulydigital.model.Receivedetail;
+import com.moshiur.tulydigital.repository.ReceiveDetailRepository;
 import com.moshiur.tulydigital.repository.ReceiveRepository;
 import com.moshiur.tulydigital.id.ReceiveHeaderId;
 import com.moshiur.tulydigital.model.Receiveheader;
@@ -22,7 +26,9 @@ import org.springframework.stereotype.Service;
 
 import javax.sql.DataSource;
 import java.sql.Types;
+import java.time.LocalDate;
 import java.util.*;
+import java.util.stream.Collectors;
 
 
 @Service
@@ -30,6 +36,9 @@ import java.util.*;
 
         @Autowired
         private ReceiveRepository repository;
+
+        @Autowired
+        private ReceiveDetailRepository detailRepository;
 
         private final JdbcTemplate jdbcTemplate;
         private SimpleJdbcCall simpleJdbcCall;
@@ -60,7 +69,7 @@ import java.util.*;
 
 
 
-    public HeaderRequest confirmGRN(int zid, String user, String grnnum, Date date, String wh, int trnlength) {
+    public HeaderRequest confirmGRN(int zid, String user, String grnnum, LocalDate date, String wh, int trnlength) {
         try {
             // Execute the stored procedure
             String callSql = "CALL receive_confirm(?, ?, ?, ?, ?, ?)";
@@ -110,7 +119,7 @@ import java.util.*;
 
     public Page<HeaderXcusDto> getGrnByFilter(
             int zid, String user, String superior, String status,
-            String xwh, String fromDate, String toDate, String xcus,
+            String xwh, LocalDate fromDate, LocalDate toDate, String xcus,
             int page, int size, String sortBy, boolean ascending) {
 
         // Build the base SQL query
@@ -127,8 +136,8 @@ import java.util.*;
         if (status != null && !status.isEmpty()) sql.append(" AND p.xstatusgrn = :status");
         if (xwh != null && !xwh.isEmpty()) sql.append(" AND p.xwh = :xwh");
         if (xcus != null && !xcus.isEmpty()) sql.append(" AND p.xcus = :xcus");
-        if (fromDate != null && !fromDate.isEmpty()) sql.append(" AND p.xdate >= :fromDate");
-        if (toDate != null && !toDate.isEmpty()) sql.append(" AND p.xdate <= :toDate");
+        if (fromDate != null ) sql.append(" AND p.xdate >= :fromDate");
+        if (toDate != null ) sql.append(" AND p.xdate <= :toDate");
 
 
         // Count query for total records
@@ -140,8 +149,8 @@ import java.util.*;
         if (status != null && !status.isEmpty()) countQuery.setParameter("status", status);
         if (xwh != null && !xwh.isEmpty()) countQuery.setParameter("xwh", xwh);
         if (xcus != null && !xcus.isEmpty()) countQuery.setParameter("xcus", xcus);
-        if (fromDate != null && !fromDate.isEmpty()) countQuery.setParameter("fromDate", fromDate);
-        if (toDate != null && !toDate.isEmpty()) countQuery.setParameter("toDate", toDate);
+        if (fromDate != null ) countQuery.setParameter("fromDate", fromDate);
+        if (toDate != null ) countQuery.setParameter("toDate", toDate);
 
         long totalRecords = countQuery.getSingleResult();
 
@@ -162,8 +171,8 @@ import java.util.*;
         if (status != null && !status.isEmpty()) query.setParameter("status", status);
         if (xwh != null && !xwh.isEmpty()) query.setParameter("xwh", xwh);
         if (xcus != null && !xcus.isEmpty()) query.setParameter("xcus", xcus);
-        if (fromDate != null && !fromDate.isEmpty()) query.setParameter("fromDate", fromDate);
-        if (toDate != null && !toDate.isEmpty()) query.setParameter("toDate", toDate);
+        if (fromDate != null ) query.setParameter("fromDate", fromDate);
+        if (toDate != null ) query.setParameter("toDate", toDate);
 
         query.setFirstResult(page * size);
         query.setMaxResults(size);
@@ -171,6 +180,69 @@ import java.util.*;
         List<HeaderXcusDto> results = query.getResultList();
 
         return new PageImpl<>(results, PageRequest.of(page, size), totalRecords);
+    }
+
+
+
+
+
+    public List<HeaderResponse> generateReport(LocalDate startDate, LocalDate endDate, String supplierId, String store, String status) {
+        List<Object[]> headersWithSupplier = repository.findHeadersByDateAndSupplier(
+                startDate, endDate, supplierId,store,status
+        );
+
+        // Map headers to DTOs and fetch details for each header
+        return headersWithSupplier.stream()
+                .map(result -> {
+                    Receiveheader header = (Receiveheader) result[0];
+                    String supplierName = (String) result[1];
+                    String supplierAddress = (String) result[2];
+
+                    HeaderResponse response = convertToHeaderResponse(header);
+                    response.setXcusdesc(supplierName);
+                    response.setXmadd(supplierAddress);
+
+                    List<Object[]> details = detailRepository.findDetailsByHeader(
+                            header.getXgrnnum(), header.getZid()
+                    );
+                    response.setDetails(convertToDetailResponses(details));
+                    return response;
+                })
+                .collect(Collectors.toList());
+    }
+
+
+    private HeaderResponse convertToHeaderResponse(Receiveheader header) {
+        HeaderResponse response = new HeaderResponse();
+        response.setXgrnnum(header.getXgrnnum());
+        response.setXstatusdoc(header.getXstatusgrn()); // Assuming xstatusgrn is the status
+        response.setXdate(header.getXdate());
+        response.setXcus(header.getXcus());
+        response.setXref(header.getXref());
+        response.setXnote(header.getXnote());
+        response.setXwh(header.getXwh());
+        response.setXstatus(header.getXstatusap()); // Assuming xstatusap is the status
+        response.setXlineamt(header.getXdiscf()); // Assuming xdiscf is the line amount
+        response.setZid(header.getZid());
+        return response;
+    }
+
+    private List<DetailResponse> convertToDetailResponses(List<Object[]> detailsWithDesc) {
+        return detailsWithDesc.stream()
+                .map(result -> {
+                    Receivedetail detail = (Receivedetail) result[0];
+                    String xdesc = (String) result[1]; // Product description
+                    String xunitpur = (String) result[2];
+                    DetailResponse detailResponse = new DetailResponse();
+                    detailResponse.setXitem(detail.getXitem());
+                    detailResponse.setXdesc(xdesc); // Set product description
+                    detailResponse.setXqtygrn(detail.getXqtygrn());
+                    detailResponse.setXunitpur(xunitpur);
+                    detailResponse.setXrate(detail.getXrate());
+                    detailResponse.setXlineamt(detail.getXlineamt());
+                    return detailResponse;
+                })
+                .collect(Collectors.toList());
     }
 
 

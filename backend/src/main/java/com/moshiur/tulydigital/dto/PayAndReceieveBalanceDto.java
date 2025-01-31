@@ -5,7 +5,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.LocalDate;
+
 
 @Data
 @NoArgsConstructor
@@ -13,7 +14,7 @@ import java.util.Date;
 public class PayAndReceieveBalanceDto {
     private Integer zid;
     private String xtrnnumber;
-    private Date xdate;
+    private LocalDate xdate;
     private String xstatus;
     private String xref;
     private String xnote;
@@ -22,14 +23,14 @@ public class PayAndReceieveBalanceDto {
     private String xstatusap;
     private BigDecimal xdiscf;
     private String xcus;
-    private Date xprepdate;
+    private LocalDate xprepdate;
     private BigDecimal xdiscamt;
     private String xtype;
     private String xadjtype;
     private BigDecimal xlineamt;
 
 
-    public PayAndReceieveBalanceDto(Integer zid, String xtrnnumber, Date xdate, String xstatus, String xwh, String xcus, String xorg, String xtype, BigDecimal xlineamt) {
+    public PayAndReceieveBalanceDto(Integer zid, String xtrnnumber, LocalDate xdate, String xstatus, String xwh, String xcus, String xorg, String xtype, BigDecimal xlineamt) {
         this.zid = zid;
         this.xtrnnumber = xtrnnumber;
         this.xdate = xdate;

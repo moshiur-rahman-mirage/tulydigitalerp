@@ -7,13 +7,14 @@ import lombok.Data;
 
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.LocalDate;
+
     @Data
     @MappedSuperclass
     public class PaymentAndAdjustmentBase extends BaseEntity {
 
         @Column(name = "xdate")
-        private Date xdate;
+        private LocalDate xdate;
 
         @Column(name = "xstatus")
         private String xstatus;
@@ -37,7 +38,7 @@ import java.util.Date;
         private String xcus;
 
         @Column(name = "xprepdate")
-        private Date xprepdate;
+        private LocalDate xprepdate;
 
         @Column(name = "xdiscamt")
         private BigDecimal xdiscamt;

@@ -2,7 +2,9 @@ package com.moshiur.tulydigital.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;
-import java.util.Date;
+
+import java.time.LocalDate;
+
 
 
 @Data
@@ -10,8 +12,8 @@ public class HeaderXcusDto {
     private int zid;
     private String xgrnnum;
     private String xtrnxnum;
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "dd-MMM-yyyy")
-    private Date xdate;
+//    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "dd-MMM-yyyy")
+    private LocalDate xdate;
     private String xcus;
     private String xorg;
     private String xlong;
@@ -26,7 +28,7 @@ public class HeaderXcusDto {
     private String xinvoicenumber;
 
 
-    public HeaderXcusDto(int zid, String xgrnnum, Date xdate, String xcus, String xorg, String xwh,
+    public HeaderXcusDto(int zid, String xgrnnum, LocalDate xdate, String xcus, String xorg, String xwh,
                           String xstatusgrn, String zauserid, String xname) {
         this.zid = zid;
         this.xgrnnum = xgrnnum;
@@ -40,7 +42,7 @@ public class HeaderXcusDto {
     }
 
 
-    public HeaderXcusDto(int zid, String xgrnnum, Date xdate, String xcus, String xorg, String xwh,
+    public HeaderXcusDto(int zid, String xgrnnum, LocalDate xdate, String xcus, String xorg, String xwh,
                          String xstatusgrn, String zauserid) {
         this.zid = zid;
         this.xgrnnum = xgrnnum;
@@ -52,7 +54,7 @@ public class HeaderXcusDto {
         this.zauserid = zauserid;
     }
 
-    public HeaderXcusDto(int zid,String xtrnxnum, String xgrnnum, Date xdate, String xcus, String xorg, String xwh,
+    public HeaderXcusDto(int zid,String xtrnxnum, String xgrnnum, LocalDate xdate, String xcus, String xorg, String xwh,
                         String xlong, String xstatus, String zauserid) {
         this.zid = zid;
         this.xtrnxnum=xtrnxnum;
@@ -66,7 +68,7 @@ public class HeaderXcusDto {
         this.zauserid = zauserid;
     }
 
-    public HeaderXcusDto(int zid,String xinvoicenumber,  Date xdate, String xcus, String xorg, String xwh,
+    public HeaderXcusDto(int zid,String xinvoicenumber,  LocalDate xdate, String xcus, String xorg, String xwh,
                           String xstatussales,String xnote,String xref, String zauserid) {
         this.zid = zid;
         this.xinvoicenumber=xinvoicenumber;

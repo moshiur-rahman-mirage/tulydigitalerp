@@ -14,7 +14,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -340,9 +342,26 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
         String finalStatus = status.orElse("");
         String allUser = user.orElse("");
         String finalXwh = xwh.orElse("");
-        String finalFromDate = fromDate.orElse("");
-        String finalToDate = toDate.orElse("");
+
         String finalXcus = xcus.orElse("");
+
+        LocalDate finalFromDate = fromDate
+                .map(date -> {
+                    try {
+                        return LocalDate.parse(date);
+                    } catch (DateTimeParseException e) {
+                        throw new IllegalArgumentException("Invalid date format for fromDate: " + date);
+                    }
+                }).orElse(null);
+
+        LocalDate finalToDate = toDate
+                .map(date -> {
+                    try {
+                        return LocalDate.parse(date);
+                    } catch (DateTimeParseException e) {
+                        throw new IllegalArgumentException("Invalid date format for toDate: " + date);
+                    }
+                }).orElse(null);
 
         return service.getAllFilteredReturn(zid, allUser, finalSuperior, finalStatus, finalXwh, finalFromDate, finalToDate, finalXcus, page, size, sortBy, ascending);
     }
@@ -358,7 +377,7 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
         int zid = confirmTrn.getZid();
         String zemail = confirmTrn.getZemail();
         String trnnum = confirmTrn.getXtrnxnum();
-        Date xdate = confirmTrn.getXdate();
+        LocalDate xdate = confirmTrn.getXdate();
         String xwh = confirmTrn.getXwh();
         int len = confirmTrn.getLen();
 

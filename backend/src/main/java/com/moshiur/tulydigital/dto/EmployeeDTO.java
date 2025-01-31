@@ -1,7 +1,9 @@
 package com.moshiur.tulydigital.dto;
 
 import lombok.Data;
-import java.util.Date;
+
+import java.time.LocalDate;
+
 
 @Data
 public class EmployeeDTO {
@@ -14,13 +16,13 @@ public class EmployeeDTO {
     private String xhomephone;
     private String xmadd;
     private String xpadd;
-    private Date xbirthdate;
+    private LocalDate xbirthdate;
     private String xnid;
     private Boolean is_active;
 
     public EmployeeDTO(int zid, String xstaff, String xname, String xdeptname, String xdesignation,
                        String xmobile, String xhomephone, String xmadd, String xpadd,
-                       Date xbirthdate, String xnid, boolean is_active) {
+                       LocalDate xbirthdate, String xnid, boolean is_active) {
         this.zid = zid;
         this.xstaff = xstaff;
         this.xname = xname;

@@ -4,7 +4,8 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.LocalDate;
+
 import java.util.List;
 @Data
 public class HeaderResponse {
@@ -18,12 +19,13 @@ public class HeaderResponse {
     private String xcusdesc;
     private String xnote;
     private String xwh;
+    private String xmadd;
     private String xadjtype;
     private BigDecimal xlineamt;
     private int zid;
     private String xcus;
-    @JsonFormat(pattern = "yyyy-MM-dd")
-    private Date xdate;
+    @JsonFormat(pattern = "yyyy-MM-dd", timezone = "UTC")
+    private LocalDate xdate;
     private String zauserid;
     private List<DetailResponse> details;
 

@@ -8,8 +8,9 @@ import lombok.Data;
 
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Date;
+
 
 @Entity
 @Data
@@ -24,7 +25,7 @@ public class Receiveheader extends BaseEntity {
     @Id
     @Column(name = "xgrnnum")
     private String xgrnnum;
-    private Date xdate;
+    private LocalDate xdate;
     private String xstatusgrn;
     private String xref;
     private String xnote;
@@ -32,8 +33,7 @@ public class Receiveheader extends BaseEntity {
     private String xstatusap;
     private BigDecimal xdiscf;
     private String xcus;
-    private Date xprepdate;
-
+    private LocalDate xprepdate;
     public Receiveheader() {
 
     }

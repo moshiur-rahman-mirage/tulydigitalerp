@@ -20,7 +20,8 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 
-import java.util.Date;
+import java.time.LocalDate;
+
 import java.util.List;
 
 @Service
@@ -61,7 +62,7 @@ public class PaymentAndCollectionService extends CommonServiceImpl<PaymentAndCol
 
     public Page<PayAndReceieveBalanceDto> getPaymentCollectionByFilter(
             int zid, String user, String status,
-            String xwh, String fromDate, String toDate,
+            String xwh, LocalDate fromDate, LocalDate toDate,
             String xcus,String xtype, int page, int size, String sortBy,
             boolean ascending) {
 
@@ -76,8 +77,8 @@ public class PaymentAndCollectionService extends CommonServiceImpl<PaymentAndCol
         if (xwh != null && !xwh.isEmpty()) sql.append(" AND p.xwh = :xwh");
         if (xcus != null && !xcus.isEmpty()) sql.append(" AND p.xcus = :xcus");
         if (xtype != null && !xtype.isEmpty()) sql.append(" AND p.xtype = :xtype");
-        if (fromDate != null && !fromDate.isEmpty()) sql.append(" AND p.xdate >= :fromDate");
-        if (toDate != null && !toDate.isEmpty()) sql.append(" AND p.xdate <= :toDate");
+        if (fromDate != null) sql.append(" AND p.xdate >= :fromDate");
+        if (toDate != null) sql.append(" AND p.xdate <= :toDate");
 
 
         String countQueryStr = sql.toString().replaceFirst("SELECT .* FROM", "SELECT COUNT(p) FROM");
@@ -88,8 +89,8 @@ public class PaymentAndCollectionService extends CommonServiceImpl<PaymentAndCol
         if (xwh != null && !xwh.isEmpty()) countQuery.setParameter("xwh", xwh);
         if (xtype != null && !xtype.isEmpty()) countQuery.setParameter("xtype", xtype);
         if (xcus != null && !xcus.isEmpty()) countQuery.setParameter("xcus", xcus);
-        if (fromDate != null && !fromDate.isEmpty()) countQuery.setParameter("fromDate", fromDate);
-        if (toDate != null && !toDate.isEmpty()) countQuery.setParameter("toDate", toDate);
+        if (fromDate != null ) countQuery.setParameter("fromDate", fromDate);
+        if (toDate != null ) countQuery.setParameter("toDate", toDate);
 
         long totalRecords = countQuery.getSingleResult();
 
@@ -110,8 +111,8 @@ public class PaymentAndCollectionService extends CommonServiceImpl<PaymentAndCol
         if (xwh != null && !xwh.isEmpty()) query.setParameter("xwh", xwh);
         if (xtype != null && !xtype.isEmpty()) query.setParameter("xtype", xtype);
         if (xcus != null && !xcus.isEmpty()) query.setParameter("xcus", xcus);
-        if (fromDate != null && !fromDate.isEmpty()) query.setParameter("fromDate", fromDate);
-        if (toDate != null && !toDate.isEmpty()) query.setParameter("toDate", toDate);
+        if (fromDate != null ) query.setParameter("fromDate", fromDate);
+        if (toDate != null) query.setParameter("toDate", toDate);
 
         query.setFirstResult(page * size);
         query.setMaxResults(size);
@@ -122,7 +123,7 @@ public class PaymentAndCollectionService extends CommonServiceImpl<PaymentAndCol
     }
 
 
-    public HeaderRequest confirm_old(int zid, String user, String xtrnnum, Date date, String wh, int trnlength) {
+    public HeaderRequest confirm_old(int zid, String user, String xtrnnum, LocalDate date, String wh, int trnlength) {
         try {
             // Execute the stored procedure
             String callSql = "CALL payment_collection_confirm(?, ?, ?)";
@@ -145,7 +146,7 @@ public class PaymentAndCollectionService extends CommonServiceImpl<PaymentAndCol
         }
     }
 
-    public HeaderRequest confirm(int zid, String user, String xtrnnum, Date date, String wh, int trnlength) {
+    public HeaderRequest confirm(int zid, String user, String xtrnnum, LocalDate date, String wh, int trnlength) {
         try {
             // Execute the stored procedure
             String callSql = "CALL payment_collection_confirm(?, ?, ?)";

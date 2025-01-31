@@ -6,7 +6,8 @@ import jakarta.persistence.*;
 import lombok.Data;
 
 import java.math.BigDecimal;
-import java.util.Date;
+import java.time.LocalDate;
+
 
 @Entity
 @Data
@@ -23,7 +24,7 @@ public class SalesHeader extends BaseEntity {
     private String xinvoicenumber;
 
     @Column(name = "xdate")
-    private Date xdate;
+    private LocalDate xdate;
 
     @Column(name = "xstatussales", length = 50)
     private String xstatussales;
@@ -48,7 +49,7 @@ public class SalesHeader extends BaseEntity {
     private String xcus;
 
     @Column(name = "xprepdate")
-    private Date xprepdate;
+    private LocalDate xprepdate;
 
     @Column(name = "xdiscamt", precision = 20, scale = 4)
     private BigDecimal xdiscamt;

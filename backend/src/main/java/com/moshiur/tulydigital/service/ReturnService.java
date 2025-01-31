@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 
 import javax.sql.DataSource;
 import java.sql.Types;
+import java.time.LocalDate;
 import java.util.*;
 
 
@@ -59,7 +60,7 @@ public class ReturnService extends CommonServiceImpl<Returnheader, ReturnHeaderI
     }
 
 
-    public Returnheader confirmReturn(int zid, String user, String trnnum, Date date, String wh, int trnlength) {
+    public Returnheader confirmReturn(int zid, String user, String trnnum, LocalDate date, String wh, int trnlength) {
         try {
             String callSql = "CALL return_confirm(?, ?, ?, ?, ?, ?)";
             jdbcTemplate.update(callSql, zid, user, trnnum, date, wh, trnlength);
@@ -111,7 +112,7 @@ public class ReturnService extends CommonServiceImpl<Returnheader, ReturnHeaderI
 
     public Page<HeaderXcusDto> getAllFilteredReturn(
             int zid, String user, String superior, String status,
-            String xwh, String fromDate, String toDate, String xcus,
+            String xwh, LocalDate fromDate, LocalDate toDate, String xcus,
             int page, int size, String sortBy, boolean ascending) {
 
 
@@ -129,8 +130,8 @@ public class ReturnService extends CommonServiceImpl<Returnheader, ReturnHeaderI
         if (status != null && !status.isEmpty()) sql.append(" AND p.xstatus = :status");
         if (xwh != null && !xwh.isEmpty()) sql.append(" AND p.xwh = :xwh");
         if (xcus != null && !xcus.isEmpty()) sql.append(" AND p.xcus = :xcus");
-        if (fromDate != null && !fromDate.isEmpty()) sql.append(" AND p.xdate >= :fromDate");
-        if (toDate != null && !toDate.isEmpty()) sql.append(" AND p.xdate <= :toDate");
+        if (fromDate != null ) sql.append(" AND p.xdate >= :fromDate");
+        if (toDate != null ) sql.append(" AND p.xdate <= :toDate");
 
 
         // Count query for total records
@@ -142,8 +143,8 @@ public class ReturnService extends CommonServiceImpl<Returnheader, ReturnHeaderI
         if (status != null && !status.isEmpty()) countQuery.setParameter("status", status);
         if (xwh != null && !xwh.isEmpty()) countQuery.setParameter("xwh", xwh);
         if (xcus != null && !xcus.isEmpty()) countQuery.setParameter("xcus", xcus);
-        if (fromDate != null && !fromDate.isEmpty()) countQuery.setParameter("fromDate", fromDate);
-        if (toDate != null && !toDate.isEmpty()) countQuery.setParameter("toDate", toDate);
+        if (fromDate != null ) countQuery.setParameter("fromDate", fromDate);
+        if (toDate != null ) countQuery.setParameter("toDate", toDate);
 
         long totalRecords = countQuery.getSingleResult();
 
@@ -164,8 +165,8 @@ public class ReturnService extends CommonServiceImpl<Returnheader, ReturnHeaderI
         if (status != null && !status.isEmpty()) query.setParameter("status", status);
         if (xwh != null && !xwh.isEmpty()) query.setParameter("xwh", xwh);
         if (xcus != null && !xcus.isEmpty()) query.setParameter("xcus", xcus);
-        if (fromDate != null && !fromDate.isEmpty()) query.setParameter("fromDate", fromDate);
-        if (toDate != null && !toDate.isEmpty()) query.setParameter("toDate", toDate);
+        if (fromDate != null) query.setParameter("fromDate", fromDate);
+        if (toDate != null) query.setParameter("toDate", toDate);
 
         query.setFirstResult(page * size);
         query.setMaxResults(size);

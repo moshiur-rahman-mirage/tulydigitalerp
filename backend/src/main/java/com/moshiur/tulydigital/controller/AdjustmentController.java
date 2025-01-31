@@ -16,7 +16,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
-import java.util.Date;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.Optional;
 
 @RestController
@@ -115,8 +117,23 @@ public class AdjustmentController extends BaseController<Adjustment, AdjustmentI
         String finalStatus = status.orElse("");
         String allUser = user.orElse("");
         String finalXwh = xwh.orElse("");
-        String finalFromDate = fromDate.orElse("");
-        String finalToDate = toDate.orElse("");
+        LocalDate finalFromDate = fromDate
+                .map(date -> {
+                    try {
+                        return LocalDate.parse(date);
+                    } catch (DateTimeParseException e) {
+                        throw new IllegalArgumentException("Invalid date format for fromDate: " + date);
+                    }
+                }).orElse(null);
+
+        LocalDate finalToDate = toDate
+                .map(date -> {
+                    try {
+                        return LocalDate.parse(date);
+                    } catch (DateTimeParseException e) {
+                        throw new IllegalArgumentException("Invalid date format for toDate: " + date);
+                    }
+                }).orElse(null);
         String finalXcus = xcus.orElse("");
 
         return service.getAdjustmentByFilter(zid, allUser, finalStatus, finalXwh, finalFromDate, finalToDate, finalXcus, xtype, page, size, sortBy, ascending);

@@ -20,7 +20,8 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.core.simple.SimpleJdbcCall;
 import org.springframework.stereotype.Service;
 
-import java.util.Date;
+import java.time.LocalDate;
+
 import java.util.List;
 
 @Service
@@ -56,7 +57,7 @@ public class SalesService extends CommonServiceImpl<SalesHeader, SalesHeaderId> 
 
     public Page<HeaderXcusDto> getSalesByFilter(
             int zid, String user, String status,
-            String xwh, String fromDate, String toDate, String xcus,String xtype,
+            String xwh, LocalDate fromDate, LocalDate toDate, String xcus,String xtype,
             int page, int size, String sortBy, boolean ascending) {
 
         // Build the base SQL query for sales
@@ -72,8 +73,8 @@ public class SalesService extends CommonServiceImpl<SalesHeader, SalesHeaderId> 
         if (status != null && !status.isEmpty()) sql.append(" AND s.xstatussales = :status");
         if (xwh != null && !xwh.isEmpty()) sql.append(" AND s.xwh = :xwh");
         if (xcus != null && !xcus.isEmpty()) sql.append(" AND s.xcus = :xcus");
-        if (fromDate != null && !fromDate.isEmpty()) sql.append(" AND s.xdate >= :fromDate");
-        if (toDate != null && !toDate.isEmpty()) sql.append(" AND s.xdate <= :toDate");
+        if (fromDate != null ) sql.append(" AND s.xdate >= :fromDate");
+        if (toDate != null ) sql.append(" AND s.xdate <= :toDate");
 
         // Count query for total records
         String countQueryStr = sql.toString().replaceFirst("SELECT .* FROM", "SELECT COUNT(s) FROM");
@@ -85,8 +86,8 @@ public class SalesService extends CommonServiceImpl<SalesHeader, SalesHeaderId> 
         if (status != null && !status.isEmpty()) countQuery.setParameter("status", status);
         if (xwh != null && !xwh.isEmpty()) countQuery.setParameter("xwh", xwh);
         if (xcus != null && !xcus.isEmpty()) countQuery.setParameter("xcus", xcus);
-        if (fromDate != null && !fromDate.isEmpty()) countQuery.setParameter("fromDate", fromDate);
-        if (toDate != null && !toDate.isEmpty()) countQuery.setParameter("toDate", toDate);
+        if (fromDate != null ) countQuery.setParameter("fromDate", fromDate);
+        if (toDate != null ) countQuery.setParameter("toDate", toDate);
 
         long totalRecords = countQuery.getSingleResult();
 
@@ -105,8 +106,8 @@ public class SalesService extends CommonServiceImpl<SalesHeader, SalesHeaderId> 
         if (status != null && !status.isEmpty()) query.setParameter("status", status);
         if (xwh != null && !xwh.isEmpty()) query.setParameter("xwh", xwh);
         if (xcus != null && !xcus.isEmpty()) query.setParameter("xcus", xcus);
-        if (fromDate != null && !fromDate.isEmpty()) query.setParameter("fromDate", fromDate);
-        if (toDate != null && !toDate.isEmpty()) query.setParameter("toDate", toDate);
+        if (fromDate != null ) query.setParameter("fromDate", fromDate);
+        if (toDate != null ) query.setParameter("toDate", toDate);
 
         query.setFirstResult(page * size);
         query.setMaxResults(size);
@@ -116,7 +117,7 @@ public class SalesService extends CommonServiceImpl<SalesHeader, SalesHeaderId> 
         return new PageImpl<>(results, PageRequest.of(page, size), totalRecords);
     }
 
-    public HeaderRequest confirm(int zid, String user, String invnum, Date date, String wh, int trnlength) {
+    public HeaderRequest confirm(int zid, String user, String invnum, LocalDate date, String wh, int trnlength) {
         try {
             // Execute the stored procedure
             String callSql = "CALL sales_confirm(?, ?, ?, ?, ?, ?)";

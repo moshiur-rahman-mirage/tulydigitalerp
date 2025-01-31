@@ -2,7 +2,8 @@ package com.moshiur.tulydigital.dto;
 
 import lombok.Data;
 
-import java.util.Date;
+import java.time.LocalDate;
+
 import java.util.List;
 
 @Data
@@ -14,7 +15,7 @@ public class HeaderRequest {
     private String xinvoicenumber;
     private String xstatussales;
 //    private String
-    private Date xdate;
+    private LocalDate xdate;
     private String xstatusdoc;
     private String zauserid;
     private String xorg;

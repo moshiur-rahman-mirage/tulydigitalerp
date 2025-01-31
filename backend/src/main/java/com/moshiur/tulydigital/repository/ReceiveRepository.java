@@ -8,6 +8,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
+
+import java.util.List;
+
 public interface ReceiveRepository extends JpaRepository<Receiveheader, ReceiveHeaderId> {
 
     @Query("SELECT p FROM Receiveheader p " +
@@ -20,6 +24,22 @@ public interface ReceiveRepository extends JpaRepository<Receiveheader, ReceiveH
             "FROM Receiveheader h left JOIN Party c ON h.xcus = c.xcus and h.zid=c.zid " +
             "WHERE h.zid = :zid AND h.xgrnnum = :grnNumber")
     HeaderCusDTO findHeaderWithCustomerName(@Param("zid") int zid, @Param("grnNumber") String grnNumber);
+
+
+
+    @Query("SELECT h, p.xorg, p.xmadd FROM Receiveheader h " +
+            "JOIN Party p ON h.zid=p.zid and h.xcus = p.xcus " +
+            "WHERE h.xdate BETWEEN :startDate AND :endDate " +
+            "AND (:supplierId IS NULL OR h.xcus = :supplierId) " +
+            "AND (:store IS NULL OR h.xwh = :store) " +
+            "AND (:status IS NULL OR h.xstatusgrn = :status)")
+    List<Object[]> findHeadersByDateAndSupplier(
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate,
+            @Param("supplierId") String supplierId,
+            @Param("store") String store,
+            @Param("status") String status
+    );
 
 
 

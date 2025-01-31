@@ -15,7 +15,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.*;
 
 @RestController
@@ -206,8 +208,23 @@ public class PaymentAndCollectionController extends BaseController<PaymentAndCol
         String finalStatus = status.orElse("");
         String allUser = user.orElse("");
         String finalXwh = xwh.orElse("");
-        String finalFromDate = fromDate.orElse("");
-        String finalToDate = toDate.orElse("");
+        LocalDate finalFromDate = fromDate
+                .map(date -> {
+                    try {
+                        return LocalDate.parse(date);
+                    } catch (DateTimeParseException e) {
+                        throw new IllegalArgumentException("Invalid date format for fromDate: " + date);
+                    }
+                }).orElse(null);
+
+        LocalDate finalToDate = toDate
+                .map(date -> {
+                    try {
+                        return LocalDate.parse(date);
+                    } catch (DateTimeParseException e) {
+                        throw new IllegalArgumentException("Invalid date format for toDate: " + date);
+                    }
+                }).orElse(null);
         String finalXcus = xcus.orElse("");
         return service.getPaymentCollectionByFilter(zid, allUser, finalStatus, finalXwh, finalFromDate, finalToDate, finalXcus, xtype, page, size, sortBy, ascending);
     }
@@ -253,7 +270,7 @@ public class PaymentAndCollectionController extends BaseController<PaymentAndCol
         int zid = confirmTrn.getZid();
         String zemail = confirmTrn.getZemail();
         String xtrnnum = confirmTrn.getXtrnxnum();
-        Date xdate = confirmTrn.getXdate();
+        LocalDate xdate = confirmTrn.getXdate();
         String xwh = confirmTrn.getXwh();
         int len = confirmTrn.getLen();
 

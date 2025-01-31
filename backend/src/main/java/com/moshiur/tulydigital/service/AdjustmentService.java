@@ -26,7 +26,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RequestBody;
 
 import java.math.BigDecimal;
-import java.util.Date;
+
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -66,7 +67,7 @@ public class AdjustmentService extends CommonServiceImpl<Adjustment, AdjustmentI
 
     public Page<PayAndReceieveBalanceDto> getAdjustmentByFilter(
             int zid, String user, String status,
-            String xwh, String fromDate, String toDate,
+            String xwh, LocalDate fromDate, LocalDate toDate,
             String xcus, String xtype, int page, int size, String sortBy,
             boolean ascending) {
 
@@ -81,8 +82,8 @@ public class AdjustmentService extends CommonServiceImpl<Adjustment, AdjustmentI
         if (xwh != null && !xwh.isEmpty()) sql.append(" AND a.xwh = :xwh");
         if (xcus != null && !xcus.isEmpty()) sql.append(" AND a.xcus = :xcus");
         if (xtype != null && !xtype.isEmpty()) sql.append(" AND a.xtype = :xtype");
-        if (fromDate != null && !fromDate.isEmpty()) sql.append(" AND a.xdate >= :fromDate");
-        if (toDate != null && !toDate.isEmpty()) sql.append(" AND a.xdate <= :toDate");
+        if (fromDate != null ) sql.append(" AND a.xdate >= :fromDate");
+        if (toDate != null) sql.append(" AND a.xdate <= :toDate");
 
         String countQueryStr = sql.toString().replaceFirst("SELECT .* FROM", "SELECT COUNT(a) FROM");
         TypedQuery<Long> countQuery = entityManager.createQuery(countQueryStr, Long.class);
@@ -92,8 +93,8 @@ public class AdjustmentService extends CommonServiceImpl<Adjustment, AdjustmentI
         if (status != null && !status.isEmpty()) countQuery.setParameter("status", status);
         if (xwh != null && !xwh.isEmpty()) countQuery.setParameter("xwh", xwh);
         if (xcus != null && !xcus.isEmpty()) countQuery.setParameter("xcus", xcus);
-        if (fromDate != null && !fromDate.isEmpty()) countQuery.setParameter("fromDate", fromDate);
-        if (toDate != null && !toDate.isEmpty()) countQuery.setParameter("toDate", toDate);
+        if (fromDate != null ) countQuery.setParameter("fromDate", fromDate);
+        if (toDate != null ) countQuery.setParameter("toDate", toDate);
 
         long totalRecords = countQuery.getSingleResult();
 
@@ -111,8 +112,8 @@ public class AdjustmentService extends CommonServiceImpl<Adjustment, AdjustmentI
         if (status != null && !status.isEmpty()) query.setParameter("status", status);
         if (xwh != null && !xwh.isEmpty()) query.setParameter("xwh", xwh);
         if (xcus != null && !xcus.isEmpty()) query.setParameter("xcus", xcus);
-        if (fromDate != null && !fromDate.isEmpty()) query.setParameter("fromDate", fromDate);
-        if (toDate != null && !toDate.isEmpty()) query.setParameter("toDate", toDate);
+        if (fromDate != null ) query.setParameter("fromDate", fromDate);
+        if (toDate != null ) query.setParameter("toDate", toDate);
 
         query.setFirstResult(page * size);
         query.setMaxResults(size);
@@ -268,3 +269,4 @@ public class AdjustmentService extends CommonServiceImpl<Adjustment, AdjustmentI
         adjustment.setXlineamt(dto.getXlineamt());
     }
 }
+

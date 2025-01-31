@@ -4,7 +4,8 @@ package com.moshiur.tulydigital.dto;
 
 import lombok.Data;
 
-import java.util.Date;
+import java.time.LocalDate;
+
 
 @Data
 public class ConfirmImtorDto {
@@ -12,7 +13,7 @@ public class ConfirmImtorDto {
     String user;
     String xposition;
     String xtornum;
-    Date xdate;
+    LocalDate xdate;
     String xfwh;
     String xtwh;
     String xstatustor;

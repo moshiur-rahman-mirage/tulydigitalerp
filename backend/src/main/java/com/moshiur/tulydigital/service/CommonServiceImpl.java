@@ -326,8 +326,6 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
 
 
     public String confirmRequest(int zid, String user, String position, String wh, String tornum, String request) {
-        System.out.println("Executing procedure with params:");
-        System.out.println("zid: " + zid + ", user: " + user + ", tornum: " + tornum + ", wh: " + wh + ", position " + position);
 
         try {
             // Prepare the SQL query
@@ -478,8 +476,7 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
         try {
             String query = String.format("SELECT %s FROM %s WHERE %s LIKE ? ORDER BY %s DESC LIMIT 1", columnName, tableName, columnName, columnName);
             String likePattern = prefix + "%"; // Match values starting with the prefix
-            System.out.println("Query: " + query);
-            System.out.println("Like Pattern: " + likePattern);
+
 
             // Execute the query
             String latestValue = jdbcTemplate.queryForObject(query, new Object[]{likePattern}, String.class);

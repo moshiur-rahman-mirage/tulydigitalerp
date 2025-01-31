@@ -14,6 +14,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -468,8 +470,23 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
         String finalStatus = status.orElse("");
         String allUser = user.orElse("");
         String finalXwh = xwh.orElse("");
-        String finalFromDate = fromDate.orElse("");
-        String finalToDate = toDate.orElse("");
+        LocalDate finalFromDate = fromDate
+                .map(date -> {
+                    try {
+                        return LocalDate.parse(date);
+                    } catch (DateTimeParseException e) {
+                        throw new IllegalArgumentException("Invalid date format for fromDate: " + date);
+                    }
+                }).orElse(null);
+
+        LocalDate finalToDate = toDate
+                .map(date -> {
+                    try {
+                        return LocalDate.parse(date);
+                    } catch (DateTimeParseException e) {
+                        throw new IllegalArgumentException("Invalid date format for toDate: " + date);
+                    }
+                }).orElse(null);
         String finalXcus = xcus.orElse("");
         return salesService.getSalesByFilter(zid, allUser, finalStatus, finalXwh, finalFromDate, finalToDate, finalXcus, xtype, page, size, sortBy, ascending);
     }
@@ -536,7 +553,7 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
         int zid = confirmGrn.getZid();
         String zemail = confirmGrn.getZemail();
         String xgrnnum = confirmGrn.getXgrnnum();
-        Date xdate = confirmGrn.getXdate();
+        LocalDate xdate = confirmGrn.getXdate();
         String xwh = confirmGrn.getXwh();
         int len = confirmGrn.getLen();
 
