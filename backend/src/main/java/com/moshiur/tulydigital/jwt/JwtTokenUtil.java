@@ -2,6 +2,7 @@ package com.moshiur.tulydigital.jwt;
 
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
@@ -13,7 +14,8 @@ import java.util.function.Function;
 
 @Component
 public class JwtTokenUtil {
-
+    @Value("${security.enabled:true}") // Default to true if property is not set
+    private boolean securityEnabled;
     private final Key key = Keys.secretKeyFor(SignatureAlgorithm.HS256);
     private final long expirationTime = 1000 * 60 * 60 * 10; // 10 hours
 
@@ -33,20 +35,32 @@ public class JwtTokenUtil {
     }
 
     public String extractUsername(String token) {
-        return extractClaim(token, Claims::getSubject);
+        if(!securityEnabled){
+            return "Anonymous";
+        }else{
+            return extractClaim(token, Claims::getSubject);
+        }
+
     }
 
     public List<String> extractRoles(String token) {
+        if (!securityEnabled) {
+            return List.of("ROLE_ANONYMOUS"); // Return a default role when security is disabled
+        }
         Claims claims = extractAllClaims(token);
         return claims.get("roles", List.class);
     }
 
     public boolean validateToken(String token) {
-        try {
-            Jwts.parserBuilder().setSigningKey(key).build().parseClaimsJws(token);
+        if(!securityEnabled){
             return true;
-        } catch (JwtException | IllegalArgumentException e) {
-            return false;
+        }else {
+            try {
+                Jwts.parserBuilder().setSigningKey(key).build().parseClaimsJws(token);
+                return true;
+            } catch (JwtException | IllegalArgumentException e) {
+                return false;
+            }
         }
     }
 
@@ -56,6 +70,10 @@ public class JwtTokenUtil {
     }
 
     private Claims extractAllClaims(String token) {
+        if (!securityEnabled) {
+            // Return empty claims when security is disabled
+            return Jwts.claims();
+        }
         return Jwts.parserBuilder().setSigningKey(key).build().parseClaimsJws(token).getBody();
     }
 }

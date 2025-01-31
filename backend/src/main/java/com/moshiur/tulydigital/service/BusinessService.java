@@ -26,12 +26,30 @@ public class BusinessService {
     }
 
     public Business updateZbusiness(Integer id, Business updatedBusiness) {
-        if (businessRepository.existsById(id)) {
-            updatedBusiness.setZid(id);
-            return businessRepository.save(updatedBusiness);
+        Business businessToModify=businessRepository.findByZid(id);
+        if(businessToModify!=null){
+            businessToModify.setXname(updatedBusiness.getXname());
+            businessToModify.setXimage(updatedBusiness.getXimage());
+            businessToModify.setXbin(updatedBusiness.getXbin());
+            businessToModify.setXtin(updatedBusiness.getXtin());
+            businessToModify.setXmadd(updatedBusiness.getXmadd());
+            return businessRepository.save(businessToModify);
         }
         return null;
     }
+
+
+//    public Business updateZbusines33s(Integer id, Business updatedBusiness) {
+//        return businessRepository.findById(id)
+//                .map(existingBusiness -> {
+//                    // Update fields
+//                    existingBusiness.setName(updatedBusiness.getName());
+//                    existingBusiness.setXimage(updatedBusiness.getXimage());
+//                    // Save the updated entity
+//                    return businessRepository.save(existingBusiness);
+//                })
+//                .orElseThrow(() -> new RuntimeException("Business not found"));
+//    }
 
     public void deleteZbusiness(Integer id) {
         businessRepository.deleteById(id);

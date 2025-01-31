@@ -2,11 +2,14 @@ package com.moshiur.tulydigital.model;
 
 import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Entity
-@Table(name = "zbusiness")
+@Table(name = "business")
 @Data
+
 public class Business extends BaseEntity {
 
     @Id
@@ -16,8 +19,21 @@ public class Business extends BaseEntity {
     private String xtin;
     private String xbin;
     private String xname;
-    @Lob
-    private byte[] ximage;
+    private String ximage;
+
+
+    public Business(){
+
+    }
+
+    public Business(Business other) {
+        this.xname = other.xname;
+        this.xmadd = other.xmadd;
+        this.xtin = other.xtin;
+        this.xbin = other.xbin;
+        this.ximage = other.ximage;
+        // Copy other fields if needed
+    }
 
 
 }

@@ -1,9 +1,11 @@
 package com.moshiur.tulydigital.service;
 
+import com.moshiur.tulydigital.dto.ApiResponse;
 import com.moshiur.tulydigital.dto.HeaderRequest;
 import com.moshiur.tulydigital.dto.PayAndReceieveBalanceDto;
 import com.moshiur.tulydigital.id.AdjustmentId;
 import com.moshiur.tulydigital.model.Adjustment;
+import com.moshiur.tulydigital.model.ApiError;
 import com.moshiur.tulydigital.repository.AdjustmentRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -14,12 +16,16 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.RequestBody;
 
+import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 
@@ -29,6 +35,9 @@ public class AdjustmentService extends CommonServiceImpl<Adjustment, AdjustmentI
 
     @Autowired
     private AdjustmentRepository repository;
+
+    @Autowired
+    private ChangeLogService changeLogService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -139,5 +148,123 @@ public class AdjustmentService extends CommonServiceImpl<Adjustment, AdjustmentI
             e.printStackTrace();
             throw new RuntimeException("Error executing procedure: " + e.getMessage(), e);
         }
+    }
+
+    public ResponseEntity<?> createAdjustment(PayAndReceieveBalanceDto dto){
+        ResponseEntity<?> validationResponse = validateAdjustmentRequest(dto);
+        if (validationResponse != null) {
+            return validationResponse;
+        }
+
+        // Generate a unique transaction number
+        String prefix = dto.getXtype().equals("Supplier") ? "SADJ" : "CADJ";
+        String generatedKey = generateTransactionNumberWithYear("adjustment", "xtrnnumber", prefix, 6, true);
+
+        // Create and save the Adjustment
+        Adjustment adjustment = createAdjustmentFromDto(dto, generatedKey);
+        repository.save(adjustment);
+
+        // Log the creation of the Adjustment
+        changeLogService.logChanges(
+                "current_user", // Replace with actual user ID
+                "adjustment",
+                generatedKey,
+                null, // No row for header
+                null, // Old data is null for POST
+                adjustment
+        );
+
+        ApiResponse response = new ApiResponse(generatedKey, "Adjustment created successfully!");
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
+    }
+
+
+
+    private Adjustment createAdjustmentFromDto(PayAndReceieveBalanceDto dto, String generatedKey) {
+        Adjustment adjustment = new Adjustment();
+        adjustment.setZid(dto.getZid());
+        adjustment.setXtrnnumber(generatedKey);
+        adjustment.setXcus(dto.getXcus());
+        adjustment.setXwh(dto.getXwh());
+        adjustment.setXadjtype(dto.getXadjtype());
+        adjustment.setXlineamt(dto.getXlineamt());
+        adjustment.setXdate(dto.getXdate());
+        adjustment.setXstatus("Open");
+        adjustment.setXstatusap("Open");
+        adjustment.setXnote(dto.getXnote());
+        adjustment.setXref(dto.getXref());
+        adjustment.setXtype(dto.getXtype());
+        return adjustment;
+    }
+
+
+    /**
+     * Validates the Adjustment request.
+     *
+     * @param dto The request containing Adjustment details.
+     * @return ResponseEntity with an error message if validation fails, otherwise null.
+     */
+    private ResponseEntity<?> validateAdjustmentRequest(PayAndReceieveBalanceDto dto) {
+        if (dto.getXlineamt() == null || dto.getXlineamt().compareTo(BigDecimal.ZERO) < 0) {
+            return ResponseEntity.badRequest().body(new ApiError("Please enter a valid amount!"));
+        }
+        if (dto.getXcus() == null || dto.getXcus().isEmpty()) {
+            return ResponseEntity.badRequest().body(new ApiError("Please select a party!"));
+        }
+        return null;
+    }
+
+    public ResponseEntity<?> updateAdjustment(@RequestBody PayAndReceieveBalanceDto dto) {
+        try {
+            // Validate the request
+            ResponseEntity<?> validationResponse = validateAdjustmentRequest(dto);
+            if (validationResponse != null) {
+                return validationResponse;
+            }
+
+            // Retrieve the existing Adjustment
+            String xtrnnumber = dto.getXtrnnumber();
+            Adjustment existingAdjustment = repository.findByZidAndXtrnnumber(dto.getZid(), xtrnnumber);
+            if (existingAdjustment == null) {
+                return ResponseEntity.badRequest().body(new ApiError("Transaction number: " + xtrnnumber + " Not found!"));
+            }
+
+            // Log the old data before updating
+            changeLogService.logChanges(
+                    "current_user", // Replace with actual user ID
+                    "adjustment",
+                    xtrnnumber,
+                    null, // No row for header
+                    existingAdjustment, // Old data
+                    dto // New data
+            );
+
+            // Update the Adjustment fields
+            updateAdjustmentFromDto(existingAdjustment, dto);
+            repository.save(existingAdjustment);
+
+            // Return success response
+            ApiResponse response = new ApiResponse(xtrnnumber, "Adjustment updated successfully!");
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.internalServerError().body(new ApiError("An error occurred while updating Adjustment."));
+        }
+    }
+
+    /**
+     * Updates an existing Adjustment entity from the DTO.
+     *
+     * @param adjustment The existing Adjustment entity.
+     * @param dto        The request containing updated Adjustment details.
+     */
+    private void updateAdjustmentFromDto(Adjustment adjustment, PayAndReceieveBalanceDto dto) {
+        adjustment.setXref(dto.getXref());
+        adjustment.setXnote(dto.getXnote());
+        adjustment.setXwh(dto.getXwh());
+        adjustment.setXcus(dto.getXcus());
+        adjustment.setXadjtype(dto.getXadjtype());
+        adjustment.setXdate(dto.getXdate());
+        adjustment.setXlineamt(dto.getXlineamt());
     }
 }
