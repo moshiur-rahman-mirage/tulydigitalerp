@@ -72,7 +72,7 @@ export const menuitems = [
       {
         title: "Date Wise Purchase Report",
         submenu: [
-          { title: "Purchase", to: "/home/reports/purchase/date-wise-purchase" },
+          { title: "Purchase", to: "/home/report/purchase/dateWisePurchaseReport" },
           { title: "Payment", to: "/home/reports/purchase/date-wise-payment" },
           { title: "Purchase Return", to: "/home/reports/purchase/date-wise-return" },
           { title: "Supplier Ledger", to: "/home/reports/purchase/supplier-ledger" },

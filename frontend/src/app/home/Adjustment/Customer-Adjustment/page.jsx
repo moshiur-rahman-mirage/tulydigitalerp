@@ -110,6 +110,7 @@ export default function Receivable() {
     setFilters((prevFilters) => ({
       ...prevFilters,
       [field]: value,
+      // xtype:"Customer"
     }));
   };
 

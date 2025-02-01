@@ -1,6 +1,9 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { menuitems } from "@/app/utils/menuitems"; // Update path as needed
+import SearchIcon from '@mui/icons-material/SearchOutlined';
+
+
 import {
   TextField,
   Box,
@@ -8,6 +11,7 @@ import {
   List,
   ListItem,
   Collapse,
+  InputAdornment,
 } from "@mui/material";
 import {
   ExpandLess,
@@ -50,58 +54,46 @@ export default function SideNav() {
     return items.map((item, index) => (
       <Box key={`${item.title}-${index}`} sx={{ py: 1 }}>
         <ListItem
-          button="true"
-          onClick={() =>
-            item.submenu?.length > 0 ? toggleSubmenu(item.title) : null
-          }
+          button={!!item.submenu?.length}
+          component={item.submenu?.length ? "div" : Link}
+          href={item.submenu?.length ? undefined : item.to}
+          onClick={() => item.submenu?.length > 0 && toggleSubmenu(item.title)}
           sx={{
             px: 2,
-            justifyContent: "space-between",
             display: "flex",
-            transition: "background-color 0.3s ease, padding 0.4s ease",
+            justifyContent: "space-between",
+            alignItems: "center",
+            transition: "all 0.3s ease",
+            "&:hover": {
+              backgroundColor: "#f5f5f5",
+            },
+            cursor: "pointer",
           }}
           disableGutters
         >
-          <Link
-            href={item.submenu?.length > 0 ? "#" : item.to}
-            passHref
-            legacyBehavior
-          >
-            <a
-              className="text-gray-800 hover:text-blue-600 font-semibold fullWidth"
-              onClick={(e) => {
-                if (item.submenu?.length > 0) {
-                  e.preventDefault();
-                }
-              }}
-              style={{
-                textDecoration: "none",
-                fontWeight: 500,
-                transition: "color 0.3s ease",
-                color: expandedMenus[item.title] ? "#6376f5" : "#374151",
-                display: "flex",
-                alignItems: "center",
-                
-              }}
-            >
-              {item.icon && (
-                <img
-                  src={item.icon}
-                  alt={`${item.title} icon`}
-                  style={{ width: "18px", marginRight: "10px" }}
-                />
-              )}
-              {item.title}
-            </a>
-          </Link>
-          {item.submenu?.length > 0 && (
+          <Box sx={{ display: "flex", alignItems: "center", flexGrow: 1 }}>
+            {item.icon && (
+              <img
+                src={item.icon}
+                alt={`${item.title} icon`}
+                style={{ width: "18px", marginRight: "10px" }}
+              />
+            )}
             <Typography
+              component="span"
               sx={{
-                cursor: "pointer",
-                color: "#6B7280",
-                "&:hover": { color: "#2563EB" },
+                fontWeight: 500,
+                color: expandedMenus[item.title] ? "#6376f5" : "#374151",
+                "&:hover": {
+                  color: "#2563EB",
+                },
               }}
             >
+              {item.title}
+            </Typography>
+          </Box>
+          {item.submenu?.length > 0 && (
+            <Typography sx={{ color: "#6B7280" }}>
               {expandedMenus[item.title] ? (
                 <ExpandMore />
               ) : (
@@ -110,15 +102,15 @@ export default function SideNav() {
             </Typography>
           )}
         </ListItem>
+
+        {/* Keep existing Collapse component */}
         {item.submenu && (
           <Collapse
             in={expandedMenus[item.title]}
             timeout={{ enter: 400, exit: 300 }}
             unmountOnExit
           >
-            <Box sx={{ pl: 4, mt: 1, transition: "all 0.4s ease" }}>
-              {renderMenu(item.submenu)}
-            </Box>
+            <Box sx={{ pl: 4, mt: 1 }}>{renderMenu(item.submenu)}</Box>
           </Collapse>
         )}
       </Box>
@@ -141,7 +133,7 @@ export default function SideNav() {
       }}
     >
       {/* Search Input */}
-      <Box
+      {/* <Box
         sx={{
           px: 2,
           py: 2,
@@ -170,8 +162,41 @@ export default function SideNav() {
               },
           }}
         />
+      </Box> */}
+      <Box
+        sx={{
+          height: 64, // Match breadcrumb height
+          display: "flex",
+          alignItems: "center",
+          px: 2,
+          borderBottom: 1,
+          borderColor: "divider",
+          position: "sticky",
+          top: 0,
+          backgroundColor: "background.paper",
+          zIndex: 1,
+        }}
+      >
+        <TextField
+          fullWidth
+          size="small"
+          placeholder="Search..."
+          InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <SearchIcon fontSize="small" />
+              </InputAdornment>
+            ),
+            sx: {
+              borderRadius: 1,
+              "& input": {
+                py: 1.2,
+                fontSize: "0.875rem",
+              },
+            },
+          }}
+        />
       </Box>
-
       {/* Menu Items */}
       <Box>
         {filteredItems.length > 0 ? (
