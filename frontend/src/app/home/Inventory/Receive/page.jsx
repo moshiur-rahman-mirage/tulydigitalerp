@@ -20,9 +20,13 @@ import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
 import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
 import { handleSearch } from "@/app/utils/handleSearch";
 import ReceiveModal from "./ReceiveModal";
+import { useAuth } from "@/app/utils/authProvider";
 
 export default function Receive() {
-  const zid = localStorage.getItem("zid");
+  // const zid = localStorage.getItem("zid");
+
+  const {authData} = useAuth()
+  const zid=authData.zid;
   const supplierRef = useRef(null);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -61,6 +65,7 @@ export default function Receive() {
     { header: "Name", field: "xorg" },
     { header: "Address", field: "xmadd" },
   ];
+
   const [dropdownPosition, setDropdownPosition] = useState({
     top: 0,
     left: 0,
@@ -242,7 +247,7 @@ export default function Receive() {
           onChange={(e) => {
             handleFilterChange("xcus", e.target.value);
             const query = e.target.value;
-            const apiSearchUrl = `api/parties/common/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xphone,xcontact`;
+            const apiSearchUrl = `api/parties/common/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xcontact&where=xtype&value=Supplier`;
             handleSearch(
               e.target.value,
               apiSearchUrl,

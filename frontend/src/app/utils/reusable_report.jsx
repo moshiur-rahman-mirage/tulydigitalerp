@@ -1,0 +1,589 @@
+"use client";
+
+import React, { useState, useEffect, useMemo, useRef, useCallback, useLayoutEffect } from "react";
+import {
+  Box,
+  Typography,
+  Grid,
+  Button,
+  Paper,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+  MenuItem,
+  FormControl,
+  InputLabel,
+  Select,
+  Pagination,
+} from "@mui/material";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
+import { utils, writeFile } from "xlsx";
+import jsPDF from "jspdf";
+import "jspdf-autotable";
+import axiosInstance from "@/app/utils/axiosInstance";
+import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
+import DynamicDropdown from "../ui/components/DynamicDropdown";
+import { handleSearch } from "./handleSearch";
+import { useAuth } from "./authProvider";
+import _ from "lodash";
+
+// Styling constants for consistent UI
+const borderColor = "#e0e0e0";
+const headerBgColor = "#f0f2ff";
+const rowHoverColor = "#f8f9fa";
+
+const ReusableReport = ({
+  apiUrl,
+  title = "Report",
+  excelFileName = "report.xlsx",
+  pdfFileName = "report.pdf",
+  headerFields,
+  detailFields,
+  party,
+  partyConfig,
+}) => {
+  const { authData } = useAuth();
+  const zid = authData.zid;
+  
+  // State management
+  const [data, setData] = useState([]);
+  const [currentPage, setCurrentPage] = useState(0);
+  const [pageInfo, setPageInfo] = useState(null);
+  const [pageSize, setPageSize] = useState(10);
+  const [localSearch, setLocalSearch] = useState("");
+  const [supDropdownOpen, setSupDropdownOpen] = useState(false);
+  const [searchResults, setSearchResults] = useState([]);
+  const supplierRef = useRef(null);
+		   
+			
+			 
+	 
+
+  // Filter state with default dates
+  const [filters, setFilters] = useState({
+    fromDate: new Date(),
+    toDate: new Date(),
+    store: "",
+    supplier: "",
+    grnStatus: "",
+  });
+
+  const fetchData = useCallback(async () => {
+    try {
+      const params = {
+        startDate: filters.fromDate.toISOString().split("T")[0],
+        endDate: filters.toDate.toISOString().split("T")[0],
+        store: filters.store,
+        supplierId: filters.supplier,
+        status: filters.grnStatus,
+        page: currentPage,
+        size: pageSize,
+      };
+
+
+		 
+      const response = await axiosInstance.get(apiUrl, { params });
+				 
+																  
+		 
+      const responseData = response.data;
+      
+      setData(responseData.content || []);
+      setPageInfo(responseData.page || {});
+    } catch (error) {
+      console.error("Error fetching data:", error);
+    }
+  }, [filters, currentPage, pageSize, apiUrl]);
+
+  // Data fetch effect
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  // Search handler with debouncing
+  const handleSearchChange = useMemo(
+    () =>
+      _.debounce((query) => {
+        const apiSearchUrl = `api/parties/common/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xcontact&where=xtype&value=${party}`;
+        handleSearch(
+          query,
+          apiSearchUrl,
+          partyConfig,
+          setSearchResults,
+          setSupDropdownOpen,
+          supplierRef,
+          { zid }
+        );
+      }, 300),
+    [zid, party, partyConfig]
+  );
+
+  const filteredData = useMemo(() => {
+    if (!localSearch) return data;
+    
+    const searchTerm = localSearch.toLowerCase();
+    
+    return data.filter((record) => {
+      // Check header fields
+					   
+      const headerMatch = headerFields?.some((field) => {
+        const value = record[field.key];
+        return value?.toString().toLowerCase().includes(searchTerm);
+      });
+      
+      const detailMatch = record.details?.some((detail) =>
+					   
+						 
+									   
+        detailFields?.some((field) => {
+          const value = detail[field.key];
+					
+          return value?.toString().toLowerCase().includes(searchTerm);
+        })
+			
+      );
+      
+      return headerMatch || detailMatch;
+    });
+														   
+					
+  }, [data, localSearch, headerFields, detailFields]);
+
+  // Export handlers
+  const exportToPDF = useCallback(() => {
+    const doc = new jsPDF();
+    
+    filteredData.forEach((record, index) => {
+      if (index > 0) doc.addPage();
+
+      // Header table
+																 
+																		  
+
+      doc.autoTable({
+        head: [headerFields.map((f) => f.label)],
+        body: [headerFields.map((f) => record[f.key])],
+        theme: "grid",
+      });
+
+      // Detail table
+      if (record.details?.length > 0) {
+
+
+        doc.autoTable({
+          startY: doc.lastAutoTable.finalY + 10,
+          head: [detailFields.map((f) => f.label)],
+          body: record.details.map((detail) =>
+            detailFields.map((f) => detail[f.key])
+          ),
+          theme: "grid",
+        });
+      }
+    });
+
+    doc.save(pdfFileName);
+  }, [filteredData, headerFields, detailFields, pdfFileName]);
+
+  const exportToExcel222 = useCallback(() => {
+    const headerWs = utils.json_to_sheet(
+      filteredData.map((record) =>
+					   
+        headerFields.reduce((obj, field) => {
+          obj[field.label] = record[field.key];
+          return obj;
+        }, {})
+      )
+    );
+
+    const detailWs = utils.json_to_sheet(
+      filteredData.flatMap((record) =>
+        (record.details || []).map((detail) =>
+						 
+          detailFields.reduce((obj, field) => {
+            obj[field.label] = detail[field.key];
+            return obj;
+          }, {})
+        )
+      )
+    );
+
+    const wb = utils.book_new();
+    utils.book_append_sheet(wb, headerWs, "Headers");
+    utils.book_append_sheet(wb, detailWs, "Details");
+    writeFile(wb, excelFileName);
+  }, [filteredData, headerFields, detailFields, excelFileName]);
+
+					   
+  const exportToExcel = useCallback(() => {
+    // Create combined data structure
+    const flattenedData = filteredData.flatMap(record => {
+      const headerData = headerFields.reduce((obj, field) => {
+        obj[field.label] = record[field.key];
+        return obj;
+      }, {});
+  
+      // If no details, return just header data with empty detail columns
+      if (!record.details || record.details.length === 0) {
+        const emptyDetails = detailFields.reduce((obj, field) => {
+          obj[field.label] = '';
+          return obj;
+        }, {});
+        return [{ ...headerData, ...emptyDetails }];
+      }
+  
+      // Combine header data with each detail
+      return record.details.map(detail => {
+        const detailData = detailFields.reduce((obj, field) => {
+          const value = detail[field.key];
+          obj[field.label] = typeof value === 'number' ? 
+            Number(value.toFixed(2)) : 
+            value;
+          return obj;
+        }, {});
+        
+        return { ...headerData, ...detailData };
+      });
+    });
+  
+    // Create worksheet with combined columns
+    const combinedFields = [
+      ...headerFields.map(f => f.label),
+      ...detailFields.map(f => f.label)
+    ];
+  
+    const ws = utils.json_to_sheet(flattenedData, {
+      header: combinedFields
+    });
+  
+    // Add auto-filter to all columns
+    const range = utils.decode_range(ws['!ref']);
+    ws['!autofilter'] = { ref: utils.encode_range(range) };
+  
+    // Set column widths based on content
+    const colWidths = combinedFields.map((_, colIndex) => {
+      const maxWidth = flattenedData.reduce((max, row) => {
+        const value = row[combinedFields[colIndex]]?.toString() || '';
+        return Math.max(max, value.length);
+      }, combinedFields[colIndex].length);
+      
+      return { wch: Math.min(Math.max(maxWidth + 2, 10), 30) };
+    });
+    
+    ws['!cols'] = colWidths;
+  
+    // Create workbook and save
+    const wb = utils.book_new();
+    utils.book_append_sheet(wb, ws, "Report Data");
+    writeFile(wb, excelFileName);
+  }, [filteredData, headerFields, detailFields, excelFileName]);								
+								  
+								  
+
+  return (
+    <LocalizationProvider dateAdapter={AdapterDateFns}>
+      <Box sx={{ p: 3, bgcolor: "#fff", minHeight: "100vh" }}>
+        {/* Header Section */}
+        <Box sx={{ display: "flex", justifyContent: "space-between", mb: 3 }}>
+          <Typography variant="h5" fontWeight="bold" color="textPrimary">
+            {title}
+          </Typography>
+          <Box>
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={exportToExcel}
+              sx={{ mr: 1 }}
+            >
+              Excel
+            </Button>
+            <Button variant="contained" color="secondary" onClick={exportToPDF}>
+              PDF
+            </Button>
+          </Box>
+        </Box>
+
+        {/* Filter Controls */}
+        <FilterControls
+
+							 
+          filters={filters}
+								   
+          setFilters={setFilters}
+          supplierRef={supplierRef}
+          supDropdownOpen={supDropdownOpen}
+          setSupDropdownOpen={setSupDropdownOpen}
+          searchResults={searchResults}
+          handleSearchChange={handleSearchChange}
+          partyConfig={partyConfig}
+          zid={zid}
+          party={party}
+          handleSearch={handleSearch}
+          setCurrentPage={setCurrentPage}
+          fetchData={fetchData}
+													 
+									
+        />
+
+        {/* Pagination & Search Controls */}
+        <ControlBar
+          pageSize={pageSize}
+          setPageSize={setPageSize}
+          localSearch={localSearch}
+          setLocalSearch={setLocalSearch}
+										
+			  
+        />
+
+        {filteredData.length === 0 ? (
+          <Typography variant="body1">No records found.</Typography>
+        ) : (
+          filteredData.map((record, index) => (
+            <ReportItem
+              key={`report-${index}-${record.xgrnnum}`}
+              record={record}
+              headerFields={headerFields}											
+              detailFields={detailFields}
+            />
+          ))
+        )}
+
+        {/* Pagination */}
+        {pageInfo?.totalPages > 1 && (
+          <Box sx={{ display: "flex", justifyContent: "center", mt: 2 }}>
+            <Pagination
+              count={pageInfo.totalPages}
+              page={currentPage + 1}
+              onChange={(e, value) => setCurrentPage(value - 1)}
+              color="primary"
+            />
+          </Box>
+        )}
+      </Box>
+    </LocalizationProvider>
+  );
+};
+
+// Sub-components for better code organization
+const FilterControls = ({
+  filters,
+  setFilters,
+  supplierRef,
+  supDropdownOpen,
+  setSupDropdownOpen,
+  searchResults,
+  handleSearchChange,
+  partyConfig,
+  zid,
+  party,
+  handleSearch,
+  setCurrentPage,
+  fetchData,
+}) => {
+  const handleResultClick = useCallback(
+    (result) => {
+      setFilters((prev) => ({ ...prev, supplier: result.xcus }));
+      setSupDropdownOpen(false);
+    },
+    [setFilters, setSupDropdownOpen]
+  );
+
+
+  const [dropdownPosition, setDropdownPosition] = useState({
+    top: 0,
+    left: 0,
+    width: 0,
+  });
+
+  useLayoutEffect(() => {
+    const handlePositionUpdate = () => {
+      if (supplierRef.current) {
+        const triggerRect = supplierRef.current.getBoundingClientRect();
+        const parentScrollTop =
+          document.documentElement.scrollTop || document.body.scrollTop;
+        const parentScrollLeft =
+          document.documentElement.scrollLeft || document.body.scrollLeft;
+
+        if (triggerRect) {
+          setDropdownPosition({
+            top: parentScrollTop + triggerRect.bottom,
+            left: parentScrollLeft + triggerRect.left,
+            width: triggerRect.width + 300,
+          });
+        }
+      }
+    };
+
+    handlePositionUpdate();
+
+    window.addEventListener("resize", handlePositionUpdate);
+    window.addEventListener("scroll", handlePositionUpdate);
+
+    return () => {
+      window.removeEventListener("resize", handlePositionUpdate);
+      window.removeEventListener("scroll", handlePositionUpdate);
+    };
+  }, [filters.xcus]);
+
+  return (
+    <Box sx={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 2, mb: 3 }}>
+      <DatePicker
+        label="From Date"
+        value={filters.fromDate}
+        onChange={(newValue) => setFilters((prev) => ({ ...prev, fromDate: newValue }))}
+        sx={{ width: "100%" }}
+        slotProps={{ textField: { size: "small" } }}
+      />
+      <DatePicker
+        label="To Date"
+        value={filters.toDate}
+        onChange={(newValue) => setFilters((prev) => ({ ...prev, toDate: newValue }))}
+        sx={{ width: "100%" }}
+        slotProps={{ textField: { size: "small" } }}
+      />
+      <XcodesDropdown
+        id="store"
+        label="Store"
+        type="Store"
+        onSelect={(value) => setFilters((prev) => ({ ...prev, store: value }))}
+        value={filters.store}
+      />
+      
+      <DynamicDropdown
+        isOpen={supDropdownOpen}
+        onClose={() => setSupDropdownOpen(false)}
+        triggerRef={supplierRef}
+        data={searchResults}
+        headers={partyConfig.map((config) => config.header)}
+        onSelect={handleResultClick}
+        dropdownWidth={800}
+        dropdownHeight={400}
+        dropdownPosition={dropdownPosition}
+      />
+      
+      <TextField
+        ref={supplierRef}
+        label="Supplier Code"
+        value={filters.supplier}
+        onChange={(e) => {
+          setFilters((prev) => ({ ...prev, supplier: e.target.value }));
+          handleSearchChange(e.target.value);
+        }}
+        variant="outlined"
+        size="small"
+        fullWidth
+      />
+
+      <XcodesDropdown
+        id="status"
+        label="Status"
+        type="Status"
+        onSelect={(value) => setFilters((prev) => ({ ...prev, grnStatus: value }))}
+        value={filters.grnStatus}
+      />
+      
+      {/* <Button
+        variant="contained"
+        color="success"
+        onClick={() => {
+          setCurrentPage(0);
+          fetchData();
+        }}
+        sx={{ height: "40px" }}
+      >
+        Generate
+      </Button> */}
+    </Box>
+  );
+};
+
+const ControlBar = ({ pageSize, setPageSize, localSearch, setLocalSearch }) => (
+  <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
+    <FormControl variant="outlined" size="small" sx={{ width: "150px" }}>
+      <InputLabel>Entries per page</InputLabel>
+      <Select
+        value={pageSize}
+        onChange={(e) => setPageSize(e.target.value)}
+        label="Entries per page"
+      >
+        {[10, 20, 50, 100].map((size) => (
+          <MenuItem key={size} value={size}>{size}</MenuItem>
+        ))}
+      </Select>
+    </FormControl>
+
+    <TextField
+      label="Search in results"
+      value={localSearch}
+      onChange={(e) => setLocalSearch(e.target.value)}
+      variant="outlined"
+      size="small"
+      sx={{ width: "300px" }}
+    />
+  </Box>
+);
+
+const ReportItem = React.memo(({ record, headerFields, detailFields }) => (
+  <Box sx={{ mb: 2, border: `1px solid ${borderColor}`, borderRadius: 1, overflow: "hidden" }}>
+    {/* Header Section */}
+    <Box sx={{ p: 2, bgcolor: headerBgColor, borderBottom: `1px solid ${borderColor}` }}>
+      <Grid container spacing={2}  columns={10}>
+        {headerFields.map((field) => (
+          <Grid item xs={2} key={field.key}>
+            <Typography variant="subtitle2">
+              <strong>{field.label}:</strong> {record[field.key]}
+            </Typography>
+          </Grid>
+        ))}
+      </Grid>
+    </Box>
+
+    {/* Details Table */}
+    {record.details?.length > 0 && (
+      <TableContainer component={Paper} elevation={0}>
+        <Table size="small">
+          <TableHead>
+            <TableRow sx={{ bgcolor: headerBgColor }}>
+              {detailFields.map((field) => (
+                <TableCell
+                  key={field.key}
+                  sx={{ fontWeight: 600 }}
+                  align={["Qty GRN", "Rate", "Line Amount"].includes(field.label) ? "right" : "left"}
+                >
+                  {field.label}
+                </TableCell>
+              ))}
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {record.details.map((detail, idx) => (
+              <TableRow
+                key={`${record.xgrnnum}-detail-${idx}`}
+                hover
+                sx={{ "&:hover": { bgcolor: rowHoverColor } }}
+              >
+                {detailFields.map((field) => (
+                  <TableCell
+                    key={`${field.key}-${idx}`}
+                    align={["Qty GRN", "Rate", "Line Amount"].includes(field.label) ? "right" : "left"}
+                  >
+                    {typeof detail[field.key] === "number"
+                      ? detail[field.key].toFixed(2)
+                      : detail[field.key]}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
+    )}
+  </Box>
+));
+
+export default ReusableReport;
