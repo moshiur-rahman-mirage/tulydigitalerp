@@ -15,6 +15,7 @@ import com.moshiur.tulydigital.service.CommonService;
 import com.moshiur.tulydigital.service.ReceiveService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -462,7 +463,7 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
 
 
 
-    @GetMapping("/date-wise-report")
+    @GetMapping("/date-wise-reportold")
     public ResponseEntity<List<HeaderResponse>> getDetailedReport(
             @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate startDate,
             @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate endDate,
@@ -470,9 +471,27 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
             @RequestParam(required = false) String store,
             @RequestParam(required = false) String status
     ) {
-        System.out.println(TimeZone.getDefault().getID());
         return ResponseEntity.ok(
-                service.generateReport(startDate, endDate, supplierId,store,status)
+                service.generateReport2(startDate, endDate, supplierId,store,status)
         );
     }
+
+
+
+
+
+    @GetMapping("/date-wise-report")
+    public ResponseEntity<Page<HeaderResponse>> getPagedDetailedReport(
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate startDate,
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate endDate,
+            @RequestParam(required = false) String supplierId,
+            @RequestParam(required = false) String store,
+            @RequestParam(required = false) String status,
+            Pageable pageable
+    ) {
+        Page<HeaderResponse> reportPage = service.generateReport(startDate, endDate, supplierId, store, status, pageable);
+        return ResponseEntity.ok(reportPage);
+    }
+
+
 }

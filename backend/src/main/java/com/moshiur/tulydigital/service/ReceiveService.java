@@ -186,8 +186,8 @@ import java.util.stream.Collectors;
 
 
 
-    public List<HeaderResponse> generateReport(LocalDate startDate, LocalDate endDate, String supplierId, String store, String status) {
-        List<Object[]> headersWithSupplier = repository.findHeadersByDateAndSupplier(
+    public List<HeaderResponse> generateReport2(LocalDate startDate, LocalDate endDate, String supplierId, String store, String status) {
+        List<Object[]> headersWithSupplier = repository.findHeadersByDateAndSupplier2(
                 startDate, endDate, supplierId,store,status
         );
 
@@ -198,10 +198,79 @@ import java.util.stream.Collectors;
                     String supplierName = (String) result[1];
                     String supplierAddress = (String) result[2];
 
+                    HeaderResponse response = convertToHeaderResponse2(header);
+                    response.setXcusdesc(supplierName);
+                    response.setXmadd(supplierAddress);
+
+                    List<Object[]> details = detailRepository.findDetailsByHeader(
+                            header.getXgrnnum(), header.getZid()
+                    );
+                    response.setDetails(convertToDetailResponses2(details));
+                    return response;
+                })
+                .collect(Collectors.toList());
+    }
+
+
+    private HeaderResponse convertToHeaderResponse2(Receiveheader header) {
+        HeaderResponse response = new HeaderResponse();
+        response.setXgrnnum(header.getXgrnnum());
+        response.setXstatusgrn(header.getXstatusgrn());
+        response.setXdate(header.getXdate());
+        response.setXcus(header.getXcus());
+        response.setXref(header.getXref());
+        response.setXnote(header.getXnote());
+        response.setXwh(header.getXwh());
+        response.setZid(header.getZid());
+        return response;
+    }
+
+    private List<DetailResponse> convertToDetailResponses2(List<Object[]> detailsWithDesc) {
+        return detailsWithDesc.stream()
+                .map(result -> {
+                    Receivedetail detail = (Receivedetail) result[0];
+                    String xdesc = (String) result[1]; // Product description
+                    String xunitpur = (String) result[2];
+                    DetailResponse detailResponse = new DetailResponse();
+                    detailResponse.setXitem(detail.getXitem());
+                    detailResponse.setXdesc(xdesc); // Set product description
+                    detailResponse.setXqtygrn(detail.getXqtygrn());
+                    detailResponse.setXunitpur(xunitpur);
+                    detailResponse.setXrate(detail.getXrate());
+                    detailResponse.setXlineamt(detail.getXlineamt());
+                    return detailResponse;
+                })
+                .collect(Collectors.toList());
+    }
+
+
+
+
+
+
+
+    public Page<HeaderResponse> generateReport(LocalDate startDate, LocalDate endDate,
+                                               String supplierId, String store, String status,
+                                               Pageable pageable) {
+        // Assuming your repository now supports pagination by accepting a Pageable parameter.
+        Page<Object[]> headersWithSupplier = repository.findHeadersByDateAndSupplier(
+                startDate, endDate, supplierId, store, status, pageable
+        );
+
+        // Map the header results to HeaderResponse DTOs and fetch the details for each header.
+        List<HeaderResponse> headerResponses = headersWithSupplier.stream()
+                .map(result -> {
+                    // Extract the header and supplier info from the query result
+                    Receiveheader header = (Receiveheader) result[0];
+                    String supplierName = (String) result[1];
+                    String supplierAddress = (String) result[2];
+
                     HeaderResponse response = convertToHeaderResponse(header);
                     response.setXcusdesc(supplierName);
                     response.setXmadd(supplierAddress);
 
+                    // Fetch the details for this header. If you need to support pagination here, you'll
+                    // need a similar approach on the detailRepository.
                     List<Object[]> details = detailRepository.findDetailsByHeader(
                             header.getXgrnnum(), header.getZid()
                     );
@@ -209,20 +278,20 @@ import java.util.stream.Collectors;
                     return response;
                 })
                 .collect(Collectors.toList());
-    }
 
+        // Return a Page of HeaderResponse objects.
+        return new PageImpl<>(headerResponses, pageable, headersWithSupplier.getTotalElements());
+    }
 
     private HeaderResponse convertToHeaderResponse(Receiveheader header) {
         HeaderResponse response = new HeaderResponse();
         response.setXgrnnum(header.getXgrnnum());
-        response.setXstatusdoc(header.getXstatusgrn()); // Assuming xstatusgrn is the status
+        response.setXstatusgrn(header.getXstatusgrn());
         response.setXdate(header.getXdate());
         response.setXcus(header.getXcus());
         response.setXref(header.getXref());
         response.setXnote(header.getXnote());
         response.setXwh(header.getXwh());
-        response.setXstatus(header.getXstatusap()); // Assuming xstatusap is the status
-        response.setXlineamt(header.getXdiscf()); // Assuming xdiscf is the line amount
         response.setZid(header.getZid());
         return response;
     }
@@ -235,7 +304,7 @@ import java.util.stream.Collectors;
                     String xunitpur = (String) result[2];
                     DetailResponse detailResponse = new DetailResponse();
                     detailResponse.setXitem(detail.getXitem());
-                    detailResponse.setXdesc(xdesc); // Set product description
+                    detailResponse.setXdesc(xdesc);
                     detailResponse.setXqtygrn(detail.getXqtygrn());
                     detailResponse.setXunitpur(xunitpur);
                     detailResponse.setXrate(detail.getXrate());
