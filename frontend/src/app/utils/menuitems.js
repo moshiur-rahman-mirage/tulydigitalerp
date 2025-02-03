@@ -69,11 +69,12 @@ export const menuitems = [
     title: "Reports",
     icon: "/icons/warehouse.png",
     submenu: [
+      
       { title: "Date Wise Purchase", to: "/home/report/dateWisePurchaseReport" },
-      { title: "Date Wise Payment", to: "/home/reports/date-wise-payment" },
+      { title: "Date Wise Payment", to: "/home/report/dateWisePayment" },
       { title: "Date Wise Purchase Return", to: "/home/reports/date-wise-return" },
       { title: "Date Wise Supplier Ledger", to: "/home/reports/supplier-ledger" },
-      { title: "Sales", to: "/home/report/Sales" },
+      
 
       {
         title: "Date Wise Sales Report",

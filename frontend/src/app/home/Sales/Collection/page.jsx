@@ -110,6 +110,7 @@ export default function Collection() {
     setFilters((prevFilters) => ({
       ...prevFilters,
       [field]: value,
+      xtype:"Collection"
     }));
   };
 

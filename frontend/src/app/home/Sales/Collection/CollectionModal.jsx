@@ -43,7 +43,7 @@ export default function CollectionModal({ onClose, trnData, trnNumber }) {
   const itemRefs = useRef([]);
   const [searchResults, setSearchResults] = useState([]);
   const [itemDropdownPositions, setItemDropdownPositions] = useState({});
-  const today = new Date().toISOString().split("T")[0];
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
 
   const [formData, setFormData] = useState({
     heading: {
@@ -331,8 +331,8 @@ console.log(formData)
           },
         }
       );
-
-      const createdTrnNumber = response.data;
+      console.log(response)
+      const createdTrnNumber = response.data.xtrnnumber;
 
       setFormData((prevFormData) => ({
         ...prevFormData,
@@ -345,7 +345,7 @@ console.log(formData)
       setAlertInfo({
         open: true,
         severity: "success",
-        message: `Collection: ${response.data} ${trnNumber ? 'Updated' : 'Created'}.`,
+        message: `Collection: ${response.data.xtrnnumber} ${trnNumber ? 'Updated' : 'Created'}.`,
       });
 
 

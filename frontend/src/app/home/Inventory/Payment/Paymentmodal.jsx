@@ -43,7 +43,7 @@ export default function PaymentModal({ onClose, trnData, trnNumber }) {
   const itemRefs = useRef([]);
   const [searchResults, setSearchResults] = useState([]);
   const [itemDropdownPositions, setItemDropdownPositions] = useState({});
-  const today = new Date().toISOString().split("T")[0];
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
 
   const [formData, setFormData] = useState({
     heading: {

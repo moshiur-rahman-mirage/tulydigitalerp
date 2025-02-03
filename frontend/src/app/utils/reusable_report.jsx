@@ -1,6 +1,13 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef, useCallback, useLayoutEffect } from "react";
+import React, {
+  useState,
+  useEffect,
+  useMemo,
+  useRef,
+  useCallback,
+  useLayoutEffect,
+} from "react";
 import {
   Box,
   Typography,
@@ -50,7 +57,7 @@ const ReusableReport = ({
 }) => {
   const { authData } = useAuth();
   const zid = authData.zid;
-  
+
   // State management
   const [data, setData] = useState([]);
   const [currentPage, setCurrentPage] = useState(0);
@@ -60,10 +67,12 @@ const ReusableReport = ({
   const [supDropdownOpen, setSupDropdownOpen] = useState(false);
   const [searchResults, setSearchResults] = useState([]);
   const supplierRef = useRef(null);
-		   
-			
-			 
-	 
+
+  const isNumericHeader = (label) =>
+    ["Amount", "Total", "Qty", "Price"].some((term) => label.includes(term));
+
+  const formatCellValue = (value) =>
+    typeof value === "number" ? value.toFixed(2) : value;
 
   // Filter state with default dates
   const [filters, setFilters] = useState({
@@ -86,14 +95,10 @@ const ReusableReport = ({
         size: pageSize,
       };
 
-
-		 
       const response = await axiosInstance.get(apiUrl, { params });
-				 
-																  
-		 
+
       const responseData = response.data;
-      
+
       setData(responseData.content || []);
       setPageInfo(responseData.page || {});
     } catch (error) {
@@ -124,166 +129,140 @@ const ReusableReport = ({
     [zid, party, partyConfig]
   );
 
+  // const filteredData = useMemo(() => {
+  //   if (!localSearch) return data;
+
+  //   const searchTerm = localSearch.toLowerCase();
+
+  //   return data.filter((record) => {
+  //     // Check header fields
+
+  //     const headerMatch = headerFields?.some((field) => {
+  //       const value = record[field.key];
+  //       return value?.toString().toLowerCase().includes(searchTerm);
+  //     });
+
+  //     const detailMatch = record.details?.some((detail) =>
+
+  //       detailFields?.some((field) => {
+  //         const value = detail[field.key];
+
+  //         return value?.toString().toLowerCase().includes(searchTerm);
+  //       })
+
+  //     );
+
+  //     return headerMatch || detailMatch;
+  //   });
+
+  // }, [data, localSearch, headerFields, detailFields]);
+
   const filteredData = useMemo(() => {
     if (!localSearch) return data;
-    
+
     const searchTerm = localSearch.toLowerCase();
-    
+
     return data.filter((record) => {
-      // Check header fields
-					   
       const headerMatch = headerFields?.some((field) => {
         const value = record[field.key];
         return value?.toString().toLowerCase().includes(searchTerm);
       });
-      
-      const detailMatch = record.details?.some((detail) =>
-					   
-						 
-									   
-        detailFields?.some((field) => {
-          const value = detail[field.key];
-					
-          return value?.toString().toLowerCase().includes(searchTerm);
-        })
-			
-      );
-      
+      const detailMatch = detailFields
+        ? record.details?.some((detail) =>
+            detailFields.some((field) => {
+              const value = detail[field.key];
+              return value?.toString().toLowerCase().includes(searchTerm);
+            })
+          )
+        : false;
+
       return headerMatch || detailMatch;
     });
-														   
-					
   }, [data, localSearch, headerFields, detailFields]);
 
-  // Export handlers
-  const exportToPDF = useCallback(() => {
-    const doc = new jsPDF();
-    
-    filteredData.forEach((record, index) => {
-      if (index > 0) doc.addPage();
+  const exportToExcel = useCallback(() => {
+    // Create data structure based on report type (detailed vs flat)
+    const flattenedData = detailFields
+      ? // Detailed Mode: Combine header data with detail records
+        filteredData.flatMap((record) => {
+          // Extract header information
+          const headerData = headerFields.reduce((obj, field) => {
+            obj[field.label] = record[field.key];
+            return obj;
+          }, {});
 
-      // Header table
-																 
-																		  
+          // Handle records without details
+          if (!record.details || record.details.length === 0) {
+            const emptyDetails = detailFields.reduce((obj, field) => {
+              obj[field.label] = ""; // Empty value for detail columns
+              return obj;
+            }, {});
+            return [{ ...headerData, ...emptyDetails }];
+          }
 
-      doc.autoTable({
-        head: [headerFields.map((f) => f.label)],
-        body: [headerFields.map((f) => record[f.key])],
-        theme: "grid",
-      });
+          // Combine header data with each detail row
+          return record.details.map((detail) => {
+            const detailData = detailFields.reduce((obj, field) => {
+              const value = detail[field.key];
+              // Format numbers with 2 decimal places
+              obj[field.label] =
+                typeof value === "number" ? Number(value.toFixed(2)) : value;
+              return obj;
+            }, {});
 
-      // Detail table
-      if (record.details?.length > 0) {
-
-
-        doc.autoTable({
-          startY: doc.lastAutoTable.finalY + 10,
-          head: [detailFields.map((f) => f.label)],
-          body: record.details.map((detail) =>
-            detailFields.map((f) => detail[f.key])
-          ),
-          theme: "grid",
-        });
-      }
-    });
-
-    doc.save(pdfFileName);
-  }, [filteredData, headerFields, detailFields, pdfFileName]);
-
-  const exportToExcel222 = useCallback(() => {
-    const headerWs = utils.json_to_sheet(
-      filteredData.map((record) =>
-					   
-        headerFields.reduce((obj, field) => {
-          obj[field.label] = record[field.key];
-          return obj;
-        }, {})
-      )
-    );
-
-    const detailWs = utils.json_to_sheet(
-      filteredData.flatMap((record) =>
-        (record.details || []).map((detail) =>
-						 
-          detailFields.reduce((obj, field) => {
-            obj[field.label] = detail[field.key];
+            return { ...headerData, ...detailData };
+          });
+        })
+      : // Flat Mode: Directly use header fields as columns
+        filteredData.map((record) =>
+          headerFields.reduce((obj, field) => {
+            const value = record[field.key];
+            // Format numbers with 2 decimal places
+            obj[field.label] =
+              typeof value === "number" ? Number(value.toFixed(2)) : value;
             return obj;
           }, {})
-        )
-      )
-    );
+        );
 
-    const wb = utils.book_new();
-    utils.book_append_sheet(wb, headerWs, "Headers");
-    utils.book_append_sheet(wb, detailWs, "Details");
-    writeFile(wb, excelFileName);
-  }, [filteredData, headerFields, detailFields, excelFileName]);
+    // Create combined column headers
+    const combinedFields = detailFields
+      ? [
+          ...headerFields.map((f) => f.label),
+          ...detailFields.map((f) => f.label),
+        ]
+      : headerFields.map((f) => f.label);
 
-					   
-  const exportToExcel = useCallback(() => {
-    // Create combined data structure
-    const flattenedData = filteredData.flatMap(record => {
-      const headerData = headerFields.reduce((obj, field) => {
-        obj[field.label] = record[field.key];
-        return obj;
-      }, {});
-  
-      // If no details, return just header data with empty detail columns
-      if (!record.details || record.details.length === 0) {
-        const emptyDetails = detailFields.reduce((obj, field) => {
-          obj[field.label] = '';
-          return obj;
-        }, {});
-        return [{ ...headerData, ...emptyDetails }];
-      }
-  
-      // Combine header data with each detail
-      return record.details.map(detail => {
-        const detailData = detailFields.reduce((obj, field) => {
-          const value = detail[field.key];
-          obj[field.label] = typeof value === 'number' ? 
-            Number(value.toFixed(2)) : 
-            value;
-          return obj;
-        }, {});
-        
-        return { ...headerData, ...detailData };
-      });
-    });
-  
-    // Create worksheet with combined columns
-    const combinedFields = [
-      ...headerFields.map(f => f.label),
-      ...detailFields.map(f => f.label)
-    ];
-  
+    // Create worksheet with automatic type detection
     const ws = utils.json_to_sheet(flattenedData, {
-      header: combinedFields
+      header: combinedFields,
+      // Preserve numeric types in Excel
+      cellStyles: true,
+      dateNF: "yyyy-mm-dd", // Date format
     });
-  
+
     // Add auto-filter to all columns
-    const range = utils.decode_range(ws['!ref']);
-    ws['!autofilter'] = { ref: utils.encode_range(range) };
-  
-    // Set column widths based on content
+    const range = utils.decode_range(ws["!ref"]);
+    ws["!autofilter"] = { ref: utils.encode_range(range) };
+
+    // Calculate dynamic column widths based on content
     const colWidths = combinedFields.map((_, colIndex) => {
       const maxWidth = flattenedData.reduce((max, row) => {
-        const value = row[combinedFields[colIndex]]?.toString() || '';
+        const value = row[combinedFields[colIndex]]?.toString() || "";
         return Math.max(max, value.length);
-      }, combinedFields[colIndex].length);
-      
+      }, combinedFields[colIndex].length); // Minimum width = header length
+
+      // Constrain between 10 and 30 characters
       return { wch: Math.min(Math.max(maxWidth + 2, 10), 30) };
     });
-    
-    ws['!cols'] = colWidths;
-  
-    // Create workbook and save
+
+    // Apply column widths to worksheet
+    ws["!cols"] = colWidths;
+
+    // Create workbook and save file
     const wb = utils.book_new();
     utils.book_append_sheet(wb, ws, "Report Data");
     writeFile(wb, excelFileName);
-  }, [filteredData, headerFields, detailFields, excelFileName]);								
-								  
-								  
+  }, [filteredData, headerFields, detailFields, excelFileName]);
 
   return (
     <LocalizationProvider dateAdapter={AdapterDateFns}>
@@ -302,18 +281,13 @@ const ReusableReport = ({
             >
               Excel
             </Button>
-            <Button variant="contained" color="secondary" onClick={exportToPDF}>
-              PDF
-            </Button>
+
           </Box>
         </Box>
 
         {/* Filter Controls */}
         <FilterControls
-
-							 
           filters={filters}
-								   
           setFilters={setFilters}
           supplierRef={supplierRef}
           supDropdownOpen={supDropdownOpen}
@@ -326,8 +300,6 @@ const ReusableReport = ({
           handleSearch={handleSearch}
           setCurrentPage={setCurrentPage}
           fetchData={fetchData}
-													 
-									
         />
 
         {/* Pagination & Search Controls */}
@@ -336,21 +308,36 @@ const ReusableReport = ({
           setPageSize={setPageSize}
           localSearch={localSearch}
           setLocalSearch={setLocalSearch}
-										
-			  
         />
 
-        {filteredData.length === 0 ? (
+        {/* {filteredData.length === 0 ? (
           <Typography variant="body1">No records found.</Typography>
         ) : (
           filteredData.map((record, index) => (
             <ReportItem
               key={`report-${index}-${record.xgrnnum}`}
               record={record}
-              headerFields={headerFields}											
+              headerFields={headerFields}
               detailFields={detailFields}
             />
           ))
+        )} */}
+
+        {filteredData.length === 0 ? (
+          <Typography variant="body1">No records found.</Typography>
+        ) : detailFields ? ( // Render mode selector
+          // Detailed mode: Card view with nested tables
+          filteredData.map((record, index) => (
+            <ReportItem
+              key={`report-${index}`}
+              record={record}
+              headerFields={headerFields}
+              detailFields={detailFields}
+            />
+          ))
+        ) : (
+          // Flat mode: Single table view
+          <SingleTable data={filteredData} headerFields={headerFields} />
         )}
 
         {/* Pagination */}
@@ -393,7 +380,6 @@ const FilterControls = ({
     [setFilters, setSupDropdownOpen]
   );
 
-
   const [dropdownPosition, setDropdownPosition] = useState({
     top: 0,
     left: 0,
@@ -431,18 +417,29 @@ const FilterControls = ({
   }, [filters.xcus]);
 
   return (
-    <Box sx={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 2, mb: 3 }}>
+    <Box
+      sx={{
+        display: "grid",
+        gridTemplateColumns: "repeat(5, 1fr)",
+        gap: 2,
+        mb: 3,
+      }}
+    >
       <DatePicker
         label="From Date"
         value={filters.fromDate}
-        onChange={(newValue) => setFilters((prev) => ({ ...prev, fromDate: newValue }))}
+        onChange={(newValue) =>
+          setFilters((prev) => ({ ...prev, fromDate: newValue }))
+        }
         sx={{ width: "100%" }}
         slotProps={{ textField: { size: "small" } }}
       />
       <DatePicker
         label="To Date"
         value={filters.toDate}
-        onChange={(newValue) => setFilters((prev) => ({ ...prev, toDate: newValue }))}
+        onChange={(newValue) =>
+          setFilters((prev) => ({ ...prev, toDate: newValue }))
+        }
         sx={{ width: "100%" }}
         slotProps={{ textField: { size: "small" } }}
       />
@@ -453,7 +450,7 @@ const FilterControls = ({
         onSelect={(value) => setFilters((prev) => ({ ...prev, store: value }))}
         value={filters.store}
       />
-      
+
       <DynamicDropdown
         isOpen={supDropdownOpen}
         onClose={() => setSupDropdownOpen(false)}
@@ -465,7 +462,7 @@ const FilterControls = ({
         dropdownHeight={400}
         dropdownPosition={dropdownPosition}
       />
-      
+
       <TextField
         ref={supplierRef}
         label="Supplier Code"
@@ -483,10 +480,12 @@ const FilterControls = ({
         id="status"
         label="Status"
         type="Status"
-        onSelect={(value) => setFilters((prev) => ({ ...prev, grnStatus: value }))}
+        onSelect={(value) =>
+          setFilters((prev) => ({ ...prev, grnStatus: value }))
+        }
         value={filters.grnStatus}
       />
-      
+
       {/* <Button
         variant="contained"
         color="success"
@@ -503,7 +502,14 @@ const FilterControls = ({
 };
 
 const ControlBar = ({ pageSize, setPageSize, localSearch, setLocalSearch }) => (
-  <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
+  <Box
+    sx={{
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      mb: 3,
+    }}
+  >
     <FormControl variant="outlined" size="small" sx={{ width: "150px" }}>
       <InputLabel>Entries per page</InputLabel>
       <Select
@@ -512,7 +518,9 @@ const ControlBar = ({ pageSize, setPageSize, localSearch, setLocalSearch }) => (
         label="Entries per page"
       >
         {[10, 20, 50, 100].map((size) => (
-          <MenuItem key={size} value={size}>{size}</MenuItem>
+          <MenuItem key={size} value={size}>
+            {size}
+          </MenuItem>
         ))}
       </Select>
     </FormControl>
@@ -528,11 +536,72 @@ const ControlBar = ({ pageSize, setPageSize, localSearch, setLocalSearch }) => (
   </Box>
 );
 
+const SingleTable = ({ data, headerFields }) => (
+  <TableContainer component={Paper} elevation={0} sx={{ mb: 2 }}>
+    <Table size="small">
+      <TableHead>
+        <TableRow sx={{ bgcolor: headerBgColor }}>
+          {headerFields.map((field) => (
+            <TableCell
+              key={field.key}
+              sx={{ fontWeight: 600 }}
+              align={
+                ["Amount", "Total", "Qty"].includes(field.label)
+                  ? "right"
+                  : "left"
+              }
+            >
+              {field.label}
+            </TableCell>
+          ))}
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {data.map((record, idx) => (
+          <TableRow
+            key={`single-row-${idx}`}
+            hover
+            sx={{ "&:hover": { bgcolor: rowHoverColor } }}
+          >
+            {headerFields.map((field) => (
+              <TableCell
+                key={`${field.key}-${idx}`}
+                align={
+                  ["Amount", "Total", "Qty"].includes(field.label)
+                    ? "right"
+                    : "left"
+                }
+              >
+                {typeof record[field.key] === "number"
+                  ? record[field.key].toFixed(2)
+                  : record[field.key]}
+              </TableCell>
+            ))}
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  </TableContainer>
+);
+
 const ReportItem = React.memo(({ record, headerFields, detailFields }) => (
-  <Box sx={{ mb: 2, border: `1px solid ${borderColor}`, borderRadius: 1, overflow: "hidden" }}>
+  <Box
+    sx={{
+      mb: 2,
+      border: `1px solid ${borderColor}`,
+      borderRadius: 1,
+      overflow: "hidden",
+    }}
+  >
     {/* Header Section */}
-    <Box sx={{ p: 2, bgcolor: headerBgColor, borderBottom: `1px solid ${borderColor}` }}>
-      <Grid container spacing={2}  columns={10}>
+    <Box
+      sx={{
+        p: 2,
+        bgcolor: headerBgColor,
+        borderBottom: `1px solid ${borderColor}`,
+      }}
+    >
+      <Grid container spacing={2} columns={10}>
         {headerFields.map((field) => (
           <Grid item xs={2} key={field.key}>
             <Typography variant="subtitle2">
@@ -553,7 +622,11 @@ const ReportItem = React.memo(({ record, headerFields, detailFields }) => (
                 <TableCell
                   key={field.key}
                   sx={{ fontWeight: 600 }}
-                  align={["Qty GRN", "Rate", "Line Amount"].includes(field.label) ? "right" : "left"}
+                  align={
+                    ["Qty GRN", "Rate", "Line Amount"].includes(field.label)
+                      ? "right"
+                      : "left"
+                  }
                 >
                   {field.label}
                 </TableCell>
@@ -570,7 +643,11 @@ const ReportItem = React.memo(({ record, headerFields, detailFields }) => (
                 {detailFields.map((field) => (
                   <TableCell
                     key={`${field.key}-${idx}`}
-                    align={["Qty GRN", "Rate", "Line Amount"].includes(field.label) ? "right" : "left"}
+                    align={
+                      ["Qty GRN", "Rate", "Line Amount"].includes(field.label)
+                        ? "right"
+                        : "left"
+                    }
                   >
                     {typeof detail[field.key] === "number"
                       ? detail[field.key].toFixed(2)

@@ -55,7 +55,7 @@ export default function Payment() {
     { field: "xorg", title: "Supplier" },
     { field: "xwh", title: "Store" },
     { field: "xlineamt", title: "Amount" },
-    { field: "xstatussales", title: "Status" },
+    { field: "xstatus", title: "Status" },
   ];
 
   const cusConfig = [
