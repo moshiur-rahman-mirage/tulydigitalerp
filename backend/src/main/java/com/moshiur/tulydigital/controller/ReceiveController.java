@@ -463,18 +463,7 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
 
 
 
-    @GetMapping("/date-wise-reportold")
-    public ResponseEntity<List<HeaderResponse>> getDetailedReport(
-            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate startDate,
-            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate endDate,
-            @RequestParam(required = false) String supplierId,
-            @RequestParam(required = false) String store,
-            @RequestParam(required = false) String status
-    ) {
-        return ResponseEntity.ok(
-                service.generateReport2(startDate, endDate, supplierId,store,status)
-        );
-    }
+
 
 
 

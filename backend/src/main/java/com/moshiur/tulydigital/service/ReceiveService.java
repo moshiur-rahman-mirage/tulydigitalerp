@@ -186,30 +186,6 @@ import java.util.stream.Collectors;
 
 
 
-    public List<HeaderResponse> generateReport2(LocalDate startDate, LocalDate endDate, String supplierId, String store, String status) {
-        List<Object[]> headersWithSupplier = repository.findHeadersByDateAndSupplier2(
-                startDate, endDate, supplierId,store,status
-        );
-
-        // Map headers to DTOs and fetch details for each header
-        return headersWithSupplier.stream()
-                .map(result -> {
-                    Receiveheader header = (Receiveheader) result[0];
-                    String supplierName = (String) result[1];
-                    String supplierAddress = (String) result[2];
-
-                    HeaderResponse response = convertToHeaderResponse2(header);
-                    response.setXcusdesc(supplierName);
-                    response.setXmadd(supplierAddress);
-
-                    List<Object[]> details = detailRepository.findDetailsByHeader(
-                            header.getXgrnnum(), header.getZid()
-                    );
-                    response.setDetails(convertToDetailResponses2(details));
-                    return response;
-                })
-                .collect(Collectors.toList());
-    }
 
 
     private HeaderResponse convertToHeaderResponse2(Receiveheader header) {

@@ -10,6 +10,8 @@ import com.moshiur.tulydigital.service.ChangeLogService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -83,8 +85,8 @@ public class PaymentAndCollectionController extends BaseController<PaymentAndCol
                 "current_user", // Replace with actual user ID
                 "paymentandcollection",
                 generatedKey,
-                null, // No row for header
-                null, // Old data is null for POST
+                null,
+                null,
                 collection // New data (entity)
         );
 
@@ -276,7 +278,7 @@ public class PaymentAndCollectionController extends BaseController<PaymentAndCol
 
         // Log the confirmation
         changeLogService.logChanges(
-                zemail, // User ID
+                "current_user", // User ID
                 "paymentandcollection",
                 xtrnnum,
                 null, // No row for header
@@ -286,4 +288,20 @@ public class PaymentAndCollectionController extends BaseController<PaymentAndCol
 
         return service.confirm(zid, zemail, xtrnnum, xdate, xwh, len);
     }
+
+    @GetMapping("/date-wise-report")
+    public ResponseEntity<Page<HeaderResponse>> getPagedDetailedReport(
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate startDate,
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate endDate,
+            @RequestParam(required = false) String supplierId,
+            @RequestParam(required = false) String store,
+            @RequestParam(required = false) String status,
+            @RequestParam String type,
+            Pageable pageable
+    ) {
+        Page<HeaderResponse> reportPage = service.generateReport(startDate, endDate, supplierId, store, status,type, pageable);
+        return ResponseEntity.ok(reportPage);
+    }
+
+
 }

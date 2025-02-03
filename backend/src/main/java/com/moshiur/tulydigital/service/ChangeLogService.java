@@ -28,7 +28,7 @@ public class ChangeLogService {
 
     // List of fields to exclude from comparison and logging
     private static final Set<String> EXCLUDED_FIELDS = new HashSet<>(Arrays.asList(
-            "zauserid", "zuuserid", "ztime", "zutime"
+            "zauserid", "zuuserid", "ztime", "zutime","class"
     ));
 
     // Date/time formatters
@@ -47,6 +47,10 @@ public class ChangeLogService {
             String columnName = entry.getKey();
             Object newValue = entry.getValue();
             Object oldValue = oldData.get(columnName);
+
+            System.out.println(columnName);
+            System.out.println(newValue);
+            System.out.println(oldValue);
 
             if (EXCLUDED_FIELDS.contains(columnName)) continue;
 
@@ -165,7 +169,8 @@ public class ChangeLogService {
             try {
                 return LocalDate.parse(value, DATE_FORMATTER);
             } catch (DateTimeParseException e2) {
-                throw new IllegalArgumentException("Invalid date format: " + value);
+//                throw new IllegalArgumentException("Invalid date format: " + value);
+                throw e2;
             }
         }
     }

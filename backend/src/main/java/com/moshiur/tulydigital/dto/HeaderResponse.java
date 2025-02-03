@@ -18,6 +18,7 @@ public class HeaderResponse {
     private String xref;
     private String xorg;
     private String xcusdesc;
+    private String xtrnnumber;
     private String xnote;
     private String xwh;
     private String xmadd;

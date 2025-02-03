@@ -1,9 +1,13 @@
 package com.moshiur.tulydigital.service;
 
+import com.moshiur.tulydigital.dto.DetailResponse;
 import com.moshiur.tulydigital.dto.HeaderRequest;
+import com.moshiur.tulydigital.dto.HeaderResponse;
 import com.moshiur.tulydigital.dto.PayAndReceieveBalanceDto;
 import com.moshiur.tulydigital.id.PaymentAndCollectionId;
 import com.moshiur.tulydigital.model.PaymentAndCollection;
+import com.moshiur.tulydigital.model.Receivedetail;
+import com.moshiur.tulydigital.model.Receiveheader;
 import com.moshiur.tulydigital.repository.PaymentAndCollectionRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -13,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -23,6 +28,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -173,4 +179,48 @@ public class PaymentAndCollectionService extends CommonServiceImpl<PaymentAndCol
             throw new RuntimeException("Error executing procedure: " + e.getMessage(), e);
         }
     }
+
+    public Page<HeaderResponse> generateReport(LocalDate startDate, LocalDate endDate,
+                                               String supplierId, String store, String status,String type,
+                                               Pageable pageable) {
+        // Assuming your repository now supports pagination by accepting a Pageable parameter.
+        Page<Object[]> headersWithSupplier = repository.findHeadersByDateAndSupplier(
+                startDate, endDate, supplierId, store, status,type, pageable
+        );
+
+        // Map the header results to HeaderResponse DTOs and fetch the details for each header.
+        List<HeaderResponse> headerResponses = headersWithSupplier.stream()
+                .map(result -> {
+                    // Extract the header and supplier info from the query result
+                    PaymentAndCollection header = (PaymentAndCollection) result[0];
+                    String supplierName = (String) result[1];
+                    String supplierAddress = (String) result[2];
+
+                    HeaderResponse response = convertToHeaderResponse(header);
+                    response.setXcusdesc(supplierName);
+                    response.setXmadd(supplierAddress);
+
+
+                    return response;
+                })
+                .collect(Collectors.toList());
+
+        // Return a Page of HeaderResponse objects.
+        return new PageImpl<>(headerResponses, pageable, headersWithSupplier.getTotalElements());
+    }
+
+    private HeaderResponse convertToHeaderResponse(PaymentAndCollection header) {
+        HeaderResponse response = new HeaderResponse();
+        response.setXtrnnumber(header.getXtrnnumber());
+        response.setXstatus(header.getXstatus());
+        response.setXlineamt(header.getXlineamt());
+        response.setXdate(header.getXdate());
+        response.setXcus(header.getXcus());
+        response.setXref(header.getXref());
+        response.setXnote(header.getXnote());
+        response.setXwh(header.getXwh());
+        response.setZid(header.getZid());
+        return response;
+    }
+
 }

@@ -34,20 +34,6 @@ public interface ReceiveRepository extends JpaRepository<Receiveheader, ReceiveH
             "AND (:supplierId IS NULL or :supplierId = '' OR h.xcus = :supplierId) " +
             "AND (:store IS NULL or :store = '' OR h.xwh = :store) " +
             "AND (:status IS NULL OR :status='' or h.xstatusgrn = :status)")
-    List<Object[]> findHeadersByDateAndSupplier2(
-            @Param("startDate") LocalDate startDate,
-            @Param("endDate") LocalDate endDate,
-            @Param("supplierId") String supplierId,
-            @Param("store") String store,
-            @Param("status") String status
-    );
-
-    @Query("SELECT h, p.xorg, p.xmadd FROM Receiveheader h " +
-            "JOIN Party p ON h.zid=p.zid and h.xcus = p.xcus " +
-            "WHERE h.xdate BETWEEN :startDate AND :endDate " +
-            "AND (:supplierId IS NULL or :supplierId = '' OR h.xcus = :supplierId) " +
-            "AND (:store IS NULL or :store = '' OR h.xwh = :store) " +
-            "AND (:status IS NULL OR :status='' or h.xstatusgrn = :status)")
     Page<Object[]> findHeadersByDateAndSupplier(
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate,
