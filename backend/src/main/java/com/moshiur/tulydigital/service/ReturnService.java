@@ -1,9 +1,15 @@
 package com.moshiur.tulydigital.service;
 
+import com.moshiur.tulydigital.dto.DetailResponse;
+import com.moshiur.tulydigital.dto.HeaderResponse;
 import com.moshiur.tulydigital.dto.HeaderXcusDto;
 import com.moshiur.tulydigital.id.ReturnHeaderId;
+import com.moshiur.tulydigital.model.Receivedetail;
+import com.moshiur.tulydigital.model.Receiveheader;
+import com.moshiur.tulydigital.model.ReturnDetail;
 import com.moshiur.tulydigital.model.Returnheader;
 
+import com.moshiur.tulydigital.repository.ReturnDetailRepository;
 import com.moshiur.tulydigital.repository.ReturnHeaderRepository;
 import com.moshiur.tulydigital.util.ReturnConfirmationException;
 import jakarta.persistence.EntityManager;
@@ -24,6 +30,7 @@ import javax.sql.DataSource;
 import java.sql.Types;
 import java.time.LocalDate;
 import java.util.*;
+import java.util.stream.Collectors;
 
 
 @Service
@@ -31,6 +38,9 @@ public class ReturnService extends CommonServiceImpl<Returnheader, ReturnHeaderI
 
     @Autowired
     private ReturnHeaderRepository returnHeaderRepository;
+
+    @Autowired
+    private ReturnDetailRepository returnDetailRepository;
 
     private final JdbcTemplate jdbcTemplate;
     private SimpleJdbcCall simpleJdbcCall;
@@ -174,6 +184,72 @@ public class ReturnService extends CommonServiceImpl<Returnheader, ReturnHeaderI
         List<HeaderXcusDto> results = query.getResultList();
 
         return new PageImpl<>(results, PageRequest.of(page, size), totalRecords);
+    }
+
+
+
+
+
+    public Page<HeaderResponse> generateReport(LocalDate startDate, LocalDate endDate,
+                                               String supplierId, String store, String status,
+                                               Pageable pageable) {
+        // Assuming your repository now supports pagination by accepting a Pageable parameter.
+        Page<Object[]> headersWithSupplier = returnHeaderRepository.findHeadersByDateAndSupplier(
+                startDate, endDate, supplierId, store, status, pageable
+        );
+
+        List<HeaderResponse> headerResponses = headersWithSupplier.stream()
+                .map(result -> {
+                    // Extract the header and supplier info from the query result
+                    Returnheader header = (Returnheader) result[0];
+                    String supplierName = (String) result[1];
+                    String supplierAddress = (String) result[2];
+
+                    HeaderResponse response = convertToHeaderResponse(header);
+                    response.setXcusdesc(supplierName);
+                    response.setXmadd(supplierAddress);
+
+                    List<Object[]> details = returnDetailRepository.findDetailsByHeader(
+                            header.getXtrnxnum(), header.getZid()
+                    );
+                    response.setDetails(convertToDetailResponses(details));
+                    return response;
+                })
+                .collect(Collectors.toList());
+
+        // Return a Page of HeaderResponse objects.
+        return new PageImpl<>(headerResponses, pageable, headersWithSupplier.getTotalElements());
+    }
+
+    private HeaderResponse convertToHeaderResponse(Returnheader header) {
+        HeaderResponse response = new HeaderResponse();
+        response.setXtrnxnum(header.getXtrnxnum());
+        response.setXstatus(header.getXstatus());
+        response.setXdate(header.getXdate());
+        response.setXcus(header.getXcus());
+        response.setXref(header.getXref());
+        response.setXnote(header.getXnote());
+        response.setXwh(header.getXwh());
+        response.setZid(header.getZid());
+        return response;
+    }
+
+    private List<DetailResponse> convertToDetailResponses(List<Object[]> detailsWithDesc) {
+        return detailsWithDesc.stream()
+                .map(result -> {
+                    ReturnDetail detail = (ReturnDetail) result[0];
+                    String xdesc = (String) result[1];
+                    String xunitpur = (String) result[2];
+                    DetailResponse detailResponse = new DetailResponse();
+                    detailResponse.setXitem(detail.getXitem());
+                    detailResponse.setXdesc(xdesc);
+                    detailResponse.setXqty(detail.getXqty());
+                    detailResponse.setXunitpur(xunitpur);
+                    detailResponse.setXrate(detail.getXrate());
+                    detailResponse.setXlineamt(detail.getXlineamt());
+                    return detailResponse;
+                })
+                .collect(Collectors.toList());
     }
 
 

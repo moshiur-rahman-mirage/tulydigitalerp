@@ -11,6 +11,8 @@ import com.moshiur.tulydigital.service.CommonService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -208,4 +210,20 @@ public class AdjustmentController extends BaseController<Adjustment, AdjustmentI
         response.setXdate(adjustment.getXdate());
         return response;
     }
+
+
+    @GetMapping("/date-wise-report")
+    public ResponseEntity<Page<HeaderResponse>> getPagedDetailedReport(
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate startDate,
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate endDate,
+            @RequestParam(required = false) String partyId,
+            @RequestParam(required = false) String store,
+            @RequestParam(required = false) String status,
+            @RequestParam String type,
+            Pageable pageable
+    ) {
+        Page<HeaderResponse> reportPage = service.generateReport(startDate, endDate, partyId, store, status,type, pageable);
+        return ResponseEntity.ok(reportPage);
+    }
+
 }

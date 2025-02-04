@@ -2,6 +2,7 @@ package com.moshiur.tulydigital.controller;
 
 import com.moshiur.tulydigital.dto.*;
 import com.moshiur.tulydigital.id.SalesHeaderId;
+import com.moshiur.tulydigital.jwt.SecurityConfig;
 import com.moshiur.tulydigital.model.*;
 import com.moshiur.tulydigital.repository.*;
 import com.moshiur.tulydigital.service.CommonService;
@@ -9,6 +10,8 @@ import com.moshiur.tulydigital.service.SalesService;
 import com.moshiur.tulydigital.service.ChangeLogService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -65,7 +68,7 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
 
         // Log the creation of the Sales Header
         changeLogService.logChanges(
-                "current_user", // Replace with actual user ID
+                SecurityConfig.getCurrentUsername(), // Replace with actual user ID
                 "salesheader",
                 generatedInvoiceNumber,
                 null, // No row for header
@@ -104,7 +107,7 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
 
             // Log the old data before updating
             changeLogService.logChanges(
-                    "current_user", // Replace with actual user ID
+                    SecurityConfig.getCurrentUsername(),// Replace with actual user ID
                     "salesheader",
                     invoiceNumber,
                     null, // No row for header
@@ -218,7 +221,7 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
 
             // Log the creation of each Sales Detail
             changeLogService.logChanges(
-                    "current_user", // Replace with actual user ID
+                    SecurityConfig.getCurrentUsername(),// Replace with actual user ID
                     "salesdetail",
                     invoiceNumber,
                     rowNumber+"", // Row number for detail
@@ -336,7 +339,7 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
 
                 // Log the update of each Sales Detail
                 changeLogService.logChanges(
-                        "current_user", // Replace with actual user ID
+                        SecurityConfig.getCurrentUsername(), // Replace with actual user ID
                         "salesdetail",
                         invoiceNumber,
                         detail.getXrow()+"", // Row number for detail
@@ -384,7 +387,7 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
 
         // Log the creation of each new Sales Detail
         changeLogService.logChanges(
-                "current_user", // Replace with actual user ID
+                SecurityConfig.getCurrentUsername(), // Replace with actual user ID
                 "salesdetail",
                 invoiceNumber,
                 rowNumber+"", // Row number for detail
@@ -406,7 +409,7 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
 
                 // Log the deletion of each Sales Detail
                 changeLogService.logChanges(
-                        "current_user", // Replace with actual user ID
+                        SecurityConfig.getCurrentUsername(), // Replace with actual user ID
                         "salesdetail",
                         existingDetail.getXinvoicenumber(),
                         existingDetail.getXrow()+"", // Row number for detail
@@ -559,7 +562,7 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
 
         // Log the confirmation
         changeLogService.logChanges(
-                zemail, // User ID
+                SecurityConfig.getCurrentUsername(), // User ID
                 "salesheader",
                 xgrnnum,
                 null, // No row for header
@@ -568,5 +571,19 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
         );
 
         return salesService.confirm(zid, zemail, xgrnnum, xdate, xwh, len);
+    }
+
+    @GetMapping("/date-wise-report")
+    public ResponseEntity<Page<HeaderResponse>> getPagedDetailedReport(
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate startDate,
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate endDate,
+            @RequestParam(required = false) String partyId,
+            @RequestParam(required = false) String store,
+            @RequestParam String type,
+            @RequestParam(required = false) String status,
+            Pageable pageable
+    ) {
+        Page<HeaderResponse> reportPage = salesService.generateReport(startDate, endDate, partyId, store,type, status, pageable);
+        return ResponseEntity.ok(reportPage);
     }
 }

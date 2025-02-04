@@ -17,7 +17,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -473,12 +472,12 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
     public ResponseEntity<Page<HeaderResponse>> getPagedDetailedReport(
             @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate startDate,
             @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate endDate,
-            @RequestParam(required = false) String supplierId,
+            @RequestParam(required = false) String partyId,
             @RequestParam(required = false) String store,
             @RequestParam(required = false) String status,
             Pageable pageable
     ) {
-        Page<HeaderResponse> reportPage = service.generateReport(startDate, endDate, supplierId, store, status, pageable);
+        Page<HeaderResponse> reportPage = service.generateReport(startDate, endDate, partyId, store, status, pageable);
         return ResponseEntity.ok(reportPage);
     }
 

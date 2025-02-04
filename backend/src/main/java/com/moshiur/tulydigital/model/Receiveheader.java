@@ -33,6 +33,7 @@ public class Receiveheader extends BaseEntity {
     private String xstatusap;
     private BigDecimal xdiscf;
     private String xcus;
+    private String xtrnnum;
     private LocalDate xprepdate;
     public Receiveheader() {
 

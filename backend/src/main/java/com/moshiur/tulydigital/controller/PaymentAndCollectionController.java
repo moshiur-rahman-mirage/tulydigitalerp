@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.*;
 
@@ -293,13 +292,13 @@ public class PaymentAndCollectionController extends BaseController<PaymentAndCol
     public ResponseEntity<Page<HeaderResponse>> getPagedDetailedReport(
             @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate startDate,
             @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate endDate,
-            @RequestParam(required = false) String supplierId,
+            @RequestParam(required = false) String partyId,
             @RequestParam(required = false) String store,
             @RequestParam(required = false) String status,
             @RequestParam String type,
             Pageable pageable
     ) {
-        Page<HeaderResponse> reportPage = service.generateReport(startDate, endDate, supplierId, store, status,type, pageable);
+        Page<HeaderResponse> reportPage = service.generateReport(startDate, endDate, partyId, store, status,type, pageable);
         return ResponseEntity.ok(reportPage);
     }
 

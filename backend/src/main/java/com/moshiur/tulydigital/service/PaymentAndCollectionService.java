@@ -181,11 +181,11 @@ public class PaymentAndCollectionService extends CommonServiceImpl<PaymentAndCol
     }
 
     public Page<HeaderResponse> generateReport(LocalDate startDate, LocalDate endDate,
-                                               String supplierId, String store, String status,String type,
+                                               String partyId, String store, String status,String type,
                                                Pageable pageable) {
         // Assuming your repository now supports pagination by accepting a Pageable parameter.
         Page<Object[]> headersWithSupplier = repository.findHeadersByDateAndSupplier(
-                startDate, endDate, supplierId, store, status,type, pageable
+                startDate, endDate, partyId, store, status,type, pageable
         );
 
         // Map the header results to HeaderResponse DTOs and fetch the details for each header.

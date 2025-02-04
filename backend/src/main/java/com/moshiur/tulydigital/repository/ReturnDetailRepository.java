@@ -18,4 +18,12 @@ public interface ReturnDetailRepository extends JpaRepository<ReturnDetail, Retu
             "WHERE d.zid = :zid AND d.xtrnxnum = :xtrnxnum")
     List<Object[]> findDetailsWithItem(@Param("zid") int zid, @Param("xtrnxnum") String xtrnxnum);
 
+
+    @Query("SELECT d, p.xdesc,p.xunitpur FROM ReturnDetail d join Product p on d.zid=p.zid and d.xitem=p.xitem " +
+            "WHERE d.xtrnxnum = :xtrnxnum AND d.zid = :zid")
+    List<Object[]> findDetailsByHeader(
+            @Param("xtrnxnum") String xtrnxnum,
+            @Param("zid") int zid
+    );
+
 }

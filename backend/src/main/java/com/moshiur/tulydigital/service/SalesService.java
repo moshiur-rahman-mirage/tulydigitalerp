@@ -1,9 +1,15 @@
 package com.moshiur.tulydigital.service;
 
+import com.moshiur.tulydigital.dto.DetailResponse;
 import com.moshiur.tulydigital.dto.HeaderRequest;
+import com.moshiur.tulydigital.dto.HeaderResponse;
 import com.moshiur.tulydigital.dto.HeaderXcusDto;
 import com.moshiur.tulydigital.id.SalesHeaderId;
+import com.moshiur.tulydigital.model.Receivedetail;
+import com.moshiur.tulydigital.model.Receiveheader;
+import com.moshiur.tulydigital.model.SalesDetail;
 import com.moshiur.tulydigital.model.SalesHeader;
+import com.moshiur.tulydigital.repository.SalesDetailRepository;
 import com.moshiur.tulydigital.repository.SalesRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -12,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -23,11 +30,15 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class SalesService extends CommonServiceImpl<SalesHeader, SalesHeaderId> {
     @Autowired
     private SalesRepository headerRepository;
+
+    @Autowired
+    private SalesDetailRepository detailRepository;
 
     public SalesService(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
@@ -140,4 +151,73 @@ public class SalesService extends CommonServiceImpl<SalesHeader, SalesHeaderId> 
             throw new RuntimeException("Error executing procedure: " + e.getMessage(), e);
         }
     }
+
+
+    public Page<HeaderResponse> generateReport(LocalDate startDate, LocalDate endDate,
+                                               String supplierId, String store,String type, String status,
+                                               Pageable pageable) {
+        // Assuming your repository now supports pagination by accepting a Pageable parameter.
+        Page<Object[]> headersWithSupplier = headerRepository.findHeadersByDateAndSupplier(
+                startDate, endDate, supplierId, store, type, status, pageable
+        );
+
+        // Map the header results to HeaderResponse DTOs and fetch the details for each header.
+        List<HeaderResponse> headerResponses = headersWithSupplier.stream()
+                .map(result -> {
+                    // Extract the header and supplier info from the query result
+                    SalesHeader header = (SalesHeader) result[0];
+                    String supplierName = (String) result[1];
+                    String supplierAddress = (String) result[2];
+
+                    HeaderResponse response = convertToHeaderResponse(header);
+                    response.setXcusdesc(supplierName);
+                    response.setXmadd(supplierAddress);
+
+                    // Fetch the details for this header. If you need to support pagination here, you'll
+                    // need a similar approach on the detailRepository.
+                    List<Object[]> details = detailRepository.findDetailsByHeader(
+                            header.getXinvoicenumber(), header.getZid()
+                    );
+                    response.setDetails(convertToDetailResponses(details));
+                    return response;
+                })
+                .collect(Collectors.toList());
+
+        // Return a Page of HeaderResponse objects.
+        return new PageImpl<>(headerResponses, pageable, headersWithSupplier.getTotalElements());
+    }
+
+    private HeaderResponse convertToHeaderResponse(SalesHeader header) {
+        HeaderResponse response = new HeaderResponse();
+        response.setXinvoicenumber(header.getXinvoicenumber());
+        response.setXstatus(header.getXstatussales());
+        response.setXdate(header.getXdate());
+        response.setXcus(header.getXcus());
+        response.setXref(header.getXref());
+        response.setXnote(header.getXnote());
+        response.setXwh(header.getXwh());
+        response.setZid(header.getZid());
+        return response;
+    }
+
+    private List<DetailResponse> convertToDetailResponses(List<Object[]> detailsWithDesc) {
+        return detailsWithDesc.stream()
+                .map(result -> {
+                    SalesDetail detail = (SalesDetail) result[0];
+                    String xdesc = (String) result[1]; // Product description
+                    String xunitpur = (String) result[2];
+                    DetailResponse detailResponse = new DetailResponse();
+                    detailResponse.setXitem(detail.getXitem());
+                    detailResponse.setXdesc(xdesc);
+                    detailResponse.setXqtygrn(detail.getXqty());
+                    detailResponse.setXunitpur(xunitpur);
+                    detailResponse.setXrate(detail.getXrate());
+                    detailResponse.setXlineamt(detail.getXlineamt());
+                    return detailResponse;
+                })
+                .collect(Collectors.toList());
+    }
+
+
+
 }

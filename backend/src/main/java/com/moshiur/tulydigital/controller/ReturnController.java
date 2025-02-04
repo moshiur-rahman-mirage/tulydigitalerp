@@ -10,12 +10,13 @@ import com.moshiur.tulydigital.service.ReturnService;
 import com.moshiur.tulydigital.service.ChangeLogService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -72,7 +73,7 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
 
         // Log the creation of the Return header
         changeLogService.logChanges(
-                "current_user", // Replace with actual user ID
+                SecurityConfig.getCurrentUsername(), // Replace with actual user ID
                 "returnheader",
                 generatedKey,
                 null, // No row for header
@@ -138,7 +139,7 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
 
             // Log the old data before updating
             changeLogService.logChanges(
-                    "current_user", // Replace with actual user ID
+                    SecurityConfig.getCurrentUsername(), // Replace with actual user ID
                     "returnheader",
                     rtnNumber,
                     null, // No row for header
@@ -181,7 +182,7 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
 
                     // Log the update of each Return detail
                     changeLogService.logChanges(
-                            "current_user", // Replace with actual user ID
+                            SecurityConfig.getCurrentUsername(), // Replace with actual user ID
                             "returndetail",
                             rtnNumber,
                             detail.getXrow()+"", // Row number for detail
@@ -202,7 +203,7 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
 
                     // Log the creation of each new Return detail
                     changeLogService.logChanges(
-                            "current_user", // Replace with actual user ID
+                            SecurityConfig.getCurrentUsername(), // Replace with actual user ID
                             "returndetail",
                             rtnNumber,
                             newDetail.getXrow()+"", // Row number for detail
@@ -219,7 +220,7 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
 
                     // Log the deletion of each Return detail
                     changeLogService.logChanges(
-                            "current_user", // Replace with actual user ID
+                            SecurityConfig.getCurrentUsername(), // Replace with actual user ID
                             "returndetail",
                             rtnNumber,
                             existingDetail.getXrow()+"", // Row number for detail
@@ -387,7 +388,7 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
 
             // Log the confirmation
             changeLogService.logChanges(
-                    zemail, // User ID
+                    SecurityConfig.getCurrentUsername(), // User ID
                     "returnheader",
                     trnnum,
                     null, // No row for header
@@ -426,5 +427,18 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
     @Override
     protected CommonService<Returnheader, ReturnHeaderId> getService() {
         return service;
+    }
+
+    @GetMapping("/date-wise-report")
+    public ResponseEntity<Page<HeaderResponse>> getPagedDetailedReport(
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate startDate,
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate endDate,
+            @RequestParam(required = false) String partyId,
+            @RequestParam(required = false) String store,
+            @RequestParam(required = false) String status,
+            Pageable pageable
+    ) {
+        Page<HeaderResponse> reportPage = service.generateReport(startDate, endDate, partyId, store, status, pageable);
+        return ResponseEntity.ok(reportPage);
     }
 }
