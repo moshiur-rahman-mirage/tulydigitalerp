@@ -86,14 +86,16 @@ const ReusableReport = ({
   const fetchData = useCallback(async () => {
     try {
       const params = {
-        startDate: filters.fromDate.toISOString().split("T")[0],
-        endDate: filters.toDate.toISOString().split("T")[0],
+        startDate: filters.fromDate, //.toISOString().split("T")[0],
+        endDate: filters.toDate, //.toISOString().split("T")[0],
         store: filters.store,
-        supplierId: filters.supplier,
+        partyId: filters.supplier,
         status: filters.grnStatus,
         page: currentPage,
         size: pageSize,
       };
+      console.log(params);
+      //   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
 
       const response = await axiosInstance.get(apiUrl, { params });
 
@@ -281,7 +283,6 @@ const ReusableReport = ({
             >
               Excel
             </Button>
-
           </Box>
         </Box>
 
@@ -425,24 +426,47 @@ const FilterControls = ({
         mb: 3,
       }}
     >
-      <DatePicker
-        label="From Date"
-        value={filters.fromDate}
-        onChange={(newValue) =>
-          setFilters((prev) => ({ ...prev, fromDate: newValue }))
-        }
-        sx={{ width: "100%" }}
-        slotProps={{ textField: { size: "small" } }}
-      />
-      <DatePicker
-        label="To Date"
-        value={filters.toDate}
-        onChange={(newValue) =>
-          setFilters((prev) => ({ ...prev, toDate: newValue }))
-        }
-        sx={{ width: "100%" }}
-        slotProps={{ textField: { size: "small" } }}
-      />
+
+<DatePicker
+  label="From Date"
+  value={filters.fromDate ? new Date(`${filters.fromDate}T00:00:00`) : null}
+  onChange={(newValue) => {
+    if (newValue) {
+      const year = newValue.getFullYear();
+      const month = String(newValue.getMonth() + 1).padStart(2, '0');
+      const day = String(newValue.getDate()).padStart(2, '0');
+      setFilters((prev) => ({
+        ...prev,
+        fromDate: `${year}-${month}-${day}`
+      }));
+    } else {
+      setFilters((prev) => ({ ...prev, fromDate: null }));
+    }
+  }}
+  sx={{ width: "100%" }}
+  slotProps={{ textField: { size: "small" } }}
+/>
+
+<DatePicker
+  label="To Date"
+  value={filters.toDate ? new Date(`${filters.toDate}T00:00:00`) : null}
+  onChange={(newValue) => {
+    if (newValue) {
+      const year = newValue.getFullYear();
+      const month = String(newValue.getMonth() + 1).padStart(2, '0');
+      const day = String(newValue.getDate()).padStart(2, '0');
+      setFilters((prev) => ({
+        ...prev,
+        toDate: `${year}-${month}-${day}`
+      }));
+    } else {
+      setFilters((prev) => ({ ...prev, toDate: null }));
+    }
+  }}
+  sx={{ width: "100%" }}
+  slotProps={{ textField: { size: "small" } }}
+/>
+
       <XcodesDropdown
         id="store"
         label="Store"

@@ -69,30 +69,17 @@ export const menuitems = [
     title: "Reports",
     icon: "/icons/warehouse.png",
     submenu: [
-      
+
       { title: "Date Wise Purchase", to: "/home/report/dateWisePurchaseReport" },
       { title: "Date Wise Payment", to: "/home/report/dateWisePayment" },
-      { title: "Date Wise Purchase Return", to: "/home/reports/date-wise-return" },
-      { title: "Date Wise Supplier Ledger", to: "/home/reports/supplier-ledger" },
-      
+      { title: "Date Wise Purchase Return", to: "/home/report/dateWisePurchaseReturn" },
+      { title: "Date Wise Sales", to: "/home/report/dateWiseSales" },
+      { title: "Date Wise Sales Return", to: "/home/report/dateWiseSalesReturn" },
+      { title: "Date Wise Supplier Ledger", to: "/home/report/supplierLedger" },
+      { title: "Date Wise Customer Ledger", to: "/home/report/customerLedger" },
+      { title: "Customer Adjustment", to: "/home/report/customerAdjustment" },
+      { title: "Supplier Adjustment", to: "/home/report/supplierAdjustment" },
 
-      {
-        title: "Date Wise Sales Report",
-        submenu: [
-          { title: "Sales", to: "/home/reports/sales/date-wise-sales" },
-          { title: "Collection", to: "/home/reports/sales/date-wise-collection" },
-          { title: "Sales Return", to: "/home/reports/sales/date-wise-return" },
-          { title: "Customer Ledger", to: "/home/reports/sales/customer-ledger" },
-        ],
-      },
-      {
-        title: "Date Wise Adjustment",
-        submenu: [
-          { title: "Customer Adjustment", to: "/home/reports/adjustment/customer-adjustment" },
-          { title: "Supplier Adjustment", to: "/home/reports/adjustment/supplier-adjustment" },
-
-        ],
-      },
     ],
   },
 ];
