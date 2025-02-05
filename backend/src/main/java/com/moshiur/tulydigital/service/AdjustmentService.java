@@ -305,7 +305,12 @@ public class AdjustmentService extends CommonServiceImpl<Adjustment, AdjustmentI
         HeaderResponse response = new HeaderResponse();
         response.setXtrnnumber(header.getXtrnnumber());
         response.setXstatus(header.getXstatus());
-        response.setXlineamt(header.getXlineamt());
+        if (header.getXadjtype().equals("Debit")) {
+            response.setXlineamt(header.getXlineamt());
+        }else{
+            response.setXlineamt(header.getXlineamt().negate());
+        }
+
         response.setXadjtype(header.getXadjtype());
         response.setXdate(header.getXdate());
         response.setXcus(header.getXcus());

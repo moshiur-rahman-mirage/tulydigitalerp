@@ -13,8 +13,11 @@ public class HeaderResponse {
     private String xstatusdoc;
     private String xstatus;
     private String xstatusgrn;
+    private String xvoucher;
+    private int xsign;
     private String xtrnxnum;
     private String xinvoicenumber;
+    private String xtypetrn;
     private String xref;
     private String xorg;
     private String xcusdesc;
