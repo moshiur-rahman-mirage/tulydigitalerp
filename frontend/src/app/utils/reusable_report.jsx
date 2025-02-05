@@ -26,6 +26,7 @@ import {
   InputLabel,
   Select,
   Pagination,
+  TableFooter,
 } from "@mui/material";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
@@ -426,46 +427,47 @@ const FilterControls = ({
         mb: 3,
       }}
     >
+      <DatePicker
+        label="From Date"
+        value={
+          filters.fromDate ? new Date(`${filters.fromDate}T00:00:00`) : null
+        }
+        onChange={(newValue) => {
+          if (newValue) {
+            const year = newValue.getFullYear();
+            const month = String(newValue.getMonth() + 1).padStart(2, "0");
+            const day = String(newValue.getDate()).padStart(2, "0");
+            setFilters((prev) => ({
+              ...prev,
+              fromDate: `${year}-${month}-${day}`,
+            }));
+          } else {
+            setFilters((prev) => ({ ...prev, fromDate: null }));
+          }
+        }}
+        sx={{ width: "100%" }}
+        slotProps={{ textField: { size: "small" } }}
+      />
 
-<DatePicker
-  label="From Date"
-  value={filters.fromDate ? new Date(`${filters.fromDate}T00:00:00`) : null}
-  onChange={(newValue) => {
-    if (newValue) {
-      const year = newValue.getFullYear();
-      const month = String(newValue.getMonth() + 1).padStart(2, '0');
-      const day = String(newValue.getDate()).padStart(2, '0');
-      setFilters((prev) => ({
-        ...prev,
-        fromDate: `${year}-${month}-${day}`
-      }));
-    } else {
-      setFilters((prev) => ({ ...prev, fromDate: null }));
-    }
-  }}
-  sx={{ width: "100%" }}
-  slotProps={{ textField: { size: "small" } }}
-/>
-
-<DatePicker
-  label="To Date"
-  value={filters.toDate ? new Date(`${filters.toDate}T00:00:00`) : null}
-  onChange={(newValue) => {
-    if (newValue) {
-      const year = newValue.getFullYear();
-      const month = String(newValue.getMonth() + 1).padStart(2, '0');
-      const day = String(newValue.getDate()).padStart(2, '0');
-      setFilters((prev) => ({
-        ...prev,
-        toDate: `${year}-${month}-${day}`
-      }));
-    } else {
-      setFilters((prev) => ({ ...prev, toDate: null }));
-    }
-  }}
-  sx={{ width: "100%" }}
-  slotProps={{ textField: { size: "small" } }}
-/>
+      <DatePicker
+        label="To Date"
+        value={filters.toDate ? new Date(`${filters.toDate}T00:00:00`) : null}
+        onChange={(newValue) => {
+          if (newValue) {
+            const year = newValue.getFullYear();
+            const month = String(newValue.getMonth() + 1).padStart(2, "0");
+            const day = String(newValue.getDate()).padStart(2, "0");
+            setFilters((prev) => ({
+              ...prev,
+              toDate: `${year}-${month}-${day}`,
+            }));
+          } else {
+            setFilters((prev) => ({ ...prev, toDate: null }));
+          }
+        }}
+        sx={{ width: "100%" }}
+        slotProps={{ textField: { size: "small" } }}
+      />
 
       <XcodesDropdown
         id="store"
@@ -489,7 +491,7 @@ const FilterControls = ({
 
       <TextField
         ref={supplierRef}
-        label="Supplier Code"
+        label={`${party} Code`}
         value={filters.supplier}
         onChange={(e) => {
           setFilters((prev) => ({ ...prev, supplier: e.target.value }));
@@ -560,131 +562,203 @@ const ControlBar = ({ pageSize, setPageSize, localSearch, setLocalSearch }) => (
   </Box>
 );
 
-const SingleTable = ({ data, headerFields }) => (
-  <TableContainer component={Paper} elevation={0} sx={{ mb: 2 }}>
-    <Table size="small">
-      <TableHead>
-        <TableRow sx={{ bgcolor: headerBgColor }}>
-          {headerFields.map((field) => (
-            <TableCell
-              key={field.key}
-              sx={{ fontWeight: 600 }}
-              align={
-                ["Amount", "Total", "Qty"].includes(field.label)
-                  ? "right"
-                  : "left"
-              }
-            >
-              {field.label}
-            </TableCell>
-          ))}
-        </TableRow>
-      </TableHead>
-      <TableBody>
-        {data.map((record, idx) => (
-          <TableRow
-            key={`single-row-${idx}`}
-            hover
-            sx={{ "&:hover": { bgcolor: rowHoverColor } }}
-          >
+const SingleTable = ({ data, headerFields }) => {
+  // Calculate totals for numeric fields
+  const totals = {};
+  headerFields.forEach((field) => {
+    if (["Amount", "Total", "Qty"].includes(field.label)) {
+      totals[field.key] = data.reduce(
+        (sum, record) => sum + (record[field.key] || 0),
+        0
+      );
+    }
+  });
+
+  return (
+    <TableContainer component={Paper} elevation={0} sx={{ mb: 2 }}>
+      <Table size="small">
+        <TableHead>
+          <TableRow sx={{ bgcolor: headerBgColor }}>
             {headerFields.map((field) => (
               <TableCell
-                key={`${field.key}-${idx}`}
+                key={field.key}
+                sx={{ fontWeight: 600 }}
                 align={
                   ["Amount", "Total", "Qty"].includes(field.label)
                     ? "right"
                     : "left"
                 }
               >
-                {typeof record[field.key] === "number"
-                  ? record[field.key].toFixed(2)
-                  : record[field.key]}
+                {field.label}
               </TableCell>
             ))}
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
-  </TableContainer>
-);
+        </TableHead>
 
-const ReportItem = React.memo(({ record, headerFields, detailFields }) => (
-  <Box
-    sx={{
-      mb: 2,
-      border: `1px solid ${borderColor}`,
-      borderRadius: 1,
-      overflow: "hidden",
-    }}
-  >
-    {/* Header Section */}
-    <Box
-      sx={{
-        p: 2,
-        bgcolor: headerBgColor,
-        borderBottom: `1px solid ${borderColor}`,
-      }}
-    >
-      <Grid container spacing={2} columns={10}>
-        {headerFields.map((field) => (
-          <Grid item xs={2} key={field.key}>
-            <Typography variant="subtitle2">
-              <strong>{field.label}:</strong> {record[field.key]}
-            </Typography>
-          </Grid>
-        ))}
-      </Grid>
-    </Box>
-
-    {/* Details Table */}
-    {record.details?.length > 0 && (
-      <TableContainer component={Paper} elevation={0}>
-        <Table size="small">
-          <TableHead>
-            <TableRow sx={{ bgcolor: headerBgColor }}>
-              {detailFields.map((field) => (
+        <TableBody>
+          {data.map((record, idx) => (
+            <TableRow
+              key={`single-row-${idx}`}
+              hover
+              sx={{ "&:hover": { bgcolor: rowHoverColor } }}
+            >
+              {headerFields.map((field) => (
                 <TableCell
-                  key={field.key}
-                  sx={{ fontWeight: 600 }}
+                  key={`${field.key}-${idx}`}
                   align={
-                    ["Qty GRN", "Rate", "Line Amount"].includes(field.label)
+                    ["Amount", "Total", "Qty"].includes(field.label)
                       ? "right"
                       : "left"
                   }
                 >
-                  {field.label}
+                  {typeof record[field.key] === "number"
+                    ? record[field.key].toFixed(2)
+                    : record[field.key]}
                 </TableCell>
               ))}
             </TableRow>
-          </TableHead>
-          <TableBody>
-            {record.details.map((detail, idx) => (
-              <TableRow
-                key={`${record.xgrnnum}-detail-${idx}`}
-                hover
-                sx={{ "&:hover": { bgcolor: rowHoverColor } }}
+          ))}
+        </TableBody>
+
+        <TableFooter>
+          <TableRow>
+            {headerFields.map((field, index) => (
+              <TableCell
+                key={`footer-${field.key}`}
+                align={
+                  ["Amount", "Total", "Qty"].includes(field.label)
+                    ? "right"
+                    : "left"
+                }
+                sx={{ fontWeight: 700 }}
               >
+                {index === 0
+                  ? "Total :"
+                  : totals[field.key] !== undefined
+                  ? totals[field.key].toFixed(2)
+                  : ""}
+              </TableCell>
+            ))}
+          </TableRow>
+        </TableFooter>
+      </Table>
+    </TableContainer>
+  );
+};
+
+const ReportItem = React.memo(({ record, headerFields, detailFields }) => {
+  // Calculate totals for numeric fields in details
+  const totals = {};
+  detailFields.forEach((field) => {
+    if (["Qty GRN", "Line Amount"].includes(field.label)) {
+      totals[field.key] = record.details.reduce(
+        (sum, detail) => sum + (detail[field.key] || 0),
+        0
+      );
+    }
+  });
+
+  return (
+    <Box
+      sx={{
+        mb: 2,
+        border: `1px solid ${borderColor}`,
+        borderRadius: 1,
+        overflow: "hidden",
+      }}
+    >
+      {/* Header Section */}
+      <Box
+        sx={{
+          p: 2,
+          bgcolor: headerBgColor,
+          borderBottom: `1px solid ${borderColor}`,
+        }}
+      >
+        <Grid container spacing={2} columns={10}>
+          {headerFields.map((field) => (
+            <Grid item xs={2} key={field.key}>
+              <Typography variant="subtitle2">
+                <strong>{field.label}:</strong> {record[field.key]}
+              </Typography>
+            </Grid>
+          ))}
+        </Grid>
+      </Box>
+
+      {/* Details Table */}
+      {record.details?.length > 0 && (
+        <TableContainer component={Paper} elevation={0}>
+          <Table size="small">
+            <TableHead>
+              <TableRow sx={{ bgcolor: headerBgColor }}>
                 {detailFields.map((field) => (
                   <TableCell
-                    key={`${field.key}-${idx}`}
+                    key={field.key}
+                    sx={{ fontWeight: 600 }}
                     align={
                       ["Qty GRN", "Rate", "Line Amount"].includes(field.label)
                         ? "right"
                         : "left"
                     }
                   >
-                    {typeof detail[field.key] === "number"
-                      ? detail[field.key].toFixed(2)
-                      : detail[field.key]}
+                    {field.label}
                   </TableCell>
                 ))}
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
-    )}
-  </Box>
-));
+            </TableHead>
+            <TableBody>
+              {record.details.map((detail, idx) => (
+                <TableRow
+                  key={`${record.xgrnnum}-detail-${idx}`}
+                  hover
+                  sx={{ "&:hover": { bgcolor: rowHoverColor } }}
+                >
+                  {detailFields.map((field) => (
+                    <TableCell
+                      key={`${field.key}-${idx}`}
+                      align={
+                        ["Qty GRN", "Rate", "Line Amount"].includes(field.label)
+                          ? "right"
+                          : "left"
+                      }
+                    >
+                      {typeof detail[field.key] === "number"
+                        ? detail[field.key].toFixed(2)
+                        : detail[field.key]}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+
+            {/* Table Footer with Totals */}
+            <TableFooter>
+              <TableRow>
+                {detailFields.map((field, index) => (
+                  <TableCell
+                    key={`footer-${field.key}`}
+                    align={
+                      ["Qty GRN", "Rate", "Line Amount"].includes(field.label)
+                        ? "right"
+                        : "left"
+                    }
+                    sx={{ fontWeight: 900 }}
+                  >
+                    {index === 0
+                      ? "Total :"
+                      : totals[field.key] !== undefined
+                      ? totals[field.key].toFixed(2)
+                      : ""}
+                  </TableCell>
+                ))}
+              </TableRow>
+            </TableFooter>
+          </Table>
+        </TableContainer>
+      )}
+    </Box>
+  );
+});
 
 export default ReusableReport;

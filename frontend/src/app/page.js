@@ -5,6 +5,7 @@ import { ArrowRightIcon } from "@heroicons/react/20/solid";
 import { Button } from "./ui/button";
 import { useState } from "react";
 import { useAuth } from "./utils/authProvider";
+import axiosInstance from "./utils/axiosInstance";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -19,25 +20,45 @@ export default function LoginForm() {
     event.preventDefault();
     setIsLoading(true);
     setError("");
-
+  
     try {
-      const res = await fetch("http://localhost:8080/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ zemail, xpassword }),
+      const { data } = await axiosInstance.post('/auth/login', { 
+        zemail, 
+        xpassword 
+      }, {
+        headers: {
+          'Content-Type': 'application/json'
+        }
       });
-
-      const data = await res.json();
-      if (res.ok && data.token) {
+  
+      if (data.token) {
+        // Store token in both context and localStorage
+        login(data); // Assuming this handles context/auth state
+        localStorage.setItem('token', data.token);
+        
+        // If you need cookie-based authentication for SSR
         document.cookie = `token=${data.token}; path=/; secure; samesite=strict`;
-        login(data);
+        
         router.push("/home");
       } else {
-        setError(data.message || "Invalid credentials");
+        throw new Error("Authentication token missing in response");
       }
     } catch (error) {
       console.error("Login failed:", error);
-      setError("An error occurred. Please try again.");
+      
+      // Enhanced error handling
+      const errorMessage = error.response?.data?.message 
+        || error.message 
+        || "An unexpected error occurred. Please try again.";
+      
+      // Specific error for invalid credentials
+      if (error.response?.status === 401) {
+        setError("Invalid email or password");
+      } else if (error.response?.status === 500) {
+        setError("Server error - please try again later");
+      } else {
+        setError(errorMessage);
+      }
     } finally {
       setIsLoading(false);
     }

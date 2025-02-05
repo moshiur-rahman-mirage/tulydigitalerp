@@ -1,6 +1,14 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { Box, Button, TextField, Typography, Grid } from "@mui/material";
+import {
+  Box,
+  Button,
+  TextField,
+  Typography,
+  Grid,
+  Snackbar,
+  Alert,
+} from "@mui/material";
 
 import axiosInstance from "@/app/utils/axiosInstance";
 import Swal from "sweetalert2";
@@ -9,6 +17,7 @@ import { useAuth } from "@/app/utils/authProvider";
 export default function Business() {
   const { authData } = useAuth();
   const id = authData.zid;
+  const [showZid, setShowZid] = useState(false);
   const [errors, setErrors] = useState({});
   const [logoFile, setLogoFile] = useState(null);
   const [alertInfo, setAlertInfo] = useState({
@@ -17,33 +26,25 @@ export default function Business() {
     message: "",
   });
 
-  const [formData, setFormData] = useState({
-    zid: localStorage.getItem("zid"),
-    zauserid: "",
-    ztime: "",
-    xbin: "",
-    xtin: "",
-    xname: "",
-			   
-    xmadd: "",
-  });
+const initialFormState = {
+  zauserid: "",
+  ztime: "",
+  xbin: "",
+  xtin: "",
+  xname: "",
+  xmadd: "",
+};
+
+
+const [formData, setFormData] = useState(() => ({
+  ...initialFormState,
+  zid: localStorage.getItem("zid") || ""
+}));
 
   const handleLogoChange = (e) => {
     const file = e.target.files[0];
-			   
-    setLogoFile(file);
 
-											
-									  
-								 
-							 
-																					   
-									
-					  
-							   
-			
-		
-	 
+    setLogoFile(file);
   };
 
   useEffect(() => {
@@ -52,7 +53,6 @@ export default function Business() {
         const response = await axiosInstance.get(`/api/business/${id}`);
         const data = response.data;
 
-												  
         setFormData({
           zauserid: data.zauserid || "",
           ztime: data.ztime || "",
@@ -70,24 +70,22 @@ export default function Business() {
   }, []);
 
   const handleInputChange = (e, field) => {
-							   
     setFormData((prevData) => ({
       ...prevData,
       [field]: e.target.value,
     }));
   };
 
-  const handleClearForm = () => {
-    if (window.confirm("Are you sure you want to clear the form?")) {
-      setFormData({
-											
-        zauserid: "",
-        ztime: "",
-        xbin: "",
-        xtin: "",
-        xname: "",
-        xmadd: "",
-      });
+  const handleClearForm = async () => {
+    const { isConfirmed } = await Swal.fire({
+      title: "Confirm Clear",
+      text: "Are you sure you want to clear the form?",
+      icon: "warning",
+      showCancelButton: true,
+    });
+
+    if (isConfirmed) {
+      setFormData(initialFormState);
       setLogoFile(null);
     }
   };
@@ -113,17 +111,9 @@ export default function Business() {
             "Content-Type": "multipart/form-data",
           },
         }
-			 
       );
 
       Swal.fire({
-
-										
-							
-			
-
-					  
-					   
         icon: "success",
         title: "Success!",
         text: "Business profile updated successfully!",
@@ -133,12 +123,11 @@ export default function Business() {
     } catch (error) {
       Swal.fire({
         icon: "error",
-        title: "Error!",				  
+        title: "Error!",
         text: error.response?.data?.message || "Failed to update profile",
       });
     }
   };
-
 
   return (
     <Box
@@ -147,15 +136,13 @@ export default function Business() {
         top: "50%",
         left: "50%",
         transform: "translate(-50%, -50%)",
-        width: 900,
+        width: 800,
         bgcolor: "background.paper",
         boxShadow: 24,
         maxHeight: "90vh",
         p: 4,
         borderRadius: 2,
         overflowY: "auto",
-								  
-						
       }}
     >
       <form onSubmit={handleSubmit} className="bg-[#FCFCFC]">
@@ -165,37 +152,27 @@ export default function Business() {
         <Grid container spacing={2} mb={4}>
           {/* Existing form fields remain the same */}
           {/* ... (keep all existing TextField components) */}
-          
+
           {/* File input section remains the same */}
-								  
-					   
-			  
-			<Grid item xs={6}>
-            <TextField
-              label="ID"
-              name="zid"
-              value={formData.zid}
-              fullWidth
-              
-              size="small"
-              readOnly
-              onChange={(e) => handleInputChange(e, "zid")}
-              error={Boolean(errors.zid)}
-              helperText={errors.zid}
-              InputProps={{
-                readOnly: true,
-              }}
-              InputLabelProps={{
-                shrink: true,
-              }}
-            />
-          </Grid>			  
-					  
-														   
-										 
-									 
-						   
-		        <Grid item xs={6}>
+
+          {showZid && ( // Conditionally render the TextField
+            <Grid item xs={6}>
+              <TextField
+                label="ID"
+                name="zid"
+                value={formData.zid}
+                fullWidth
+                size="small"
+                readOnly
+                onChange={(e) => handleInputChange(e, "zid")}
+                error={Boolean(errors.zid)}
+                helperText={errors.zid}
+                InputLabelProps={{ shrink: true }}
+              />
+            </Grid>
+          )}
+
+          <Grid item xs={6}>
             <TextField
               label="Name"
               name="xname"
@@ -215,37 +192,9 @@ export default function Business() {
               size="small"
               onChange={(e) => handleInputChange(e, "xmadd")}
             />
-          </Grid>					   
-				
-								
-							 
-				
-			  
-				 
-
-							
-					  
-						  
-						  
-									
-					   
-						  
-															 
-			  
-				 
+          </Grid>
 
           <Grid item xs={6}>
-					  
-							 
-						  
-									
-					   
-						  
-															 
-			  
-				 
-
-							
             <Box
               sx={{
                 display: "flex",
@@ -259,11 +208,9 @@ export default function Business() {
                 },
                 "&:focus-within": {
                   borderColor: "primary.main",
-										
                 },
               }}
             >
-									   
               <input
                 type="file"
                 accept=".png,.jpeg,.jpg"
@@ -272,7 +219,6 @@ export default function Business() {
                 id="logo-upload"
               />
 
-											   
               <label htmlFor="logo-upload" style={{ flex: 1 }}>
                 <Button
                   variant="outlined"
@@ -287,13 +233,11 @@ export default function Business() {
                     borderRadius: "4px 0 0 4px",
                     textTransform: "none",
                     color: "text.secondary",
-					
-				   
+
                     fontSize: "0.875rem",
                     backgroundColor: "background.paper",
                     "&:hover": {
                       backgroundColor: "action.hover",
-												
                     },
                   }}
                 >
@@ -301,14 +245,22 @@ export default function Business() {
                 </Button>
               </label>
 
-														
+              <Snackbar
+                open={alertInfo.open}
+                autoHideDuration={6000}
+                onClose={() =>
+                  setAlertInfo((prev) => ({ ...prev, open: false }))
+                }
+              >
+                <Alert severity={alertInfo.severity}>{alertInfo.message}</Alert>
+              </Snackbar>
+
               <Box
                 sx={{
                   flex: 4,
                   padding: "8px 12px",
                   height: "100%",
-										   
-													 
+
                   display: "flex",
                   alignItems: "center",
                   backgroundColor: "background.paper",
@@ -332,7 +284,7 @@ export default function Business() {
             </Box>
           </Grid>
 
-		  <Grid item xs={6}>
+          <Grid item xs={6}>
             <TextField
               label="BIN"
               name="xbin"
@@ -352,30 +304,9 @@ export default function Business() {
               size="small"
               onChange={(e) => handleInputChange(e, "xtin")}
             />
-          </Grid>					
-					  
-						 
-						 
-								   
-					   
-						  
-															
-			  
-				 
-
-							
-					  
-						 
-						 
-								   
-					   
-						  
-															
-			  
-				 
+          </Grid>
         </Grid>
 
-									  
         <Box
           sx={{
             display: "flex",

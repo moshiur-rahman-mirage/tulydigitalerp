@@ -23,7 +23,7 @@ const detailFields = [
 ];
 
 const supConfig = [
-  { header: "Supplier ID", field: "xcus" },
+  { header: "Customer ID", field: "xcus" },
   { header: "Name", field: "xorg" },
   { header: "Address", field: "xmadd" },
 ];
@@ -33,12 +33,12 @@ const PurchaseReportPage = () => {
     <div>
       <ReusableReport
         apiUrl="/api/adjustment/date-wise-report?type=Customer"
-        title="Date Wise Adjustment Report"
+        title="Date Wise Customer Adjustment"
         pdfFileName="adjustment-report.pdf"
         excelFileName="adjustment-report.xlsx"
         headerFields={headerFields}
         // detailFields={detailFields}
-        party="Supplier"
+        party="Customer"
         partyConfig={supConfig}
       />
     </div>
