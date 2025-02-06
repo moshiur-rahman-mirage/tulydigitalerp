@@ -36,7 +36,7 @@ export default function Payable() {
     fromDate: "",
     toDate: "",
     status: "",
-    xtype:"",
+    xtype:"Supplier",
     xcus: "",
   });
   const [searchResults, setSearchResults] = useState([]);
@@ -46,7 +46,7 @@ export default function Payable() {
   const [searchClicked, setSearchClicked] = useState(0);
   const [count,setCount]=useState(0);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = `api/adjustment/by-filter/${parseInt(zid)}`;
+  const apiUrl = `api/adjustment/by-filter/${parseInt(zid)}/Supplier`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 

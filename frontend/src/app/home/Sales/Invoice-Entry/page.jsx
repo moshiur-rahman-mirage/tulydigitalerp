@@ -44,7 +44,7 @@ export default function SalesEntry() {
   const [searchClicked, setSearchClicked] = useState(0);
   const [count,setCount]=useState(0);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = `api/sales/by-filter/${parseInt(zid)}`;
+  const apiUrl = `api/sales/by-filter/${parseInt(zid)}/Sales`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 
