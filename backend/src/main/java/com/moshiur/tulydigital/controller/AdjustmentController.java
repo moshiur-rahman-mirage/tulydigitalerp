@@ -101,7 +101,7 @@ public class AdjustmentController extends BaseController<Adjustment, AdjustmentI
      * @param ascending  Whether to sort in ascending order.
      * @return A page of filtered Adjustments.
      */
-    @GetMapping("/by-filter/{zid}")
+    @GetMapping("/by-filter/{zid}/{xtype}")
     public Page<PayAndReceieveBalanceDto> getFilteredAdjustments(
             @PathVariable int zid,
             @RequestParam Optional<String> user,
@@ -110,7 +110,7 @@ public class AdjustmentController extends BaseController<Adjustment, AdjustmentI
             @RequestParam Optional<String> fromDate,
             @RequestParam Optional<String> toDate,
             @RequestParam Optional<String> xcus,
-            @RequestParam String xtype,
+            @PathVariable String xtype,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "xtrnnumber") String sortBy,

@@ -455,13 +455,13 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
      * @param ascending  Whether to sort in ascending order (default: true).
      * @return A paginated list of filtered Sales Invoices.
      */
-    @GetMapping("/by-filter/{zid}")
+    @GetMapping("/by-filter/{zid}/{xtype}")
     public Page<HeaderXcusDto> getFilteredGrn(
             @PathVariable int zid,
             @RequestParam Optional<String> user,
             @RequestParam Optional<String> status,
             @RequestParam Optional<String> xwh,
-            @RequestParam String xtype,
+            @PathVariable String xtype,
             @RequestParam Optional<String> fromDate,
             @RequestParam Optional<String> toDate,
             @RequestParam Optional<String> xcus,
