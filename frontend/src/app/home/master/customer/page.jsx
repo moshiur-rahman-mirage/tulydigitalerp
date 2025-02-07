@@ -207,6 +207,7 @@ export default function Item() {
           name="Customer"
           label="Customer Code"
           size="small"
+          autoComplete="off"
           value={filters.xcus || ""}
           variant="outlined"
           fullWidth

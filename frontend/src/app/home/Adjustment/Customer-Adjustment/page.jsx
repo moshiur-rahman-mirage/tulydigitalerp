@@ -230,6 +230,7 @@ export default function Receivable() {
           id="xcus"
           name="Customer"
           label="Customer Code"
+          autoComplete="off"
           size="small"
           value={filters.xcus || ""}
           variant="outlined"

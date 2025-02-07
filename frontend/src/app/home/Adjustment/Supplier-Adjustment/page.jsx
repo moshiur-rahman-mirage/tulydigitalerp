@@ -135,7 +135,7 @@ export default function Payable() {
   const handleFilterSearch = async () => {
     const formattedFilters = {
       ...filters,
-      xtype:"Supplier",
+    
       fromDate: filters.fromDate
         ? new Date(filters.fromDate).toISOString().split("T")[0]
         : "",
@@ -229,6 +229,7 @@ export default function Payable() {
           ref={customerRef}
           id="xcus"
           name="Customer"
+          autoComplete="off"
           label="Supplier Code"
           size="small"
           value={filters.xcus || ""}

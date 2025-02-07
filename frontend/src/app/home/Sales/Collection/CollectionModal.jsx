@@ -501,6 +501,7 @@ console.log(formData)
                 name="Customer"
                 label="Customer Code"
                 size="small"
+                autoComplete="off"
                 value={formData.heading.xcus || ""}
                 variant="outlined"
                 fullWidth

@@ -31,7 +31,7 @@ const Navbar = () => {
     };
 
     fetchImage();
-  }, [zid]); // Dependency is zid
+  }, [zid]); 
 
   return (
     <AppBar position="static" sx={{ bgcolor: "#4d4896", padding: "5px 15px" }}>

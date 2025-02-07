@@ -22,7 +22,8 @@ export default function LoginForm() {
     setError("");
   
     try {
-      const { data } = await axiosInstance.post('/auth/login', { 
+      console.log("login")
+      const { data } = await axiosInstance.post('/api/auth/login', { 
         zemail, 
         xpassword 
       }, {

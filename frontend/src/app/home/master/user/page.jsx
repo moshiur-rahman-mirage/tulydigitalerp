@@ -33,7 +33,7 @@ const User = () => {
   const { authData } = useAuth();
   const { zid } = authData;
 
-  const apiUrl = `api/xusers?zid=${zid}`;
+  const apiUrl = `api/users?zid=${zid}`;
   const [selectedItem, setSelectedItem] = useState(null);
 
   const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0 });
@@ -60,7 +60,7 @@ const User = () => {
   const staffRef = useRef(null);
 
   const variant = "outlined";
-  const apiBaseUrl = `api/xusers/search?zid=${parseInt(
+  const apiBaseUrl = `api/users/search?zid=${parseInt(
     zid
   )}&searchtext={query}`;
   const apiStaffUrl = `api/employee/common/${parseInt(
@@ -183,7 +183,7 @@ const User = () => {
     e.preventDefault();
     console.log(formData);
     try {
-      const response = await axiosInstance.post("/api/xusers", formData, {
+      const response = await axiosInstance.post("/api/users", formData, {
         headers: {
           "Content-Type": "application/json",
         },
@@ -235,7 +235,7 @@ const User = () => {
   const handleDelete = async () => {
     try {
       const response = await axiosInstance.delete(
-        `/api/xusers/${formData.zid}/${formData.zemail}`,
+        `/api/users/${formData.zid}/${formData.zemail}`,
         {
           method: "DELETE",
         }

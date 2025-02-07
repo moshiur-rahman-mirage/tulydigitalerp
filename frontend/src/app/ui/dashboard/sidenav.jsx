@@ -1,9 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { menuitems } from "@/app/utils/menuitems"; // Update path as needed
-import SearchIcon from '@mui/icons-material/SearchOutlined';
-
-
+import SearchIcon from "@mui/icons-material/SearchOutlined";
 import {
   TextField,
   Box,
@@ -19,105 +17,142 @@ import {
   KeyboardArrowRight,
 } from "@mui/icons-material";
 
+// Filter function to handle search
+const filterMenu = (items, searchTerm) => {
+  if (!searchTerm) return items;
+
+  return items.reduce((acc, item) => {
+    const matches = item.title.toLowerCase().includes(searchTerm.toLowerCase());
+    const childMatches = item.submenu
+      ? filterMenu(item.submenu, searchTerm)
+      : [];
+
+    if (matches || childMatches.length > 0) {
+      acc.push({
+        ...item,
+        submenu: childMatches,
+      });
+    }
+    return acc;
+  }, []);
+};
+
+// Component for rendering menu icons
+// const MenuIcon = ({ icon }) => {
+//   if (!icon) return null;
+//   return icon.startsWith("/") ? (
+//     <img src={icon} alt="" style={{ width: 18, marginRight: 10 }} />
+//   ) : (
+//     <SearchIcon style={{ width: 18, marginRight: 10 }} />
+//   );
+// };
+
+const MenuIcon = ({ icon }) => {
+  if (!icon) return null;
+
+  // Check if the icon is a string (URL path) or a React component
+  if (typeof icon === "string") {
+    return icon.startsWith("/") ? (
+      <img src={icon} alt="" style={{ width: 18, marginRight: 10 }} />
+    ) : (
+      <SearchIcon style={{ width: 18, marginRight: 10 }} />
+    );
+  }
+
+  // If `icon` is a React component, render it directly
+  return <span style={{ marginRight: 10 }}>{icon}</span>;
+};
+
 export default function SideNav() {
   const [searchTerm, setSearchTerm] = useState("");
   const [expandedMenus, setExpandedMenus] = useState({});
 
-  const toggleSubmenu = (title) => {
-    setExpandedMenus((prevState) => ({
-      ...prevState,
-      [title]: !prevState[title],
+  // Memoized filtered menu items
+  const filteredItems = useMemo(
+    () => filterMenu(menuitems, searchTerm),
+    [searchTerm]
+  );
+
+  // Stable callback for toggling submenus
+  const toggleSubmenu = useCallback((path) => {
+    setExpandedMenus((prev) => ({
+      ...prev,
+      [path]: !prev[path],
     }));
-  };
+  }, []);
 
-  const filterMenu = (items, searchTerm) => {
-    return items
-      .map((item) => {
-        const matches = item.title
-          .toLowerCase()
-          .includes(searchTerm.toLowerCase());
-        const filteredSubmenu = item.submenu
-          ? filterMenu(item.submenu, searchTerm)
-          : [];
-        if (matches || filteredSubmenu.length > 0) {
-          return {
-            ...item,
-            submenu: filteredSubmenu,
-          };
-        }
-        return null;
-      })
-      .filter(Boolean);
-  };
+  // Recursive function to render menu items
+  const renderMenu = useCallback(
+    (items, level = 0) => {
+      return items.map((item) => {
+        const uniqueKey = item.path || item.title; // Use path or title as unique key
+        const isExpanded = expandedMenus[uniqueKey];
+        const hasSubmenu = item.submenu?.length > 0;
 
-  const renderMenu = (items) => {
-    return items.map((item, index) => (
-      <Box key={`${item.title}-${index}`} sx={{ py: 1 }}>
-        <ListItem
-          button={!!item.submenu?.length}
-          component={item.submenu?.length ? "div" : Link}
-          href={item.submenu?.length ? undefined : item.to}
-          onClick={() => item.submenu?.length > 0 && toggleSubmenu(item.title)}
-          sx={{
-            px: 2,
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            transition: "all 0.3s ease",
-            "&:hover": {
-              backgroundColor: "#f5f5f5",
-            },
-            cursor: "pointer",
-          }}
-          disableGutters
-        >
-          <Box sx={{ display: "flex", alignItems: "center", flexGrow: 1 }}>
-            {item.icon && (
-              <img
-                src={item.icon}
-                alt={`${item.title} icon`}
-                style={{ width: "18px", marginRight: "10px" }}
-              />
-            )}
-            <Typography
-              component="span"
+        return (
+          <Box key={uniqueKey} sx={{ py: 1 }}>
+            <ListItem
+              // button={hasSubmenu}
+              // component={hasSubmenu ? "div" : Link}
+              // href={hasSubmenu ? undefined : item.to}
+              component={!hasSubmenu && item.to ? Link : "div"}
+              {...(!hasSubmenu && item.to ? { href: item.to } : {})}
+              onClick={() => hasSubmenu && toggleSubmenu(uniqueKey)}
               sx={{
-                fontWeight: 500,
-                color: expandedMenus[item.title] ? "#6376f5" : "#374151",
+                px: 2,
+                pl: 2 + level * (-0.8), // Indent based on nesting level
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                transition: "all 0.3s ease",
                 "&:hover": {
-                  color: "#2563EB",
+                  backgroundColor: "#f5f5f5",
                 },
+                cursor: "pointer",
               }}
+              role={hasSubmenu ? "button" : "listitem"}
+              aria-expanded={hasSubmenu ? isExpanded : undefined}
             >
-              {item.title}
-            </Typography>
-          </Box>
-          {item.submenu?.length > 0 && (
-            <Typography sx={{ color: "#6B7280" }}>
-              {expandedMenus[item.title] ? (
-                <ExpandMore />
-              ) : (
-                <KeyboardArrowRight />
+              <Box sx={{ display: "flex", alignItems: "center", flexGrow: 1 }}>
+                {item.icon && <MenuIcon icon={item.icon} />}
+                <Typography
+                  component="span"
+                  sx={{
+                    fontWeight: 500,
+                    color: isExpanded ? "#6376f5" : "#374151",
+                    "&:hover": {
+                      color: "#2563EB",
+                    },
+                  }}
+                >
+                  {item.title}
+                </Typography>
+              </Box>
+              {hasSubmenu && (
+                <Typography sx={{ color: "#6B7280" }}>
+                  {isExpanded ? <ExpandMore /> : <KeyboardArrowRight />}
+                </Typography>
               )}
-            </Typography>
-          )}
-        </ListItem>
+            </ListItem>
 
-        {/* Keep existing Collapse component */}
-        {item.submenu && (
-          <Collapse
-            in={expandedMenus[item.title]}
-            timeout={{ enter: 400, exit: 300 }}
-            unmountOnExit
-          >
-            <Box sx={{ pl: 4, mt: 1 }}>{renderMenu(item.submenu)}</Box>
-          </Collapse>
-        )}
-      </Box>
-    ));
-  };
-
-  const filteredItems = filterMenu(menuitems, searchTerm);
+            {/* Render submenu if it exists */}
+            {hasSubmenu && (
+              <Collapse
+                in={isExpanded}
+                timeout={{ enter: 400, exit: 300 }}
+                unmountOnExit
+              >
+                <Box sx={{ pl: 4, mt: 1 }}>
+                  {renderMenu(item.submenu, level + 1)}
+                </Box>
+              </Collapse>
+            )}
+          </Box>
+        );
+      });
+    },
+    [expandedMenus, toggleSubmenu]
+  );
 
   return (
     <Box
@@ -132,40 +167,10 @@ export default function SideNav() {
         overflowY: "auto",
       }}
     >
-      {/* Search Input */}
-      {/* <Box
-        sx={{
-          px: 2,
-          py: 2,
-          backgroundColor: "#F3F4F6",
-          borderBottom: "1px solid #E0E0E0",
-        }}
-      >
-        <TextField
-          placeholder="Search Items..."
-          variant="outlined"
-          size="small"
-          fullWidth
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          sx={{
-            "& .MuiOutlinedInput-root": {
-              backgroundColor: "#fff",
-              borderRadius: 1,
-            },
-            "& .MuiOutlinedInput-notchedOutline": {
-              borderColor: "#D1D5DB",
-            },
-            "& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline":
-              {
-                borderColor: "#2563EB",
-              },
-          }}
-        />
-      </Box> */}
+      {/* Search Box */}
       <Box
         sx={{
-          height: 64, // Match breadcrumb height
+          height: 64,
           display: "flex",
           alignItems: "center",
           px: 2,
@@ -181,6 +186,8 @@ export default function SideNav() {
           fullWidth
           size="small"
           placeholder="Search..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
@@ -197,6 +204,7 @@ export default function SideNav() {
           }}
         />
       </Box>
+
       {/* Menu Items */}
       <Box>
         {filteredItems.length > 0 ? (

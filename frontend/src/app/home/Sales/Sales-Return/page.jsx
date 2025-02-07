@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useLayoutEffect } from "react";
+import { useState, useEffect, useRef, useLayoutEffect, useCallback } from "react";
 import {
   Button,
   TextField,
@@ -44,7 +44,7 @@ export default function SalesReturn() {
   const [searchClicked, setSearchClicked] = useState(0);
   const [count,setCount]=useState(0);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = `api/sales/by-filter/${parseInt(zid)}/Sales-Return`;
+  const apiUrl = `api/sales/by-filter/${parseInt(zid)}/Sales Return`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 
@@ -76,7 +76,7 @@ export default function SalesReturn() {
     setPageSize(event.target.value);
   };
 
-  const handleUpdate = async (row) => {
+  const handleUpdate = useCallback(async (row) => {
     setSelectedGrnNumber(row.xinvoicenumber);
     try {
       const response = await axiosInstance.get(
@@ -84,12 +84,14 @@ export default function SalesReturn() {
       );
       console.log(response)
 
+										   
       setSalesData(response.data);
       setIsSalesUpdateModalOpen(true);
+		  
     } catch (error) {
       console.error("Failed to fetch Invoice data:", error);
     }
-  };
+  },[zid]);
 
   const handleOpenModal = () => setIsModalOpen(true);
   const handleCloseModal = () => {
@@ -132,7 +134,6 @@ export default function SalesReturn() {
   const handleFilterSearch = async () => {
     const formattedFilters = {
       ...filters,
-      xtype:"Sales Return",
       fromDate: filters.fromDate
         ? new Date(filters.fromDate).toISOString().split("T")[0]
         : "",

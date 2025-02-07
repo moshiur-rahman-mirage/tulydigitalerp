@@ -239,6 +239,7 @@ export default function Receive() {
           ref={supplierRef}
           id="xcus"
           name="Supplier"
+          autoComplete="off"
           label="Supplier Code"
           size="small"
           value={filters.xcus || ""}

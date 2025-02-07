@@ -234,6 +234,7 @@ export default function Return() {
           name="Supplier"
           label="Supplier Code"
           size="small"
+          autoComplete="off"
           value={filters.xcus || ""}
           variant="outlined"
           fullWidth

@@ -538,6 +538,7 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
               <TextField
                 ref={supplierRef}
                 id="xcus"
+               
                 name="Supplier"
                 label="Supplier Code"
                 size="small"
@@ -548,7 +549,7 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
                 onChange={(e) => {
                   handleChange(e, "heading", "xcus");
                   const query = e.target.value;
-                  const apiSearchUrl = `api/parties/common/${zid}/search?searchText=${query}&searchFields=xcus,xorg`;
+                  const apiSearchUrl = `api/parties/common/${zid}/search?searchText=${query}&searchFields=xcus,xorg&where=xtype&value=Supplier`;
                   handleSearch(
                     e.target.value,
                     apiSearchUrl,

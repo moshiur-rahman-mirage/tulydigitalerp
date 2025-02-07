@@ -200,6 +200,7 @@ export default function Item() {
           name="Employee"
           label="Employee Code"
           size="small"
+          autoComplete="off"
           value={filters.xstaff || ""}
           variant="outlined"
           fullWidth

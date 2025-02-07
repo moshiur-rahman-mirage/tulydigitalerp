@@ -1,67 +1,95 @@
-import React, { useState, useEffect, useRef, useCallback, memo } from 'react';
+import React, { useEffect, useRef, memo } from 'react';
+import PropTypes from 'prop-types';
 import { Box, Paper, Typography, ListItem, ListItemText } from '@mui/material';
 import { FixedSizeList } from 'react-window';
+import { styled } from '@mui/material/styles';
 
+// Constants for header and row heights
 const HEADER_HEIGHT = 40;
 const ROW_HEIGHT = 36;
 
-// Static styles
-const paperStyles = {
+/**
+ * Styled container for the dropdown.
+ * Uses the theme's spacing, shape, and palette for consistency.
+ */
+const DropdownContainer = styled(Paper)(({ theme }) => ({
   position: 'absolute',
   zIndex: 1900,
-  borderRadius: 2,
+  borderRadius: theme.shape.borderRadius,
   overflow: 'hidden',
   display: 'flex',
-  flexDirection: 'column'
-};
+  flexDirection: 'column',
+}));
 
-const headerStyles = {
+/**
+ * Styled header for the dropdown.
+ * This is shown when headers are provided.
+ */
+const DropdownHeader = styled(Box)(({ theme }) => ({
   display: 'flex',
-  p: 1,
-  bgcolor: 'grey.200',
-  borderBottom: 1,
-  borderColor: 'divider',
+  padding: theme.spacing(1),
+  backgroundColor: theme.palette.grey[200],
+  borderBottom: `1px solid ${theme.palette.divider}`,
   height: HEADER_HEIGHT,
-  flexShrink: 0
-};
+  flexShrink: 0,
+}));
 
-const listItemStyles = {
+/**
+ * Styled list item for each row.
+ * Changes background color on hover and alternates row color.
+ * The "odd" prop is used to determine background color.
+ */
+const DropdownListItem = styled(ListItem)(({ theme, odd }) => ({
   display: 'flex',
   alignItems: 'center',
-  px: 1,
-  '&:hover': { bgcolor: 'grey.300' },
-  transition: 'background-color 0.3s ease'
-};
+  paddingLeft: theme.spacing(1),
+  paddingRight: theme.spacing(1),
+  transition: 'background-color 0.3s ease',
+  backgroundColor: odd ? theme.palette.grey[50] : theme.palette.common.white,
+  '&:hover': {
+    backgroundColor: theme.palette.grey[300],
+  },
+}));
 
-const textStyles = {
-  variant: 'body2',
-  sx: { flex: 1, textAlign: 'left', fontSize: '13px', pr: 1 }
-};
+/**
+ * Styled text inside each list item.
+ * Uses the theme's typography settings.
+ */
+const StyledListItemText = styled(ListItemText)(({ theme }) => ({
+  flex: 1,
+  textAlign: 'left',
+  fontSize: '13px',
+  paddingRight: theme.spacing(1),
+}));
 
+/**
+ * Row Component
+ * Renders an individual row in the FixedSizeList.
+ * Wrapped in React.memo to prevent unnecessary re-renders.
+ */
 const Row = memo(({ index, style, data }) => {
   const { items, onSelect } = data;
   const item = items[index];
 
   return (
-    <ListItem
+    <DropdownListItem
       button
       onClick={() => onSelect(item)}
       style={style}
-      sx={{
-        ...listItemStyles,
-        bgcolor: index % 2 === 0 ? 'white' : 'grey.50'
-      }}
+      odd={index % 2 !== 0}
     >
       {Object.values(item).map((value, idx) => (
-        <ListItemText
+        <StyledListItemText
           key={idx}
           primary={value}
-          primaryTypographyProps={textStyles}
+          primaryTypographyProps={{ variant: 'body2' }}
         />
       ))}
-    </ListItem>
+    </DropdownListItem>
   );
 });
+
+
 
 const DynamicDropdown = ({
   isOpen,
@@ -74,6 +102,7 @@ const DynamicDropdown = ({
 }) => {
   const dropdownRef = useRef(null);
 
+  // Close the dropdown when clicking outside of it
   useEffect(() => {
     const handleOutsideClick = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -81,38 +110,43 @@ const DynamicDropdown = ({
       }
     };
 
-    if (isOpen) document.addEventListener('mousedown', handleOutsideClick);
-    return () => document.removeEventListener('mousedown', handleOutsideClick);
+    if (isOpen) {
+      document.addEventListener('mousedown', handleOutsideClick);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+    };
   }, [isOpen, onClose]);
 
-  const listHeight = dropdownHeight - (headers.length ? HEADER_HEIGHT : 0);
+  // Calculate available list height (subtract header height if headers exist)
+  const listHeight = dropdownHeight - (headers.length > 0 ? HEADER_HEIGHT : 0);
   const { top, left, width } = dropdownPosition;
 
   if (!isOpen) return null;
 
   return (
-    <Paper
+    <DropdownContainer
       ref={dropdownRef}
       elevation={4}
       sx={{
-        ...paperStyles,
         top: `${top}px`,
         left: `${left}px`,
         width: `${width}px`,
-        height: `${dropdownHeight}px`
+        height: `${dropdownHeight}px`,
       }}
     >
-      {/* Header Row */}
+      {/* Render header if headers are provided */}
       {headers.length > 0 && (
-        <Box sx={headerStyles}>
+        <DropdownHeader>
           {headers.map((header, index) => (
-            <Typography key={index} {...textStyles}>
+            <Typography key={index} variant="body2" sx={{ flex: 1, textAlign: 'left', pr: 1 }}>
               {header}
             </Typography>
           ))}
-        </Box>
+        </DropdownHeader>
       )}
 
+      {/* Render list of items using react-window for performance */}
       <FixedSizeList
         height={listHeight}
         width={width}
@@ -122,8 +156,11 @@ const DynamicDropdown = ({
       >
         {Row}
       </FixedSizeList>
-    </Paper>
+    </DropdownContainer>
   );
 };
 
+
+
+// Export the component wrapped in React.memo to prevent unnecessary re-renders
 export default memo(DynamicDropdown);

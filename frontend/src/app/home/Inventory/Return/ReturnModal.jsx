@@ -555,6 +555,7 @@ export default function ReturnModal({ onClose, returnData, returnNumber }) {
                 name="Supplier"
                 label="Supplier Code"
                 size="small"
+                autoComplete="off"
                 value={formData.heading.xcus || ""}
                 variant="outlined"
                 fullWidth
@@ -603,6 +604,7 @@ export default function ReturnModal({ onClose, returnData, returnNumber }) {
                 ref={grnRef}
                 label="GRN No"
                 name="heading.xref"
+                autoComplete="off"
                 value={formData.heading.xref || ''}
                 fullWidth
                 size="small"

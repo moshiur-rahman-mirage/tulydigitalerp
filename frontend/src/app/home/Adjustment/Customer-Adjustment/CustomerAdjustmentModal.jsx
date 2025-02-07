@@ -378,36 +378,7 @@ console.log(formData)
     }
   };
 
-  const handleItemSearch = (index, e) => {
-    const query = e.target.value;
-    const ref = itemRefs.current[index];
 
-    calculateDropdownPosition(ref, index);
-
-    const updatedProducts = [...formData.details];
-    updatedProducts[index].xitem = query;
-
-    setFormData((prevData) => ({
-      ...prevData,
-      details: updatedProducts,
-    }));
-
-    const apiSearchUrl = `api/items/${zid}/search?searchText=${query}&searchFields=xitem,xdesc,xunit`;
-
-    handleSearch(
-      query,
-      apiSearchUrl,
-      itemConfig,
-      setSearchResults,
-      (isOpen) => {
-        const newState = [...dropdownState];
-        newState[index] = isOpen;
-        setDropdownState(newState);
-      },
-      itemRefs.current[index],
-      { zid }
-    );
-  };
 
   const validateForm = () => {
     const errors = {};
@@ -509,7 +480,7 @@ console.log(formData)
                 name="Customer"
                 label="Customer Code"
                 size="small"
-					autoComplete="off"				  
+					      autoComplete="off"				  
                 value={formData.heading.xcus || ""}
                 variant="outlined"
                 fullWidth

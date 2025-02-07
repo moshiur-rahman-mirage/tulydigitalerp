@@ -225,6 +225,7 @@ export default function Item() {
           name="Product"
           label="Product Code"
           size="small"
+          autoComplete="off"
           value={filters.xitem || ""}
           variant="outlined"
           fullWidth

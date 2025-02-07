@@ -500,6 +500,7 @@ console.log(response)
                 id="xcus"
                 name="Supplier"
                 label="Supplier Code"
+                autoComplete="off"
                 size="small"
                 value={formData.heading.xcus || ""}
                 variant="outlined"

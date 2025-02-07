@@ -45,7 +45,7 @@ export default function Collection() {
   const [searchClicked, setSearchClicked] = useState(0);
   const [count,setCount]=useState(0);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = `api/paymentandcollection/by-filter/${parseInt(zid)}`;
+  const apiUrl = `api/paymentandcollection/by-filter/${parseInt(zid)}/Collection`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 
@@ -110,7 +110,7 @@ export default function Collection() {
     setFilters((prevFilters) => ({
       ...prevFilters,
       [field]: value,
-      xtype:"Collection"
+      // xtype:"Collection"
     }));
   };
 
@@ -231,6 +231,7 @@ export default function Collection() {
           name="Customer"
           label="Customer Code"
           size="small"
+          autoComplete="off"
           value={filters.xcus || ""}
           variant="outlined"
           fullWidth

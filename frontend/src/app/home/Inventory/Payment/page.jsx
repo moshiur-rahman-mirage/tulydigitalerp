@@ -45,7 +45,7 @@ export default function Payment() {
   const [searchClicked, setSearchClicked] = useState(0);
   const [count,setCount]=useState(0);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = `api/paymentandcollection/by-filter/${parseInt(zid)}`;
+  const apiUrl = `api/paymentandcollection/by-filter/${parseInt(zid)}/Payment`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 
@@ -134,7 +134,7 @@ export default function Payment() {
   const handleFilterSearch = async () => {
     const formattedFilters = {
       ...filters,
-      xtype:"Payment",
+      // xtype:"Payment",
       fromDate: filters.fromDate
         ? new Date(filters.fromDate).toISOString().split("T")[0]
         : "",
@@ -230,6 +230,7 @@ export default function Payment() {
           name="Customer"
           label="Customer Code"
           size="small"
+          autoComplete="off"
           value={filters.xcus || ""}
           variant="outlined"
           fullWidth

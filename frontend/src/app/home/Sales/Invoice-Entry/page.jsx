@@ -127,23 +127,12 @@ export default function SalesEntry() {
     console.log(filters);
   };
 
-  // const handleFilterSearch = async () => {
-  //   // setCurrentIndex(1);
-  //   setAdditionalParams(filters);
-  //   setSearchClicked((prev) => !prev);
-
-  //   try {
-  //     const response = await axiosInstance.get(apiUrl, { params: filters });
-  //     setFilteredData(response.data); // Update search results based on the response
-  //   } catch (error) {
-  //     console.error("Failed to fetch filtered data:", error);
-  //   }
-  // };
+  
 
   const handleFilterSearch = async () => {
     const formattedFilters = {
       ...filters,
-      xtype:"Sales",
+     
       fromDate: filters.fromDate
         ? new Date(filters.fromDate).toISOString().split("T")[0]
         : "",

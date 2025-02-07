@@ -544,6 +544,7 @@ export default function SalesReturnModal({ onClose, salesData, invNumber }) {
                 id="xcus"
                 name="Customer"
                 label="Customer Code"
+                autoComplete="off"
                 size="small"
                 value={formData.heading.xcus || ""}
                 variant="outlined"
