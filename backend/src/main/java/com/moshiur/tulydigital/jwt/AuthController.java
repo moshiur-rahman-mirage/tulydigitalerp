@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/auth")
+@RequestMapping("/api/auth")
 public class AuthController {
 
     private final AuthenticationManager authenticationManager;
@@ -69,8 +69,10 @@ public class AuthController {
         Map<String, Object> response = new HashMap<>();
         response.put("token", token);
         response.put("zid", user.getZid());
+        response.put("zemail", user.getZemail());
         response.put("xwh", user.getXwh());
         response.put("xname", employee != null ? employee.getXname() : user.getZemail());
+        response.put("xstaff", employee != null ? employee.getXstaff() : "");
         response.put("xroles", roles);
         response.put("zorg", business.getXname());
 

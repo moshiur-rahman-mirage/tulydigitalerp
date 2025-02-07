@@ -33,6 +33,7 @@ public class Employee extends BaseEntity {
     private String xhomephone;
     private String xmadd;
     private String xpadd;
+    private String xfile;
     private Boolean is_active;
     private String xnid;
 

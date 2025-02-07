@@ -7,6 +7,9 @@ public class XusersDTO {
     private Integer zid;
     private String xstaff;
     private String xpassword;
+    private String xpasswordold;
+    private String xpasswordnew;
+    private String xpasswordconfirm;
     private String zemail;
     private String xrole;
 

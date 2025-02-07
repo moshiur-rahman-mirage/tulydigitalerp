@@ -1,6 +1,8 @@
 package com.moshiur.tulydigital.controller;
 
+import com.moshiur.tulydigital.dto.BusinessRequestDto;
 import com.moshiur.tulydigital.dto.EmployeeDTO;
+import com.moshiur.tulydigital.dto.EmployeeResponseDto;
 import com.moshiur.tulydigital.id.EmpId;
 import com.moshiur.tulydigital.model.ApiError;
 import com.moshiur.tulydigital.model.Employee;
@@ -13,7 +15,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.nio.file.Paths;
+import java.util.Map;
 import java.util.Optional;
 
 @RestController
@@ -28,6 +34,37 @@ public class EmpController extends BaseController<Employee, EmpId> {
 
     @Autowired
     private ChangeLogService changeLogService;
+
+
+//    @GetMapping("/{zid}/{staff}")
+//    public ResponseEntity<Employee> getOneEmployee(
+//            @PathVariable int zid,
+//            @PathVariable String staff
+//    ){
+//        EmpId empId = new EmpId(zid, staff);
+//        Optional<Employee> entity = repository.findById(empId);
+//        return entity.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
+//    }
+
+
+    @GetMapping("/{zid}/{staff}")
+    public ResponseEntity<EmployeeResponseDto> getOneEmployee(
+            @PathVariable int zid,
+            @PathVariable String staff
+    ) {
+        EmpId empId = new EmpId(zid, staff);
+        return repository.findById(empId)
+                .map(employee -> {
+                    // Adjust the following line if your Employee entity has a different method or field name for the image.
+                    String imageUrl = employee.getXfile() != null
+                            ? "http://localhost:8080/api/images/" + Paths.get(employee.getXfile()).getFileName().toString()
+                            : null;
+                    return ResponseEntity.ok(new EmployeeResponseDto(employee, imageUrl));
+                })
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+
 
     /**
      * Creates a new Employee.
@@ -73,13 +110,43 @@ public class EmpController extends BaseController<Employee, EmpId> {
         return ResponseEntity.ok(generatedKey);
     }
 
+
+
+    @PatchMapping("/update-profile")
+    public ResponseEntity<?> updateProfile(
+            @RequestParam("zid") int zid,
+            @RequestParam("staff") String staff,
+            @RequestParam(value = "profileImage", required = false) MultipartFile profileImage,
+            @RequestParam Map<String, String> profileData) {
+
+        try {
+            // Update the user profile
+            Employee updatedUser = service.updateEmp(zid,staff, profileData, profileImage);
+
+            return ResponseEntity.ok().body(Map.of(
+                    "message", "Profile updated successfully",
+                    "user", updatedUser
+            ));
+        } catch (IOException e) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "message", "Failed to process profile image",
+                    "error", e.getMessage()
+            ));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "message", "Failed to update profile",
+                    "error", e.getMessage()
+            ));
+        }
+    }
+
     /**
      * Updates an existing Employee.
      *
      * @param employeeDTO The request containing updated Employee details.
      * @return ResponseEntity with the Employee ID or an error message.
      */
-    @PostMapping("/update")
+    @PutMapping("/update")
     public ResponseEntity<?> updateEmployee(@RequestBody EmployeeDTO employeeDTO) {
         try {
             String xstaff = employeeDTO.getXstaff();
@@ -123,17 +190,11 @@ public class EmpController extends BaseController<Employee, EmpId> {
             existsEmployee.setXbirthdate(employeeDTO.getXbirthdate());
             existsEmployee.setIs_active(employeeDTO.getIs_active());
             existsEmployee.setXnid(employeeDTO.getXnid());
-
-            // Save the updated Employee to the database
             repository.save(existsEmployee);
-
-            // Return the Employee ID
             return ResponseEntity.ok(xstaff);
         } catch (IllegalArgumentException ex) {
-            // Handle invalid arguments
             return ResponseEntity.badRequest().body(ex.getMessage());
         } catch (Exception ex) {
-            // Handle unexpected errors
             ex.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new ApiError("An error occurred while updating Employee."));
         }

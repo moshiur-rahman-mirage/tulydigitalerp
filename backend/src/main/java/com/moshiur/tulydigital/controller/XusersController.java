@@ -16,7 +16,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/xusers")
+@RequestMapping("/api/users")
 public class XusersController extends BaseController<Xusers, XusersId> {
 
     private final XusersService service;
@@ -119,6 +119,43 @@ public class XusersController extends BaseController<Xusers, XusersId> {
                 })
                 .orElse(ResponseEntity.notFound().build());
     }
+
+    @PatchMapping("/change-password")
+    public ResponseEntity<?> changePass(@RequestBody XusersDTO updatedXusers) {
+        if (updatedXusers.getXpasswordold() == null || updatedXusers.getXpasswordold().isBlank()) {
+            return ResponseEntity.badRequest().body("Old password is required.");
+        }
+        if (updatedXusers.getXpasswordnew() == null || updatedXusers.getXpasswordnew().isBlank()) {
+            return ResponseEntity.badRequest().body("New password is required.");
+        }
+        if (updatedXusers.getXpasswordconfirm() == null || updatedXusers.getXpasswordconfirm().isBlank()) {
+            return ResponseEntity.badRequest().body("Password confirmation is required.");
+        }
+        if (!updatedXusers.getXpasswordnew().equals(updatedXusers.getXpasswordconfirm())) {
+            return ResponseEntity.badRequest().body("New password and confirmation do not match.");
+        }
+
+        XusersId id = new XusersId(updatedXusers.getZid(), updatedXusers.getZemail());
+
+        BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+        return service.findById(id)
+                .map(existingXusers -> {
+                    if (!passwordEncoder.matches(updatedXusers.getXpasswordold(), existingXusers.getXpassword())) {
+                        return ResponseEntity.badRequest().body("Wrong Old Password.");
+                    }
+                    String encodedNewPassword = passwordEncoder.encode(updatedXusers.getXpasswordnew());
+                    existingXusers.setXpassword(encodedNewPassword);
+
+                    Xusers savedUser = service.save(existingXusers);
+
+                    return ResponseEntity.ok(savedUser);
+                })
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+
+
+
 
     /**
      * Deletes an existing user.

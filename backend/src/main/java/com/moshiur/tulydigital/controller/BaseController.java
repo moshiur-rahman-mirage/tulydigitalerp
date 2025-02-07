@@ -116,7 +116,10 @@ public abstract class BaseController<T, Id> {
         }
 
         List<T> result = getService().getBySearchTextAndZid(zid, searchText, searchFields, whereConditions);
-        if (result == null || result.isEmpty()) {
+
+        if (searchText.length() < 3) {
+            return ResponseEntity.ok(Collections.emptyList());
+        }else if (result == null || result.isEmpty()) {
             return ResponseEntity.ok(Collections.emptyList());
         } else {
             return ResponseEntity.ok(result);

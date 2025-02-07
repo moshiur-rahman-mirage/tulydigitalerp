@@ -191,7 +191,7 @@ public class PaymentAndCollectionController extends BaseController<PaymentAndCol
      * @param ascending Whether to sort in ascending order (default: true).
      * @return A paginated list of filtered Payment/Collection records.
      */
-    @GetMapping("/by-filter/{zid}")
+    @GetMapping("/by-filter/{zid}/{xtype}")
     public Page<PayAndReceieveBalanceDto> getFilteredPaymentCollection(
             @PathVariable int zid,
             @RequestParam Optional<String> user,
@@ -200,7 +200,7 @@ public class PaymentAndCollectionController extends BaseController<PaymentAndCol
             @RequestParam Optional<String> fromDate,
             @RequestParam Optional<String> toDate,
             @RequestParam Optional<String> xcus,
-            @RequestParam String xtype,
+            @PathVariable String xtype,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "xtrnnumber") String sortBy,

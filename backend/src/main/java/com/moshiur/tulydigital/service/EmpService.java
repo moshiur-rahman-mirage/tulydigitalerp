@@ -8,6 +8,7 @@ import com.moshiur.tulydigital.repository.EmployeeRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -16,13 +17,22 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class EmpService extends CommonServiceImpl<Employee, EmpId> {
 
+    @Value("${file.server.path}")
+    private String fileServerPath;
     private final EmployeeRepository repository;
 
     @PersistenceContext
@@ -69,6 +79,60 @@ public class EmpService extends CommonServiceImpl<Employee, EmpId> {
     }
 
 
+
+    public Employee updateEmp(int zid,String staff, Map<String, String> profileData, MultipartFile profileImage) throws IOException {
+        // Find the user by zid
+        EmpId empId = new EmpId(zid, staff);
+        Optional<Employee> optionalEmp = repository.findById(empId);
+        if (optionalEmp.isEmpty()) {
+            throw new RuntimeException("Employee not found");
+        }
+
+        Employee employee = optionalEmp.get();
+
+        // Update user fields from profileData
+        if (profileData.containsKey("xname")) {
+            employee.setXname(profileData.get("xname"));
+        }
+        if (profileData.containsKey("xdeptname")) {
+            employee.setXdeptname(profileData.get("xdeptname"));
+        }
+        if (profileData.containsKey("xdesignation")) {
+            employee.setXdesignation(profileData.get("xdesignation"));
+        }
+        if (profileData.containsKey("xmobile")) {
+            employee.setXmobile(profileData.get("xmobile"));
+        }
+        if (profileData.containsKey("xhomephone")) {
+            employee.setXhomephone(profileData.get("xhomephone"));
+        }
+        if (profileData.containsKey("xmadd")) {
+            employee.setXmadd(profileData.get("xmadd"));
+        }
+        if (profileData.containsKey("xpadd")) {
+            employee.setXpadd(profileData.get("xpadd"));
+        }
+
+        if (profileImage != null && !profileImage.isEmpty()) {
+            String imagePath = saveImageToFileServer(profileImage);
+            employee.setXfile(imagePath);
+        }
+        return repository.save(employee);
+    }
+
+
+
+    private String saveImageToFileServer(MultipartFile empImage) {
+        try {
+            String fileName = UUID.randomUUID() + "_" + empImage.getOriginalFilename();
+            Path filePath = Path.of(fileServerPath, fileName);
+            Files.createDirectories(filePath.getParent());
+            empImage.transferTo(filePath);
+            return filePath.toString();
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to save image", e);
+        }
+    }
 
 
 
