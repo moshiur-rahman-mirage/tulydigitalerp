@@ -25,7 +25,7 @@ function isDateString(value) {
 }
 
 export function formatFieldValue(val) {
-    console.log("Input value:", val);
+    // console.log("Input value:", val);
 
     if (val == null || val === '') {
         return "N/A";
