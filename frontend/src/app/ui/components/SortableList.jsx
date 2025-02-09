@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Box,
@@ -13,6 +15,7 @@ import {
   IconButton,
   Typography,
 } from "@mui/material";
+import Skeleton from "@mui/material/Skeleton"; // If needed elsewhere
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
@@ -20,6 +23,7 @@ import PrintIcon from "@mui/icons-material/Print";
 
 import axiosInstance from "@/app/utils/axiosInstance";
 import { formatFieldValue } from "@/app/utils/formatFieldValue";
+import TableSkeleton from "./TableSkeleton";
 
 const SortableList = ({
   apiUrl,
@@ -34,13 +38,11 @@ const SortableList = ({
   conditionColumn,
   conditionStatus,
 }) => {
-  // console.log(searchClicked, additionalParams);
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(1);
   const [originalRows, setOriginalRows] = useState([]);
   const [totalPages, setTotalPages] = useState(0);
-
   const [xsortField, setSortField] = useState("");
   const [sortOrder, setSortOrder] = useState("asc");
   const [totalEntries, setTotalEntries] = useState(0);
@@ -49,7 +51,6 @@ const SortableList = ({
     setPage(1);
   }, [pageSize]);
 
-  // just api
   const constructApiUrl = useMemo(() => {
     const sortQuery = xsortField
       ? `&sortBy=${xsortField}&ascending=${sortOrder === "asc"}`
@@ -57,16 +58,14 @@ const SortableList = ({
     return `${apiUrl}?page=${page - 1}&size=${pageSize}${sortQuery}`;
   }, [apiUrl, page, pageSize, xsortField, sortOrder]);
 
-  //data fetching
   const fetchData = async () => {
     setLoading(true);
     try {
       const response = await axiosInstance.get(constructApiUrl, {
         params: { ...additionalParams },
       });
-      // console.log(response);
       const fetchedRows = response.data.content || [];
-      setOriginalRows(fetchedRows); // Store the full dataset
+      setOriginalRows(fetchedRows);
       setRows(fetchedRows);
       setTotalPages(response.data.page.totalPages || 1);
       setTotalEntries(response.data.page.totalElements || 0);
@@ -77,15 +76,13 @@ const SortableList = ({
     }
   };
 
-  // Refetch
   useEffect(() => {
     if (searchClicked) {
       setPage(1);
     }
     fetchData();
-    }, [constructApiUrl, additionalParams, searchClicked]);
+  }, [constructApiUrl, additionalParams, searchClicked]);
 
-  // local search
   useEffect(() => {
     if (searchInput) {
       const filteredRows = originalRows.filter((row) =>
@@ -148,22 +145,8 @@ const SortableList = ({
           </TableHead>
           <TableBody>
             {loading ? (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length + 1}
-                  align="center"
-                  sx={{
-                    paddingY: 0,
-                    "& .MuiTableCell-root": {
-                      paddingTop: 0,
-                      paddingBottom: 0,
-                      borderBottom: "1px solid rgba(224, 224, 224, 1)", // Light border for table cells
-                    },
-                  }}
-                >
-                  <CircularProgress size={24} />
-                </TableCell>
-              </TableRow>
+              <TableSkeleton columns={columns} numberOfRows={5} />
+
             ) : rows.length > 0 ? (
               rows.map((row, index) => (
                 <TableRow
@@ -176,35 +159,23 @@ const SortableList = ({
                     "& .MuiTableCell-root": {
                       paddingTop: 0,
                       paddingBottom: 0,
-                      borderBottom: "1px solid rgba(224, 224, 224, 1)", // Light border for table cells
+                      borderBottom: "1px solid rgba(224, 224, 224, 1)",
                     },
                   }}
                 >
                   {columns.map((col) => (
-                    <TableCell
-                      key={col.field}
-                      sx={{ padding: "8px", fontSize: "0.875rem" }}
-                    >
-                      {/* {row[col.field] || "N/A"} */}
+                    <TableCell key={col.field} sx={{ padding: "8px", fontSize: "0.875rem" }}>
                       {formatFieldValue(row[col.field])}
                     </TableCell>
                   ))}
                   <TableCell>
                     <Box sx={{ display: "flex", gap: 1 }}>
-                      {/* {console.log(row)} */}
                       {row[conditionColumn] === conditionStatus ? (
                         <>
-                          <IconButton
-                            color="success"
-                            onClick={() => onUpdate(row)}
-                          >
+                          <IconButton color="success" onClick={() => onUpdate(row)}>
                             <EditIcon />
                           </IconButton>
-
-                          <IconButton
-                            color="success"
-                            onClick={() => onDelete(row)}
-                          >
+                          <IconButton color="success" onClick={() => onDelete(row)}>
                             <CheckCircleIcon />
                           </IconButton>
                           <IconButton onClick={() => printPdf(row)}>
@@ -212,11 +183,9 @@ const SortableList = ({
                           </IconButton>
                         </>
                       ) : (
-                        <>
-                          <IconButton onClick={() => printPdf(row)}>
-                            <PrintIcon />
-                          </IconButton>
-                        </>
+                        <IconButton onClick={() => printPdf(row)}>
+                          <PrintIcon />
+                        </IconButton>
                       )}
                     </Box>
                   </TableCell>
@@ -233,25 +202,11 @@ const SortableList = ({
         </Table>
       </TableContainer>
 
-      <Box
-        display="flex"
-        justifyContent="space-between"
-        alignItems="center"
-        mt={2}
-        px={2}
-      >
-        {/* Showing entries text */}
+      <Box display="flex" justifyContent="space-between" alignItems="center" mt={2} px={2}>
         <Typography variant="body2">
           Showing {rows.length} entries of {totalEntries}
         </Typography>
-
-        {/* Pagination */}
-        <Pagination
-          count={totalPages}
-          page={page}
-          onChange={handlePageChange}
-          size="small"
-        />
+        <Pagination count={totalPages} page={page} onChange={handlePageChange} size="small" />
       </Box>
     </Box>
   );

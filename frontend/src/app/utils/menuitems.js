@@ -23,10 +23,16 @@ import {
   Assessment,
   Description,
   SyncAlt,
-  PublishedWithChanges
+  PublishedWithChanges,
+  DashboardOutlined
 } from '@mui/icons-material';
 
 export const menuitems = [
+  {
+    title: "Dashboard",
+    icon: <DashboardOutlined />,
+    to: "home"
+  },
   {
     title: "Administration",
     icon: <AdminPanelSettings />, // ✅ Fixed icon assignment

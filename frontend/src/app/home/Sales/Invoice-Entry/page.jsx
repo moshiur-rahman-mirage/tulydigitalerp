@@ -1,4 +1,3 @@
-			 
 "use client";
 
 import { useState, useEffect, useRef, useLayoutEffect } from "react";
@@ -12,9 +11,12 @@ import {
   InputLabel,
   Select,
   MenuItem,
+  Skeleton,
+  TableBody,
+  TableRow,
+  TableCell,
 } from "@mui/material";
 import SortableList from "@/app/ui/components/SortableList";
-
 
 import axiosInstance from "@/app/utils/axiosInstance";
 import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
@@ -26,14 +28,14 @@ import PDFDocument from "@/app/utils/Report";
 import { useAuth } from "@/app/utils/authProvider";
 
 export default function SalesEntry() {
-  const {authData} = useAuth();
-  const {zid,zorg,xname}=authData;
+  const { authData } = useAuth();
+  const { zid, zorg, xname, imageSrc } = authData;
+  console.log(authData);
   // const zid = localStorage.getItem("zid");
   const customerRef = useRef(null);
-  const [imageSrc, setImageSrc] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isReceiveUpdateModalOpen, setIsSalesUpdateModalOpen] = useState(false);
-					
+
   const [selectedInvNum, setSelectedGrnNumber] = useState(null);
   const [grnData, setSalesData] = useState(null);
   const [filters, setFilters] = useState({
@@ -44,7 +46,7 @@ export default function SalesEntry() {
     xcus: "",
   });
   const [searchResults, setSearchResults] = useState([]);
-
+  const [loading, setLoading] = useState(false);
   const [cusDropdownOpen, setCusDropdownOpen] = useState(false);
   const [additionalParams, setAdditionalParams] = useState({});
   const [searchClicked, setSearchClicked] = useState(0);
@@ -83,29 +85,6 @@ export default function SalesEntry() {
     setPageSize(event.target.value);
   };
 
-
-
-  useEffect(() => {
-    const fetchImage = async () => {
-      if (!zid) return; // Prevent API call if zid is missing
-
-      try {
-        const response = await axiosInstance.get(`/api/business/${zid}`);
-        const imageUrl = response.data.imageUrl; // Assuming the API returns an image URL
-
-        if (imageUrl) {
-          setImageSrc(response.data.imageUrl);
-        }
-      } catch (error) {
-        console.error("Failed to load image:", error);
-      }
-    };
-
-    fetchImage();
-  }, [zid]); 
-
-
-
   const handleUpdate = async (row) => {
     setSelectedGrnNumber(row.xinvoicenumber);
     try {
@@ -134,10 +113,10 @@ export default function SalesEntry() {
         `/api/sales/${zid}/${row.xinvoicenumber}`
       );
 
-      console.log(response)
+      console.log(response);
 
       const apiData = response.data;
-  
+
       // Map the API data to the structure expected by the PDFDocument component
       const pdfData = {
         heading: {
@@ -157,10 +136,11 @@ export default function SalesEntry() {
           xlineamt: detail.xlineamt || "N/A",
         })),
       };
-  
+
       // Set the PDF data to be used in the PDFDocument component
       setPdfData(pdfData);
-      console.log(pdfData)
+      console.log("pdf data");
+      console.log(pdfData);
     } catch (error) {
       console.error("Failed to fetch invoice data for PDF generation:", error);
     }
@@ -194,8 +174,6 @@ export default function SalesEntry() {
     console.log(filters);
   };
 
-  
-
   const handleFilterSearch = async () => {
     const formattedFilters = {
       ...filters,
@@ -210,7 +188,7 @@ export default function SalesEntry() {
 
     setAdditionalParams(formattedFilters);
     setSearchClicked((prev) => prev + 1);
-
+    setLoading(true);
     try {
       const response = await axiosInstance.get(apiUrl, {
         params: formattedFilters,
@@ -219,6 +197,7 @@ export default function SalesEntry() {
     } catch (error) {
       console.error("Failed to fetch filtered data:", error);
     }
+    setLoading(false);
   };
 
   useLayoutEffect(() => {
@@ -333,13 +312,6 @@ export default function SalesEntry() {
           value={filters.toDate}
           onChange={(e) => handleFilterChange("toDate", e.target.value)}
         />
-					  
-						
-							
-					  
-								
-																											
-			  
 
         <XcodesDropdown
           id="xstatussales"
@@ -373,7 +345,6 @@ export default function SalesEntry() {
           <Select
             labelId="entry-count-label"
             value={pageSize}
-															
             onChange={handlePageSizeChange}
             label="Entries per page"
           >
@@ -394,6 +365,8 @@ export default function SalesEntry() {
           onChange={handleLocalSearchChange}
         />
       </Box>
+
+
 
       <SortableList
         apiUrl={apiUrl}
@@ -462,27 +435,32 @@ export default function SalesEntry() {
             borderRadius: 2,
           }}
         >
-          <PDFViewer width="100%" height="100%">
-            <PDFDocument
-              data={pdfData}
-              headingColumns={[
-                { field: "xinvoicenumber", title: "Invoice No" },
-                { field: "xdate", title: "Date" },
-                { field: "xorg", title: "Customer" },
-                { field: "xwh", title: "Store" },
-              ]}
-              detailColumns={[
-                { field: "xdesc", header: "Item" },
-                { field: "xqty", header: "Quantity" },
-                { field: "xrate", header: "Rate" },
-                { field: "xlineamt", header: "Amount" },
-              ]}
-              reportName="Invoice Report"
-              organizationName={zorg}
-              logo={logoBase64}
-              footerInfo={{ preparer: `${xname}` }}
-            />
-          </PDFViewer>
+          {pdfData ? (
+            <PDFViewer width="100%" height="100%">
+              <PDFDocument
+                data={pdfData}
+                headingColumns={[
+                  { field: "xinvoicenumber", title: "Invoice No" },
+                  { field: "xdate", title: "Date" },
+                  { field: "xorg", title: "Customer" },
+                  { field: "xwh", title: "Store" },
+                ]}
+                detailColumns={[
+                  { field: "xdesc", header: "Item" },
+                  { field: "xqty", header: "Quantity" },
+                  { field: "xrate", header: "Rate" },
+                  { field: "xlineamt", header: "Amount" },
+                ]}
+                caption="caption"
+                reportName="Invoice Report"
+                organizationName={zorg || "Your Organization"}
+                footerInfo={{ preparer: xname || "Unknown" }}
+                logo={imageSrc}
+              />
+            </PDFViewer>
+          ) : (
+            <Typography>Loading PDF...</Typography>
+          )}
         </Box>
       </Modal>
     </Box>

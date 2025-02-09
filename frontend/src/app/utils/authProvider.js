@@ -1,23 +1,22 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useMemo } from "react";
+import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from "react";
 import axiosInstance from "./axiosInstance";
 
 export const AuthContext = createContext(null);
-
 export const useAuth = () => useContext(AuthContext);
 
 export const AuthProvider = ({ children }) => {
-  // Initialize authData with default values
   const [authData, setAuthData] = useState({
     token: null,
     zid: null,
     xwh: null,
-    xstaff:null,
+    xstaff: null,
     xname: null,
     xroles: null,
     zorg: null,
     zemail: null,
+    imageSrc: null, // Include imageSrc in authData
   });
   const [isLoading, setIsLoading] = useState(true);
 
@@ -31,17 +30,89 @@ export const AuthProvider = ({ children }) => {
     const xroles = localStorage.getItem("xroles");
     const zorg = localStorage.getItem("zorg");
     const zemail = localStorage.getItem("zemail");
+    const cachedLogo = localStorage.getItem("logoBase64");
 
-    if (token && zid) {
-      setAuthData({ token, zid,xstaff, xwh, xname, xroles, zorg, zemail });
-    }
+    setAuthData((prev) => ({
+      ...prev,
+      token,
+      zid,
+      xwh,
+      xname,
+      xstaff,
+      xroles,
+      zorg,
+      zemail,
+      imageSrc: cachedLogo || null,
+    }));
     setIsLoading(false);
   }, []);
 
-  const login = (data) => {
-    const { token, zid, xwh,xstaff, xname, xroles, zorg, zemail } = data;
 
-    // Save data to localStorage
+  // Fetch and convert logo when zid changes
+  const fetchAndConvertLogo = useCallback(async (zid) => {
+    try {
+      const response = await axiosInstance.get(`/api/business/${zid}`);
+      const imageUrl = response.data.imageUrl;
+
+      if (imageUrl) {
+        // Resize the image to a maximum of 100x100 pixels (adjust as needed)
+        const base64Logo = await convertLogoToBase64(imageUrl, 100, 100);
+        localStorage.setItem("logoBase64", base64Logo); // Cache the logo
+        setAuthData((prev) => ({ ...prev, imageSrc: base64Logo }));
+      }
+    } catch (error) {
+      console.error("Failed to load logo:", error);
+    }
+  }, []);
+
+
+
+  // Inside your authProvider.js or a helper file
+
+  const convertLogoToBase64 = async (url, maxWidth = 100, maxHeight = 100) => {
+    try {
+      const response = await fetch(url);
+      const blob = await response.blob();
+      const imageBitmap = await createImageBitmap(blob);
+
+      // Calculate the new dimensions while preserving aspect ratio
+      let { width, height } = imageBitmap;
+      const aspectRatio = width / height;
+      if (width > maxWidth) {
+        width = maxWidth;
+        height = Math.round(width / aspectRatio);
+      }
+      if (height > maxHeight) {
+        height = maxHeight;
+        width = Math.round(height * aspectRatio);
+      }
+
+      // Create a canvas to resize the image
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(imageBitmap, 0, 0, width, height);
+
+      // Convert the canvas to a Base64 string
+      return canvas.toDataURL("image/png");
+    } catch (error) {
+      console.error("Error converting logo:", error);
+      return null;
+    }
+  };
+
+
+  // Fetch logo when zid changes
+  useEffect(() => {
+    if (authData.zid && !authData.imageSrc) {
+      fetchAndConvertLogo(authData.zid);
+    }
+  }, [authData.zid, authData.imageSrc, fetchAndConvertLogo]);
+
+  // Login function
+  const login = useCallback((data) => {
+    const { token, zid, xwh, xstaff, xname, xroles, zorg, zemail } = data;
     localStorage.setItem("token", token);
     localStorage.setItem("zid", zid);
     localStorage.setItem("xwh", xwh);
@@ -50,47 +121,48 @@ export const AuthProvider = ({ children }) => {
     localStorage.setItem("xroles", xroles);
     localStorage.setItem("zorg", zorg);
     localStorage.setItem("zemail", zemail);
+    setAuthData((prev) => ({ ...prev, token, zid, xwh, xstaff, xname, xroles, zorg, zemail }));
+  }, []);
 
-    // Update state
-    setAuthData({ token, zid, xwh,xstaff, xname, xroles, zorg, zemail });
-  };
-
-  const logout = () => {
-    // Clear authentication data
+  // Logout function
+  const logout = useCallback(() => {
+    localStorage.clear();
     setAuthData({
       token: null,
       zid: null,
       xwh: null,
+      xstaff: null,
       xname: null,
-      xstaff:null,
       xroles: null,
       zorg: null,
       zemail: null,
+      imageSrc: null,
     });
-    localStorage.clear();
     window.location.href = "/";
-  };
+  }, []);
 
-  // Validate user token whenever it changes
+  // Validate token periodically
   useEffect(() => {
-    if (!authData?.token) return;
-
-    const validateUser = async () => {
+    const validateToken = async () => {
+      if (!authData.token) return;
       try {
         await axiosInstance.get("/api/auth/validate", {
           headers: { Authorization: `Bearer ${authData.token}` },
         });
       } catch (error) {
-        console.error("Session expired. Logging out...");
         logout();
       }
     };
+    validateToken();
+    const interval = setInterval(validateToken, 5 * 60 * 1000); // Validate every 5 mins
+    return () => clearInterval(interval);
+  }, [authData.token, logout]);
 
-    validateUser();
-  }, [authData?.token]);
-
-  // Memoize the context value to avoid unnecessary re-renders
-  const contextValue = useMemo(() => ({ authData, login, logout }), [authData]);
+  // Memoize context value
+  const contextValue = useMemo(
+    () => ({ authData, login, logout }),
+    [authData, login, logout]
+  );
 
   if (isLoading) {
     return <div>Loading...</div>;

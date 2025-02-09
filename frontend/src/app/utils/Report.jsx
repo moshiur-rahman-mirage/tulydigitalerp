@@ -1,181 +1,144 @@
 // components/PDFDocument.js
 import React from "react";
-import {
-  Document,
-  Page,
-  Text,
-  View,
-  StyleSheet,
-  Image,
-} from "@react-pdf/renderer";
+import { Document, Page, Text, View, StyleSheet, Image } from "@react-pdf/renderer";
 
-// Define the styles for our PDF layout.
 const styles = StyleSheet.create({
   page: {
     padding: 40,
-    fontSize: 12,
+    fontSize: 10,
     fontFamily: "Helvetica",
-    position: "relative", // Required for absolute positioning of footer
   },
   header: {
-    marginBottom: 20,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    borderBottom: '1pt solid #000',
+    paddingBottom: 10,
+    marginBottom: 15,
   },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "flex-start",
+  companySection: {
+    width: '60%',
+  },
+  invoiceInfo: {
+    width: '35%',
+    textAlign: 'right',
+  },
+  title: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    marginBottom: 5,
+  },
+  section: {
     marginBottom: 10,
   },
-  logo: {
-    width: 50,
-    height: 50,
-    marginRight: 10,
-  },
-  businessInfo: {
-    flexDirection: "column",
-  },
-  organizationName: {
-    fontSize: 16,
-    fontWeight: "bold",
-  },
-  reportName: {
-    fontSize: 14,
-  },
-  caption: {
+  subtitle: {
     fontSize: 12,
-    marginTop: 8,
-    fontStyle: "italic",
-    textAlign: "left",
+    fontWeight: 'bold',
+    marginBottom: 5,
   },
-  headingSection: {
-    marginBottom: 20,
+  tableHeader: {
+    flexDirection: 'row',
+    backgroundColor: '#f0f0f0',
+    padding: 5,
+    borderBottom: '1pt solid #000',
   },
-  columnRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 4,
-    textAlign: "left",
+  tableRow: {
+    flexDirection: 'row',
+    padding: 5,
+    borderBottom: '1pt solid #eee',
   },
-  detailsSection: {
-    marginBottom: 20,
+  col1: { width: '20%' },
+  col2: { width: '35%' },
+  col3: { width: '15%' },
+  col4: { width: '15%' },
+  col5: { width: '15%' },
+  totalRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    marginTop: 10,
+    paddingTop: 5,
   },
-  detailHeaderRow: {
-    flexDirection: "row",
-    borderBottom: "1pt solid #000",
-    paddingBottom: 4,
-    marginBottom: 4,
-  },
-  detailHeaderCell: {
-    flex: 1,
-    fontWeight: "bold",
-  },
-  detailRow: {
-    flexDirection: "row",
-    borderBottom: "1pt solid #eee",
-    paddingVertical: 4,
-  },
-  detailCell: {
-    flex: 1,
-  },
-  // Footer is absolutely positioned at the bottom left.
   footer: {
-    position: "absolute",
+    position: 'absolute',
     bottom: 20,
-    left: 20,
-    fontSize: 12,
+    left: 0,
+    right: 0,
+    textAlign: 'center',
+    fontSize: 8,
+    color: '#666',
   },
 });
 
-const PDFDocument = ({
-  data,
-  headingColumns,
-  detailColumns, // Optional detail columns
-  caption,
-  reportName,
-  organizationName,
-  footerInfo,
-  logo,
-}) => {
-  // Data from the API is provided in the "data" prop.
-  // We assume the API returns an object with a "heading" and "details" property.
-  const headingData = data.heading;
-  const detailsData = data.details || [];
+const PDFDocument = ({ data, organizationName, footerInfo }) => {
+  const headingData = data?.heading || {};
+  const detailsData = data?.details || [];
+  const totalAmount = detailsData.reduce((sum, item) => sum + (item.xlineamt || 0), 0);
 
   return (
     <Document>
       <Page style={styles.page}>
         {/* Header Section */}
         <View style={styles.header}>
-          <View style={styles.headerRow}>
-            {logo && <Image style={styles.logo} src={logo} />}
-            <View style={styles.businessInfo}>
-              <Text style={styles.organizationName}>{organizationName}</Text>
-              <Text style={styles.reportName}>{reportName}</Text>
-            </View>
+          <View style={styles.companySection}>
+            <Text style={styles.title}>{organizationName}</Text>
+            <Text>123 Business Street</Text>
+            <Text>New York, NY 10001</Text>
+            <Text>United States</Text>
           </View>
-          {caption && <Text style={styles.caption}>{caption}</Text>}
+
+          <View style={styles.invoiceInfo}>
+            <Text style={styles.title}>INVOICE</Text>
+            <Text>Invoice #: {headingData.xinvoicenumber || 'N/A'}</Text>
+            <Text>Date: {headingData.xdate || 'N/A'}</Text>
+          </View>
         </View>
 
-        {/* Dynamic Heading Section */}
-        <View style={styles.headingSection}>
-          {headingColumns.map((col, index) => (
-            <View key={index} style={styles.columnRow}>
-              <Text>{col.title}:</Text>
-              <Text>
-                {headingData[col.field] !== null &&
-                headingData[col.field] !== undefined
-                  ? headingData[col.field]
-                  : "N/A"}
-              </Text>
-            </View>
-          ))}
+        {/* Bill To Section */}
+        <View style={styles.section}>
+          <Text style={styles.subtitle}>INVOICE TO:</Text>
+          <Text>{headingData.xcusdesc || 'Customer Name'}</Text>
+          <Text>{headingData.xmadd || 'Customer Address'}</Text>
+          <Text>{headingData.xcity || 'City, Country'}</Text>
         </View>
 
-        {/* Conditionally Render Details Section If detailColumns Are Provided */}
-        {detailColumns && (
-          <View style={styles.detailsSection}>
-            <Text
-              style={{
-                marginBottom: 8,
-                fontWeight: "bold",
-                textAlign: "left",
-              }}
-            >
-              Details
-            </Text>
-            {/* Detail Header Row */}
-            <View style={styles.detailHeaderRow}>
-              {detailColumns.map((col, index) => (
-                <Text key={index} style={styles.detailHeaderCell}>
-                  {col.header}
-                </Text>
-              ))}
-            </View>
+        {/* Items Table */}
+        <View style={styles.tableHeader}>
+          <Text style={styles.col1}>ITEMS</Text>
+          <Text style={styles.col2}>DESCRIPTION</Text>
+          <Text style={styles.col3}>QTY</Text>
+          <Text style={styles.col4}>PRICE</Text>
+          <Text style={styles.col5}>AMOUNT</Text>
+        </View>
 
-            {/* Render Detail Rows */}
-            {detailsData.map((item, idx) => (
-              <View key={idx} style={styles.detailRow}>
-                {detailColumns.map((col, index) => (
-                  <Text key={index} style={styles.detailCell}>
-                    {item[col.field] !== null && item[col.field] !== undefined
-                      ? item[col.field]
-                      : "N/A"}
-                  </Text>
-                ))}
-              </View>
-            ))}
+        {detailsData.map((item, index) => (
+          <View key={index} style={styles.tableRow}>
+            <Text style={styles.col1}>{item.xitem || 'N/A'}</Text>
+            <Text style={styles.col2}>{item.xdesc || 'N/A'}</Text>
+            <Text style={styles.col3}>{item.xqty || 'N/A'}</Text>
+            <Text style={styles.col4}>${item.xrate?.toFixed(2) || '0.00'}</Text>
+            <Text style={styles.col5}>${item.xlineamt?.toFixed(2) || '0.00'}</Text>
           </View>
-        )}
+        ))}
 
-        {/* Footer Section - Only render on the last page */}
-        <Text
-          style={styles.footer}
-          render={({ pageNumber, totalPages }) =>
-            pageNumber === totalPages
-              ? `Prepared by: ${footerInfo?.preparer || "N/A"}`
-              : ""
-          }
-        />
+        {/* Total Section */}
+        <View style={styles.totalRow}>
+          <View style={{ width: '30%' }}>
+            <View style={styles.tableRow}>
+              <Text style={styles.col4}>TOTAL:</Text>
+              <Text style={styles.col5}>${totalAmount.toFixed(2)}</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Notes Section */}
+        <View style={[styles.section, { marginTop: 15 }]}>
+          <Text style={styles.subtitle}>NOTES:</Text>
+          <Text>{headingData.xnote || 'Thank you for your business!'}</Text>
+        </View>
+
+        {/* Footer */}
+        <Text style={styles.footer}>
+          Powered by {organizationName}
+        </Text>
       </Page>
     </Document>
   );
