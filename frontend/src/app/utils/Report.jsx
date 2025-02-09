@@ -1,6 +1,5 @@
-// components/PDFDocument.js
 import React from "react";
-import { Document, Page, Text, View, StyleSheet, Image } from "@react-pdf/renderer";
+import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 
 const styles = StyleSheet.create({
   page: {
@@ -9,135 +8,171 @@ const styles = StyleSheet.create({
     fontFamily: "Helvetica",
   },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    borderBottom: '1pt solid #000',
-    paddingBottom: 10,
-    marginBottom: 15,
-  },
-  companySection: {
-    width: '60%',
-  },
-  invoiceInfo: {
-    width: '35%',
-    textAlign: 'right',
+    backgroundColor: "white",
+    color: "black",
+    padding: 20,
+    textAlign: "center",
   },
   title: {
     fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 5,
+    fontWeight: "bold",
+  },
+  companyDetails: {
+    marginTop: 5,
+  },
+  invoiceDetails: {
+    marginTop: 10,
   },
   section: {
-    marginBottom: 10,
-  },
-  subtitle: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    marginBottom: 5,
+    marginVertical: 10,
+    paddingBottom: 10,
   },
   tableHeader: {
-    flexDirection: 'row',
-    backgroundColor: '#f0f0f0',
+    flexDirection: "row",
+    backgroundColor: "#f0f0f0",
     padding: 5,
-    borderBottom: '1pt solid #000',
+    borderBottom: "1pt solid #000",
   },
   tableRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
     padding: 5,
-    borderBottom: '1pt solid #eee',
+    borderBottom: "1pt solid #ddd",
   },
-  col1: { width: '20%' },
-  col2: { width: '35%' },
-  col3: { width: '15%' },
-  col4: { width: '15%' },
-  col5: { width: '15%' },
-  totalRow: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
+  col1: { width: "20%" },
+  col2: { width: "35%" },
+  col3: { width: "15%" },
+  col4: { width: "15%" },
+  col5: { width: "15%" },
+
+  totalSection: {
+    backgroundColor: "white",
+    color: "black",
+    padding: 10,
+    textAlign: "right",
     marginTop: 10,
-    paddingTop: 5,
   },
   footer: {
-    position: 'absolute',
-    bottom: 20,
-    left: 0,
-    right: 0,
-    textAlign: 'center',
     fontSize: 8,
-    color: '#666',
+    textAlign: "center",
+    marginTop: 10,
+    color: "#666",
   },
 });
 
-const PDFDocument = ({ data, organizationName, footerInfo }) => {
+const PDFDocument = ({
+  data,
+  organizationName,
+  address,
+  headingColumns,
+  detailColumns,
+  caption,
+  reportName,
+  footerInfo,
+}) => {
   const headingData = data?.heading || {};
   const detailsData = data?.details || [];
-  const totalAmount = detailsData.reduce((sum, item) => sum + (item.xlineamt || 0), 0);
+  const totalAmount = detailsData.reduce(
+    (sum, item) => sum + (item.xlineamt || 0),
+    0
+  );
 
   return (
     <Document>
       <Page style={styles.page}>
         {/* Header Section */}
         <View style={styles.header}>
-          <View style={styles.companySection}>
-            <Text style={styles.title}>{organizationName}</Text>
-            <Text>123 Business Street</Text>
-            <Text>New York, NY 10001</Text>
-            <Text>United States</Text>
-          </View>
+          <Text style={styles.title}>{reportName || "INVOICE"}</Text>
+          <Text style={styles.companyDetails}>{organizationName}</Text>
+          <Text>{address}</Text>
+        </View>
 
-          <View style={styles.invoiceInfo}>
-            <Text style={styles.title}>INVOICE</Text>
-            <Text>Invoice #: {headingData.xinvoicenumber || 'N/A'}</Text>
-            <Text>Date: {headingData.xdate || 'N/A'}</Text>
-          </View>
+        {/* Invoice Details Section */}
+        <View style={styles.invoiceDetails}>
+          {headingColumns.map((column, index) => (
+            <Text key={index}>
+              {column.title}: {headingData[column.field] || "N/A"}
+            </Text>
+          ))}
         </View>
 
         {/* Bill To Section */}
-        <View style={styles.section}>
-          <Text style={styles.subtitle}>INVOICE TO:</Text>
-          <Text>{headingData.xcusdesc || 'Customer Name'}</Text>
-          <Text>{headingData.xmadd || 'Customer Address'}</Text>
-          <Text>{headingData.xcity || 'City, Country'}</Text>
-        </View>
+        {/* <View style={styles.section}>
+          <Text>Bill To:</Text>
+          <Text>{headingData.xcusdesc || "Customer Name"}</Text>
+          <Text>{headingData.xmadd || "Customer Address"}</Text>
+          <Text>{headingData.xcity || "City, Country"}</Text>
+        </View> */}
 
-        {/* Items Table */}
+        {/* Items Table Header */}
         <View style={styles.tableHeader}>
-          <Text style={styles.col1}>ITEMS</Text>
-          <Text style={styles.col2}>DESCRIPTION</Text>
-          <Text style={styles.col3}>QTY</Text>
-          <Text style={styles.col4}>PRICE</Text>
-          <Text style={styles.col5}>AMOUNT</Text>
+          {detailColumns.map((column, index) => (
+            <Text
+              key={index}
+              style={{
+                width: column.width ? column.width : defaultDynamicColWidth,
+              }}
+            >
+              {column.header}
+            </Text>
+          ))}
         </View>
 
+        {/* Items Table Rows */}
         {detailsData.map((item, index) => (
           <View key={index} style={styles.tableRow}>
-            <Text style={styles.col1}>{item.xitem || 'N/A'}</Text>
-            <Text style={styles.col2}>{item.xdesc || 'N/A'}</Text>
-            <Text style={styles.col3}>{item.xqty || 'N/A'}</Text>
-            <Text style={styles.col4}>${item.xrate?.toFixed(2) || '0.00'}</Text>
-            <Text style={styles.col5}>${item.xlineamt?.toFixed(2) || '0.00'}</Text>
+            {detailColumns.map((column, colIndex) => (
+              <Text
+                key={colIndex}
+                style={{
+                  width: column.width ? column.width : defaultDynamicColWidth,
+                }}
+              >
+                {column.field === "xrate" || column.field === "xlineamt"
+                  ? `$${item[column.field]?.toFixed(2) || "0.00"}`
+                  : item[column.field] || "N/A"}
+              </Text>
+            ))}
           </View>
         ))}
 
         {/* Total Section */}
-        <View style={styles.totalRow}>
-          <View style={{ width: '30%' }}>
-            <View style={styles.tableRow}>
-              <Text style={styles.col4}>TOTAL:</Text>
-              <Text style={styles.col5}>${totalAmount.toFixed(2)}</Text>
-            </View>
+        {/* Total Section: Create a row with empty cells except for the "xlineamt" column */}
+        <View style={styles.totalSection}>
+          <View style={{ flexDirection: "row" }}>
+            {detailColumns.map((column, index) => {
+              const colWidth = column.width
+                ? column.width
+                : defaultDynamicColWidth;
+              if (column.field === "xlineamt") {
+                return (
+                  <Text
+                    key={index}
+                    style={{
+                      width: colWidth,
+                      textAlign: "right",
+                      fontWeight: "bold",
+                    }}
+                  >
+                    TOTAL: ${totalAmount.toFixed(2)}
+                  </Text>
+                );
+              } else {
+                return <Text key={index} style={{ width: colWidth }} />;
+              }
+            })}
           </View>
         </View>
 
         {/* Notes Section */}
-        <View style={[styles.section, { marginTop: 15 }]}>
-          <Text style={styles.subtitle}>NOTES:</Text>
-          <Text>{headingData.xnote || 'Thank you for your business!'}</Text>
-        </View>
+        {/* <View style={styles.section}>
+          <Text>NOTES:</Text>
+          <Text>{headingData.xnote || "Thank you for your business!"}</Text>
+        </View> */}
 
-        {/* Footer */}
+        {/* Footer Section */}
         <Text style={styles.footer}>
-          Powered by {organizationName}
+          {caption || "Powered by"} {organizationName} | Prepared by:{" "}
+          {footerInfo?.preparer || "Unknown"}
         </Text>
       </Page>
     </Document>

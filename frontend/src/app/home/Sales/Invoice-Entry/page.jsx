@@ -17,7 +17,7 @@ import {
   TableCell,
 } from "@mui/material";
 import SortableList from "@/app/ui/components/SortableList";
-
+import { pdf } from "@react-pdf/renderer";
 import axiosInstance from "@/app/utils/axiosInstance";
 import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
 import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
@@ -29,7 +29,7 @@ import { useAuth } from "@/app/utils/authProvider";
 
 export default function SalesEntry() {
   const { authData } = useAuth();
-  const { zid, zorg, xname, imageSrc } = authData;
+  const { zid, zorg, xname, imageSrc, xmadd } = authData;
   console.log(authData);
   // const zid = localStorage.getItem("zid");
   const customerRef = useRef(null);
@@ -106,6 +106,48 @@ export default function SalesEntry() {
     setIsModalOpen(false);
   };
 
+  // const handlePrintPdf = async (row) => {
+  //   try {
+  //     // Fetch the detailed data for the selected row from the API
+  //     const response = await axiosInstance.get(
+  //       `/api/sales/${zid}/${row.xinvoicenumber}`
+  //     );
+
+  //     console.log(response);
+
+  //     const apiData = response.data;
+
+  //     // Map the API data to the structure expected by the PDFDocument component
+  //     const pdfData = {
+  //       heading: {
+  //         xinvoicenumber: apiData.xinvoicenumber || "N/A",
+  //         xdate: apiData.xdate || "N/A",
+  //         xcus: apiData.xcus || "N/A",
+  //         xcusdesc: apiData.xcusdesc || "N/A",
+  //         xnote: apiData.xnote || "N/A",
+  //         xwh: apiData.xwh || "N/A",
+  //         xorg: apiData.xorg || "N/A",
+  //       },
+  //       details: apiData.details.map((detail) => ({
+  //         xitem: detail.xitem || "N/A",
+  //         xdesc: detail.xdesc || "N/A",
+  //         xqty: detail.xqty || "N/A",
+  //         xrate: detail.xrate || "N/A",
+  //         xlineamt: detail.xlineamt || "N/A",
+  //       })),
+  //     };
+
+  //     // Set the PDF data to be used in the PDFDocument component
+  //     setPdfData(pdfData);
+  //     console.log("pdf data");
+  //     console.log(pdfData);
+  //   } catch (error) {
+  //     console.error("Failed to fetch invoice data for PDF generation:", error);
+  //   }
+  // };
+
+  // Make sure this import exists
+
   const handlePrintPdf = async (row) => {
     try {
       // Fetch the detailed data for the selected row from the API
@@ -113,11 +155,9 @@ export default function SalesEntry() {
         `/api/sales/${zid}/${row.xinvoicenumber}`
       );
 
-      console.log(response);
-
       const apiData = response.data;
 
-      // Map the API data to the structure expected by the PDFDocument component
+      // Map API data to the structure expected by the PDFDocument component
       const pdfData = {
         heading: {
           xinvoicenumber: apiData.xinvoicenumber || "N/A",
@@ -137,12 +177,36 @@ export default function SalesEntry() {
         })),
       };
 
-      // Set the PDF data to be used in the PDFDocument component
-      setPdfData(pdfData);
-      console.log("pdf data");
-      console.log(pdfData);
+      // Generate a PDF blob from the PDFDocument component
+      const blob = await pdf(
+        <PDFDocument
+          data={pdfData}
+          headingColumns={[
+            { field: "xinvoicenumber", title: "Invoice No" },
+            { field: "xdate", title: "Date" },
+            { field: "xorg", title: "Customer" },
+            { field: "xwh", title: "Store" },
+          ]}
+          detailColumns={[
+            { field: "xdesc", header: "Item", width: "50%" },
+            { field: "xqty", header: "Quantity", width: "25%" },
+            { field: "xrate", header: "Rate", width: "10%" },
+            { field: "xlineamt", header: "Amount", width: "15%" },
+          ]}
+          caption="caption"
+          reportName="Invoice Report"
+          organizationName={zorg || "Your Organization"}
+          footerInfo={{ preparer: xname || "Unknown" }}
+          logo={imageSrc}
+          address={xmadd || "Address"}
+        />
+      ).toBlob();
+
+      // Create a blob URL and open it in a new tab
+      const blobURL = URL.createObjectURL(blob);
+      window.open(blobURL, "_blank");
     } catch (error) {
-      console.error("Failed to fetch invoice data for PDF generation:", error);
+      console.error("Failed to generate PDF:", error);
     }
   };
 
@@ -366,8 +430,6 @@ export default function SalesEntry() {
         />
       </Box>
 
-
-
       <SortableList
         apiUrl={apiUrl}
         columns={columns}
@@ -421,7 +483,7 @@ export default function SalesEntry() {
       </Modal>
 
       {/* PDF Viewer Modal */}
-      <Modal open={!!pdfData} onClose={() => setPdfData(null)}>
+      {/* <Modal open={!!pdfData} onClose={() => setPdfData(null)}>
         <Box
           sx={{
             position: "absolute",
@@ -456,13 +518,14 @@ export default function SalesEntry() {
                 organizationName={zorg || "Your Organization"}
                 footerInfo={{ preparer: xname || "Unknown" }}
                 logo={imageSrc}
+                address={xmadd || "Address"}
               />
             </PDFViewer>
           ) : (
             <Typography>Loading PDF...</Typography>
           )}
         </Box>
-      </Modal>
+      </Modal> */}
     </Box>
   );
 }

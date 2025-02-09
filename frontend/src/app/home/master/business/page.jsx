@@ -189,6 +189,7 @@ const [formData, setFormData] = useState(() => ({
               name="xmadd"
               value={formData.xmadd}
               fullWidth
+              multiline
               size="small"
               onChange={(e) => handleInputChange(e, "xmadd")}
             />

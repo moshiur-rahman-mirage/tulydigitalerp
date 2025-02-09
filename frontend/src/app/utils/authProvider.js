@@ -14,6 +14,7 @@ export const AuthProvider = ({ children }) => {
     xstaff: null,
     xname: null,
     xroles: null,
+    xmadd:null,
     zorg: null,
     zemail: null,
     imageSrc: null, // Include imageSrc in authData
@@ -27,6 +28,7 @@ export const AuthProvider = ({ children }) => {
     const xwh = localStorage.getItem("xwh");
     const xname = localStorage.getItem("xname");
     const xstaff = localStorage.getItem("xstaff");
+    const xmadd = localStorage.getItem("xmadd");
     const xroles = localStorage.getItem("xroles");
     const zorg = localStorage.getItem("zorg");
     const zemail = localStorage.getItem("zemail");
@@ -40,6 +42,7 @@ export const AuthProvider = ({ children }) => {
       xname,
       xstaff,
       xroles,
+      xmadd,
       zorg,
       zemail,
       imageSrc: cachedLogo || null,
@@ -52,13 +55,14 @@ export const AuthProvider = ({ children }) => {
   const fetchAndConvertLogo = useCallback(async (zid) => {
     try {
       const response = await axiosInstance.get(`/api/business/${zid}`);
+      const address=response.data.xmadd;
       const imageUrl = response.data.imageUrl;
 
       if (imageUrl) {
         // Resize the image to a maximum of 100x100 pixels (adjust as needed)
         const base64Logo = await convertLogoToBase64(imageUrl, 100, 100);
         localStorage.setItem("logoBase64", base64Logo); // Cache the logo
-        setAuthData((prev) => ({ ...prev, imageSrc: base64Logo }));
+        setAuthData((prev) => ({ ...prev, imageSrc: base64Logo,xmadd:address }));
       }
     } catch (error) {
       console.error("Failed to load logo:", error);
@@ -112,16 +116,17 @@ export const AuthProvider = ({ children }) => {
 
   // Login function
   const login = useCallback((data) => {
-    const { token, zid, xwh, xstaff, xname, xroles, zorg, zemail } = data;
+    const { token, zid, xwh, xstaff, xname, xroles, zorg, zemail,xmadd } = data;
     localStorage.setItem("token", token);
     localStorage.setItem("zid", zid);
     localStorage.setItem("xwh", xwh);
     localStorage.setItem("xname", xname);
+    localStorage.setItem("xmadd",xmadd);
     localStorage.setItem("xstaff", xstaff);
     localStorage.setItem("xroles", xroles);
     localStorage.setItem("zorg", zorg);
     localStorage.setItem("zemail", zemail);
-    setAuthData((prev) => ({ ...prev, token, zid, xwh, xstaff, xname, xroles, zorg, zemail }));
+    setAuthData((prev) => ({ ...prev, token, zid, xwh, xstaff, xname, xroles, zorg, zemail,xmadd }));
   }, []);
 
   // Logout function
@@ -136,6 +141,7 @@ export const AuthProvider = ({ children }) => {
       xroles: null,
       zorg: null,
       zemail: null,
+      xmadd:null,
       imageSrc: null,
     });
     window.location.href = "/";
