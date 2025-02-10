@@ -22,7 +22,7 @@ public interface SalesRepository extends JpaRepository<SalesHeader, SalesHeaderI
     SalesHeader findByZidAndXinvoicenumber(int zid, String xinvoicenumber);
 
 
-    @Query("SELECT new com.moshiur.tulydigital.dto.SalesHeaderDto(h,c.xcus, c.xorg) " +
+    @Query("SELECT new com.moshiur.tulydigital.dto.SalesHeaderDto(h,c.xcus, c.xorg,c.xmadd,c.xphone) " +
             "FROM SalesHeader h left JOIN Party c ON h.xcus = c.xcus and h.zid=c.zid " +
             "WHERE h.zid = :zid AND h.xinvoicenumber = :invnum")
     SalesHeaderDto findHeaderWithCustomerName(@Param("zid") int zid, @Param("invnum") String invnum);

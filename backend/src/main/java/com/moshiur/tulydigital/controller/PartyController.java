@@ -87,7 +87,7 @@ public class PartyController extends BaseController<Party, PartyId> {
             }
 
             // Check if the new organization name is already in use by another Party
-            boolean isXorgUsed = repository.existsByXorgAndZidAndXcusNot(partyDTO.getXorg(), partyDTO.getZid(), xcus);
+            boolean isXorgUsed = repository.existsByXorgAndXtypeAndZidAndXcusNot(partyDTO.getXorg(),partyDTO.getXtype(),partyDTO.getZid(), xcus);
             if (isXorgUsed) {
                 return ResponseEntity.badRequest().body(new ApiError("The provided organization name is already in use by another party."));
             }

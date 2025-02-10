@@ -52,21 +52,15 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
      */
     @PostMapping("/create")
     public ResponseEntity<String> createSales(@RequestBody SalesHeaderRequest salesHeaderRequest) {
-        // Validate for duplicate items in the request
         validateDuplicateItems(salesHeaderRequest.getItems());
 
-        // Validate if items exist in the product master
         validateItemsExistInProductMaster(salesHeaderRequest.getItems(), salesHeaderRequest.getZid());
 
-        // Generate a unique Invoice number
         String prefix = salesHeaderRequest.getXtype().equals("Sales") ? "INV-" : "SLR-";
         String generatedInvoiceNumber = salesService.generateTransactionNumber("salesheader", "xinvoicenumber", prefix, 6);
-
-        // Create and save the Sales Header
         SalesHeader header = createSalesHeader(salesHeaderRequest, generatedInvoiceNumber);
         headerRepository.save(header);
 
-        // Log the creation of the Sales Header
         changeLogService.logChanges(
                 SecurityConfig.getCurrentUsername(), // Replace with actual user ID
                 "salesheader",
@@ -512,7 +506,8 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
         SalesHeader header = dto.getHeader();
         String xcus = dto.getXcus();
         String customerName = dto.getCustomerName();
-
+        String address=dto.getXmadd();
+        String phone=dto.getXphone();
         List<Object[]> detailsWithItems = productRepository.findDetailsWithInvoice(zid, inv);
 
         List<DetailResponse> detailResponses = detailsWithItems.stream()
@@ -536,6 +531,8 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
         response.setXref(header.getXref());
         response.setXcus(xcus);
         response.setXorg(customerName);
+        response.setCusphone(phone);
+        response.setAddress(address);
         response.setXnote(header.getXnote());
         response.setXwh(header.getXwh());
         response.setZid(header.getZid());

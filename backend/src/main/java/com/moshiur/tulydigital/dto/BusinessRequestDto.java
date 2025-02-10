@@ -13,6 +13,7 @@ import lombok.Data;
         private String xmadd;
         private String xtin;
         private String xbin;
+        private String xcontactphone;
         private String xname;
         private String imageUrl;
 
@@ -21,8 +22,9 @@ import lombok.Data;
         this.xname = business.getXname();
         this.xmadd = business.getXmadd();
         this.xtin = business.getXtin();
+        this.xcontactphone=business.getXcontactphone();
         this.xbin = business.getXbin();
-        this.ximage = business.getXimage(); // If storing file path
+        this.ximage = business.getXimage();
         this.imageUrl = imageUrl;
     }
 

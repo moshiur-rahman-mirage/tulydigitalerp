@@ -25,6 +25,8 @@ public class HeaderResponse {
     private String xnote;
     private String xwh;
     private String xmadd;
+    private String address;
+    private String cusphone;
     private String xadjtype;
     private BigDecimal xlineamt;
     private int zid;

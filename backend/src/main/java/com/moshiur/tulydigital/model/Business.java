@@ -20,6 +20,8 @@ public class Business extends BaseEntity {
     private String xbin;
     private String xname;
     private String ximage;
+    private String xphone;
+    private String xcontactphone;
 
 
     public Business(){
@@ -32,7 +34,8 @@ public class Business extends BaseEntity {
         this.xtin = other.xtin;
         this.xbin = other.xbin;
         this.ximage = other.ximage;
-        // Copy other fields if needed
+        this.xphone=other.xphone;
+        this.xcontactphone=other.xcontactphone;
     }
 
 

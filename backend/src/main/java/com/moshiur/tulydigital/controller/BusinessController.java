@@ -62,6 +62,7 @@ public class BusinessController {
             @RequestParam(required = false) String xmadd,
             @RequestParam(required = false) String xtin,
             @RequestParam(required = false) String xbin,
+            @RequestParam(required = false) String xcontactphone,
             @RequestParam(required = false) MultipartFile logo) {
 
         return businessService.getBusinessById(zid)
@@ -73,6 +74,7 @@ public class BusinessController {
                     if (xmadd != null) existingBusiness.setXmadd(xmadd);
                     if (xtin != null) existingBusiness.setXtin(xtin);
                     if (xbin != null) existingBusiness.setXbin(xbin);
+                    if (xcontactphone != null) existingBusiness.setXcontactphone(xcontactphone);
 
                     if (logo != null && !logo.isEmpty()) {
                         String imagePath = saveImageToFileServer(logo);
