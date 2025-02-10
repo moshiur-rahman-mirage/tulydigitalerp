@@ -33,6 +33,7 @@ const initialFormState = {
   xtin: "",
   xname: "",
   xmadd: "",
+  xcontactphone:""
 };
 
 
@@ -60,6 +61,7 @@ const [formData, setFormData] = useState(() => ({
           xtin: data.xtin || "",
           xname: data.xname || "",
           xmadd: data.xmadd || "",
+          xcontactphone:data.xcontactphone || ""
         });
       } catch (error) {
         console.error("Error fetching data:", error);
@@ -98,6 +100,7 @@ const [formData, setFormData] = useState(() => ({
     formDataToSend.append("xmadd", formData.xmadd);
     formDataToSend.append("xbin", formData.xbin);
     formDataToSend.append("xtin", formData.xtin);
+    formDataToSend.append("xcontactphone", formData.xcontactphone);
     if (logoFile) {
       formDataToSend.append("logo", logoFile);
     }
@@ -192,6 +195,18 @@ const [formData, setFormData] = useState(() => ({
               multiline
               size="small"
               onChange={(e) => handleInputChange(e, "xmadd")}
+            />
+          </Grid>
+
+          <Grid item xs={6}>
+            <TextField
+              label="Phone"
+              name="xcontactphone"
+              value={formData.xcontactphone}
+              fullWidth
+              multiline
+              size="small"
+              onChange={(e) => handleInputChange(e, "xcontactphone")}
             />
           </Grid>
 

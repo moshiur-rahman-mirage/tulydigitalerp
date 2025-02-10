@@ -16,6 +16,7 @@ export const AuthProvider = ({ children }) => {
     xroles: null,
     xmadd:null,
     zorg: null,
+    xcontactphone:null,
     zemail: null,
     imageSrc: null, // Include imageSrc in authData
   });
@@ -33,6 +34,7 @@ export const AuthProvider = ({ children }) => {
     const zorg = localStorage.getItem("zorg");
     const zemail = localStorage.getItem("zemail");
     const cachedLogo = localStorage.getItem("logoBase64");
+    const xcontactphone=localStorage.getItem("xcontactphone")
 
     setAuthData((prev) => ({
       ...prev,
@@ -41,6 +43,7 @@ export const AuthProvider = ({ children }) => {
       xwh,
       xname,
       xstaff,
+      xcontactphone,
       xroles,
       xmadd,
       zorg,
@@ -56,13 +59,15 @@ export const AuthProvider = ({ children }) => {
     try {
       const response = await axiosInstance.get(`/api/business/${zid}`);
       const address=response.data.xmadd;
+      console.log("address is "+address)
       const imageUrl = response.data.imageUrl;
-
+      const xcontactphone=response.data.xcontactphone;
+      localStorage.setItem("xmadd", address);
+      localStorage.setItem("xcontactphone",xcontactphone);
       if (imageUrl) {
-        // Resize the image to a maximum of 100x100 pixels (adjust as needed)
         const base64Logo = await convertLogoToBase64(imageUrl, 100, 100);
         localStorage.setItem("logoBase64", base64Logo); // Cache the logo
-        setAuthData((prev) => ({ ...prev, imageSrc: base64Logo,xmadd:address }));
+        setAuthData((prev) => ({ ...prev, imageSrc: base64Logo,xmadd:address,xcontactphone:xcontactphone }));
       }
     } catch (error) {
       console.error("Failed to load logo:", error);
@@ -116,7 +121,7 @@ export const AuthProvider = ({ children }) => {
 
   // Login function
   const login = useCallback((data) => {
-    const { token, zid, xwh, xstaff, xname, xroles, zorg, zemail,xmadd } = data;
+    const { token, zid, xwh, xstaff, xname, xroles, zorg, zemail,xmadd,xcontactphone } = data;
     localStorage.setItem("token", token);
     localStorage.setItem("zid", zid);
     localStorage.setItem("xwh", xwh);
@@ -126,7 +131,8 @@ export const AuthProvider = ({ children }) => {
     localStorage.setItem("xroles", xroles);
     localStorage.setItem("zorg", zorg);
     localStorage.setItem("zemail", zemail);
-    setAuthData((prev) => ({ ...prev, token, zid, xwh, xstaff, xname, xroles, zorg, zemail,xmadd }));
+    localStorage.setItem("xcontactphone",xcontactphone)
+    setAuthData((prev) => ({ ...prev, token, zid, xwh, xstaff, xname, xroles, zorg, zemail,xmadd,xcontactphone }));
   }, []);
 
   // Logout function
@@ -143,6 +149,7 @@ export const AuthProvider = ({ children }) => {
       zemail: null,
       xmadd:null,
       imageSrc: null,
+      xcontactphone:null
     });
     window.location.href = "/";
   }, []);

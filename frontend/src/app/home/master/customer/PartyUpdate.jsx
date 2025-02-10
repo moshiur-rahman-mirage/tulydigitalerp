@@ -281,7 +281,7 @@ export default function PartyUpdate({ onClose, itemData, itemNumber }) {
         },
       }));
 
-      const alertTitle = itemNumber ? "Item Updated" : "Item Created";
+      const alertTitle = itemNumber ? "Customer Updated" : "Customer Created";
       const alertMessage = itemNumber
         ? "Party updated successfully."
         : `Party: ${response.data} Created.`;

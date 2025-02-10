@@ -156,7 +156,7 @@ export default function SalesEntry() {
       );
 
       const apiData = response.data;
-
+      console.log(apiData)
       // Map API data to the structure expected by the PDFDocument component
       const pdfData = {
         heading: {
@@ -164,6 +164,8 @@ export default function SalesEntry() {
           xdate: apiData.xdate || "N/A",
           xcus: apiData.xcus || "N/A",
           xcusdesc: apiData.xcusdesc || "N/A",
+          xmadd: apiData.xmadd || "N/A",
+          xphone: apiData.cusphone || "N/A",
           xnote: apiData.xnote || "N/A",
           xwh: apiData.xwh || "N/A",
           xorg: apiData.xorg || "N/A",
@@ -185,6 +187,8 @@ export default function SalesEntry() {
             { field: "xinvoicenumber", title: "Invoice No" },
             { field: "xdate", title: "Date" },
             { field: "xorg", title: "Customer" },
+            { field: "xmadd", title: "Address" },
+            { field: "xphone", title: "Phone" },
             { field: "xwh", title: "Store" },
           ]}
           detailColumns={[
@@ -194,7 +198,7 @@ export default function SalesEntry() {
             { field: "xlineamt", header: "Amount", width: "15%" },
           ]}
           caption="caption"
-          reportName="Invoice Report"
+          reportName="Invoice"
           organizationName={zorg || "Your Organization"}
           footerInfo={{ preparer: xname || "Unknown" }}
           logo={imageSrc}
