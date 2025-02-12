@@ -1,6 +1,6 @@
-"use client";
+ "use client";
 
-import { useState, useEffect, useRef, useLayoutEffect } from "react";
+import { useState, useRef, useLayoutEffect } from "react";
 import {
   Button,
   TextField,
@@ -11,27 +11,21 @@ import {
   InputLabel,
   Select,
   MenuItem,
-  Skeleton,
-  TableBody,
-  TableRow,
-  TableCell,
 } from "@mui/material";
 import SortableList from "@/app/ui/components/SortableList";
-import { pdf } from "@react-pdf/renderer";
 import axiosInstance from "@/app/utils/axiosInstance";
 import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
 import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
 import { handleSearch } from "@/app/utils/handleSearch";
 import SalesModal from "./SalesModal";
-import { PDFViewer } from "@react-pdf/renderer"; // Import PDFViewer for rendering the PDF
-import PDFDocument from "@/app/utils/Report";
 import { useAuth } from "@/app/utils/authProvider";
+import ReportTemplate from "@/app/utils/Report";
+import ReactDOMServer from "react-dom/server";
 
 export default function SalesEntry() {
   const { authData } = useAuth();
-  const { zid, zorg, xname, imageSrc, xmadd } = authData;
+  const { zid, zorg, xname, imageSrc, xmadd,xcontactphone } = authData;
   console.log(authData);
-  // const zid = localStorage.getItem("zid");
   const customerRef = useRef(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isReceiveUpdateModalOpen, setIsSalesUpdateModalOpen] = useState(false);
@@ -55,7 +49,7 @@ export default function SalesEntry() {
   const apiUrl = `api/sales/by-filter/${parseInt(zid)}/Sales`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
-  const [pdfData, setPdfData] = useState(null); // State to hold PDF data
+  // Removed pdfData state since we now open PDF in a new tab
 
   const columns = [
     { field: "xinvoicenumber", title: "Invoice No" },
@@ -92,7 +86,6 @@ export default function SalesEntry() {
         `/api/sales/${zid}/${row.xinvoicenumber}`
       );
       console.log(response);
-
       setSalesData(response.data);
       setIsSalesUpdateModalOpen(true);
     } catch (error) {
@@ -106,59 +99,16 @@ export default function SalesEntry() {
     setIsModalOpen(false);
   };
 
-  // const handlePrintPdf = async (row) => {
-  //   try {
-  //     // Fetch the detailed data for the selected row from the API
-  //     const response = await axiosInstance.get(
-  //       `/api/sales/${zid}/${row.xinvoicenumber}`
-  //     );
-
-  //     console.log(response);
-
-  //     const apiData = response.data;
-
-  //     // Map the API data to the structure expected by the PDFDocument component
-  //     const pdfData = {
-  //       heading: {
-  //         xinvoicenumber: apiData.xinvoicenumber || "N/A",
-  //         xdate: apiData.xdate || "N/A",
-  //         xcus: apiData.xcus || "N/A",
-  //         xcusdesc: apiData.xcusdesc || "N/A",
-  //         xnote: apiData.xnote || "N/A",
-  //         xwh: apiData.xwh || "N/A",
-  //         xorg: apiData.xorg || "N/A",
-  //       },
-  //       details: apiData.details.map((detail) => ({
-  //         xitem: detail.xitem || "N/A",
-  //         xdesc: detail.xdesc || "N/A",
-  //         xqty: detail.xqty || "N/A",
-  //         xrate: detail.xrate || "N/A",
-  //         xlineamt: detail.xlineamt || "N/A",
-  //       })),
-  //     };
-
-  //     // Set the PDF data to be used in the PDFDocument component
-  //     setPdfData(pdfData);
-  //     console.log("pdf data");
-  //     console.log(pdfData);
-  //   } catch (error) {
-  //     console.error("Failed to fetch invoice data for PDF generation:", error);
-  //   }
-  // };
-
-  // Make sure this import exists
-
-  const handlePrintPdf = async (row) => {
+  const handlePrintPdf_two_tab = async (row) => {
     try {
-      // Fetch the detailed data for the selected row from the API
+      // Fetch detailed data for the selected invoice
       const response = await axiosInstance.get(
         `/api/sales/${zid}/${row.xinvoicenumber}`
       );
-
       const apiData = response.data;
-      console.log(apiData)
-      // Map API data to the structure expected by the PDFDocument component
-      const pdfData = {
+
+      // Map the API data to the structure expected by the ReportTemplate component
+      const mappedPdfData = {
         heading: {
           xinvoicenumber: apiData.xinvoicenumber || "N/A",
           xdate: apiData.xdate || "N/A",
@@ -179,17 +129,18 @@ export default function SalesEntry() {
         })),
       };
 
-      // Generate a PDF blob from the PDFDocument component
-      const blob = await pdf(
-        <PDFDocument
-          data={pdfData}
-          headingColumns={[
-            { field: "xinvoicenumber", title: "Invoice No" },
-            { field: "xdate", title: "Date" },
+      // Render ReportTemplate to a static HTML string
+      const reportHtml = ReactDOMServer.renderToStaticMarkup(
+        <ReportTemplate
+          data={mappedPdfData}
+          leftHeadingColumns={[
             { field: "xorg", title: "Customer" },
             { field: "xmadd", title: "Address" },
             { field: "xphone", title: "Phone" },
-            { field: "xwh", title: "Store" },
+          ]}
+          rightHeadingColumns={[
+            { field: "xinvoicenumber", title: "Invoice No" },
+            { field: "xdate", title: "Date" },
           ]}
           detailColumns={[
             { field: "xdesc", header: "Item", width: "50%" },
@@ -197,22 +148,135 @@ export default function SalesEntry() {
             { field: "xrate", header: "Rate", width: "10%" },
             { field: "xlineamt", header: "Amount", width: "15%" },
           ]}
-          caption="caption"
+          caption=""
           reportName="Invoice"
-          organizationName={zorg || "Your Organization"}
+          organizationName={zorg || "Tuly Digital Studio"}
           footerInfo={{ preparer: xname || "Unknown" }}
           logo={imageSrc}
           address={xmadd || "Address"}
+          phone={xcontactphone || ""}
         />
-      ).toBlob();
+      );
 
-      // Create a blob URL and open it in a new tab
-      const blobURL = URL.createObjectURL(blob);
-      window.open(blobURL, "_blank");
+      const pdfWindow = window.open("", "_blank");
+      pdfWindow.document.write(`
+        <html>
+          <head>
+            <title>Invoice - ${mappedPdfData.heading.xinvoicenumber}</title>
+            <style>
+             @media print {
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+          </style>
+          </head>
+          <body>${reportHtml}</body>
+        </html>
+      `);
+      pdfWindow.document.close();
+      pdfWindow.focus();
+      pdfWindow.print();
     } catch (error) {
-      console.error("Failed to generate PDF:", error);
+      console.error("Failed to fetch invoice data for PDF generation:", error);
     }
   };
+
+  const handlePrintPdf = async (row) => {
+    try {
+      const response = await axiosInstance.get(
+        `/api/sales/${zid}/${row.xinvoicenumber}`
+      );
+      const apiData = response.data;
+  
+      const mappedPdfData = {
+        heading: {
+          xinvoicenumber: apiData.xinvoicenumber || "N/A",
+          xdate: apiData.xdate || "N/A",
+          xcus: apiData.xcus || "N/A",
+          xcusdesc: apiData.xcusdesc || "N/A",
+          xmadd: apiData.xmadd || "N/A",
+          xphone: apiData.cusphone || "N/A",
+          xnote: apiData.xnote || "N/A",
+          xwh: apiData.xwh || "N/A",
+          xorg: apiData.xorg || "N/A",
+        },
+        details: apiData.details.map((detail) => ({
+          xitem: detail.xitem || "N/A",
+          xdesc: detail.xdesc || "N/A",
+          xqty: detail.xqty || "N/A",
+          xrate: detail.xrate || "N/A",
+          xlineamt: detail.xlineamt || "N/A",
+        })),
+      };
+  
+      const reportHtml = ReactDOMServer.renderToStaticMarkup(
+        <ReportTemplate
+          data={mappedPdfData}
+          leftHeadingColumns={[
+            { field: "xorg", title: "Customer" },
+            { field: "xmadd", title: "Address" },
+            { field: "xphone", title: "Phone" },
+          ]}
+          rightHeadingColumns={[
+            { field: "xinvoicenumber", title: "Invoice No" },
+            { field: "xdate", title: "Date" },
+          ]}
+          detailColumns={[
+            { field: "xdesc", header: "Item", width: "50%" },
+            { field: "xqty", header: "Quantity", width: "25%" },
+            { field: "xrate", header: "Rate", width: "10%" },
+            { field: "xlineamt", header: "Amount", width: "15%" },
+          ]}
+          caption=""
+          reportName="Invoice"
+          organizationName={zorg || "Tuly Digital Studio"}
+          footerInfo={{ preparer: xname || "Unknown" }}
+          logo={imageSrc}
+          address={xmadd || "Address"}
+          phone={xcontactphone || ""}
+        />
+      );
+  
+      // Get the hidden iframe from the modal
+      let iframe = document.getElementById("printIframe");
+  
+      if (!iframe) {
+        iframe = document.createElement("iframe");
+        iframe.style.position = "absolute";
+        iframe.style.width = "0px";
+        iframe.style.height = "0px";
+        iframe.style.border = "none";
+        iframe.id = "printIframe";
+        document.body.appendChild(iframe);
+      }
+  
+      const doc = iframe.contentWindow.document;
+      doc.open();
+      doc.write(`
+        <html>
+          <head>
+            <title>Invoice - ${mappedPdfData.heading.xinvoicenumber}</title>
+            <style>
+              @media print {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+              }
+            </style>
+          </head>
+          <body>${reportHtml}</body>
+        </html>
+      `);
+      doc.close();
+  
+      // Print when content is loaded
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+    } catch (error) {
+      console.error("Failed to fetch invoice data for PDF generation:", error);
+    }
+  };
+  
+
 
   const handleReceiveUpdateCloseModal = () => {
     setIsSalesUpdateModalOpen(false);
@@ -245,7 +309,6 @@ export default function SalesEntry() {
   const handleFilterSearch = async () => {
     const formattedFilters = {
       ...filters,
-
       fromDate: filters.fromDate
         ? new Date(filters.fromDate).toISOString().split("T")[0]
         : "",
@@ -261,7 +324,7 @@ export default function SalesEntry() {
       const response = await axiosInstance.get(apiUrl, {
         params: formattedFilters,
       });
-      setFilteredData(response.data); // Update search results based on the response
+      setFilteredData(response.data);
     } catch (error) {
       console.error("Failed to fetch filtered data:", error);
     }
@@ -308,7 +371,6 @@ export default function SalesEntry() {
           + Add New
         </Button>
       </Box>
-
       <Box
         sx={{
           display: "grid",
@@ -356,12 +418,10 @@ export default function SalesEntry() {
               setSearchResults,
               setCusDropdownOpen,
               customerRef,
-              // setDropdownPosition,
               { zid }
             );
           }}
         />
-
         <TextField
           label="From Date"
           type="date"
@@ -380,7 +440,6 @@ export default function SalesEntry() {
           value={filters.toDate}
           onChange={(e) => handleFilterChange("toDate", e.target.value)}
         />
-
         <XcodesDropdown
           id="xstatussales"
           name="xstatussales"
@@ -389,7 +448,6 @@ export default function SalesEntry() {
           onSelect={(value) => handleDropdownSelect("status", value)}
           value={filters.status}
         />
-
         <Button
           variant="contained"
           color="success"
@@ -398,7 +456,6 @@ export default function SalesEntry() {
           Search
         </Button>
       </Box>
-
       <Box
         sx={{
           display: "flex",
@@ -407,7 +464,6 @@ export default function SalesEntry() {
           mb: 3,
         }}
       >
-        {/* Entry count selector */}
         <FormControl variant="outlined" size="small" sx={{ width: "150px" }}>
           <InputLabel id="entry-count-label">Entries per page</InputLabel>
           <Select
@@ -422,8 +478,6 @@ export default function SalesEntry() {
             <MenuItem value={100}>100</MenuItem>
           </Select>
         </FormControl>
-
-        {/* Client-side search field */}
         <TextField
           label="Search in results"
           variant="outlined"
@@ -433,7 +487,6 @@ export default function SalesEntry() {
           onChange={handleLocalSearchChange}
         />
       </Box>
-
       <SortableList
         apiUrl={apiUrl}
         columns={columns}
@@ -446,7 +499,6 @@ export default function SalesEntry() {
         conditionColumn="xstatussales"
         conditionStatus="Open"
       />
-
       <Modal open={isModalOpen} onClose={handleCloseModal}>
         <Box
           sx={{
@@ -462,7 +514,6 @@ export default function SalesEntry() {
           <SalesModal onClose={handleCloseModal} />
         </Box>
       </Modal>
-
       <Modal
         open={isReceiveUpdateModalOpen}
         onClose={handleReceiveUpdateCloseModal}
@@ -485,51 +536,6 @@ export default function SalesEntry() {
           />
         </Box>
       </Modal>
-
-      {/* PDF Viewer Modal */}
-      {/* <Modal open={!!pdfData} onClose={() => setPdfData(null)}>
-        <Box
-          sx={{
-            position: "absolute",
-            top: "50%",
-            left: "50%",
-            transform: "translate(-50%, -50%)",
-            width: "80%",
-            height: "90%",
-            bgcolor: "background.paper",
-            p: 4,
-            borderRadius: 2,
-          }}
-        >
-          {pdfData ? (
-            <PDFViewer width="100%" height="100%">
-              <PDFDocument
-                data={pdfData}
-                headingColumns={[
-                  { field: "xinvoicenumber", title: "Invoice No" },
-                  { field: "xdate", title: "Date" },
-                  { field: "xorg", title: "Customer" },
-                  { field: "xwh", title: "Store" },
-                ]}
-                detailColumns={[
-                  { field: "xdesc", header: "Item" },
-                  { field: "xqty", header: "Quantity" },
-                  { field: "xrate", header: "Rate" },
-                  { field: "xlineamt", header: "Amount" },
-                ]}
-                caption="caption"
-                reportName="Invoice Report"
-                organizationName={zorg || "Your Organization"}
-                footerInfo={{ preparer: xname || "Unknown" }}
-                logo={imageSrc}
-                address={xmadd || "Address"}
-              />
-            </PDFViewer>
-          ) : (
-            <Typography>Loading PDF...</Typography>
-          )}
-        </Box>
-      </Modal> */}
     </Box>
   );
 }

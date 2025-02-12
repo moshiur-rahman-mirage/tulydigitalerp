@@ -20,10 +20,16 @@ import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import PrintIcon from "@mui/icons-material/Print";
+import { FiEdit } from "react-icons/fi";
+import { FaRegTrashAlt } from "react-icons/fa";
 
 import axiosInstance from "@/app/utils/axiosInstance";
 import { formatFieldValue } from "@/app/utils/formatFieldValue";
 import TableSkeleton from "./TableSkeleton";
+import { AdbOutlined, PrintOutlined } from "@mui/icons-material";
+import { PrinterIcon } from "@heroicons/react/24/outline";
+import { FiPrinter } from "react-icons/fi";
+import { FaPrint } from "react-icons/fa";
 
 const SortableList = ({
   apiUrl,
@@ -146,7 +152,6 @@ const SortableList = ({
           <TableBody>
             {loading ? (
               <TableSkeleton columns={columns} numberOfRows={5} />
-
             ) : rows.length > 0 ? (
               rows.map((row, index) => (
                 <TableRow
@@ -164,7 +169,10 @@ const SortableList = ({
                   }}
                 >
                   {columns.map((col) => (
-                    <TableCell key={col.field} sx={{ padding: "8px", fontSize: "0.875rem" }}>
+                    <TableCell
+                      key={col.field}
+                      sx={{ padding: "8px", fontSize: "0.875rem" }}
+                    >
                       {formatFieldValue(row[col.field])}
                     </TableCell>
                   ))}
@@ -172,19 +180,30 @@ const SortableList = ({
                     <Box sx={{ display: "flex", gap: 1 }}>
                       {row[conditionColumn] === conditionStatus ? (
                         <>
-                          <IconButton color="success" onClick={() => onUpdate(row)}>
-                            <EditIcon />
+                          <IconButton
+                            color="success"
+                            onClick={() => onUpdate(row)}
+                          >
+                            {/* <EditIcon /> */}
+                            <FiEdit />
                           </IconButton>
-                          <IconButton color="success" onClick={() => onDelete(row)}>
-                            <CheckCircleIcon />
+                          <IconButton
+                            color="success"
+                            onClick={() => onDelete(row)}
+                          >
+                            {/* <DeleteIcon /> */}
+                            <FaRegTrashAlt/>
                           </IconButton>
                           <IconButton onClick={() => printPdf(row)}>
-                            <PrintIcon />
+                            {/* <PrinterIcon /> */}
+                            {/* <FiPrinter /> */}
+                            <FaPrint/>
                           </IconButton>
                         </>
                       ) : (
                         <IconButton onClick={() => printPdf(row)}>
-                          <PrintIcon />
+                          {/* <PrintIcon /> */}
+                          <FaPrint/>
                         </IconButton>
                       )}
                     </Box>
@@ -202,11 +221,22 @@ const SortableList = ({
         </Table>
       </TableContainer>
 
-      <Box display="flex" justifyContent="space-between" alignItems="center" mt={2} px={2}>
+      <Box
+        display="flex"
+        justifyContent="space-between"
+        alignItems="center"
+        mt={2}
+        px={2}
+      >
         <Typography variant="body2">
           Showing {rows.length} entries of {totalEntries}
         </Typography>
-        <Pagination count={totalPages} page={page} onChange={handlePageChange} size="small" />
+        <Pagination
+          count={totalPages}
+          page={page}
+          onChange={handlePageChange}
+          size="small"
+        />
       </Box>
     </Box>
   );
