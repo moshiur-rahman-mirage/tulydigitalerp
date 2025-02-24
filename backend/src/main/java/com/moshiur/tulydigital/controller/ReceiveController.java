@@ -20,6 +20,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.*;
@@ -44,17 +45,22 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
     @Autowired
     private ProductRepository productRepository;
 
-    /**
-     * Creates a new GRN (Goods Received Note).
-     *
-     * @param headerRequest The request containing GRN header and details.
-     * @return ResponseEntity with the generated GRN number or an error message.
-     */
+
     public ResponseEntity<?> createGrn(@RequestBody HeaderRequest headerRequest) {
-        // Validate for duplicate items in the request
+
+        if (headerRequest.getXwh() == null || headerRequest.getXwh().isEmpty()) {
+            return ResponseEntity.status(400).body(new ApiError("Please select store!"));
+        }
+
         if (hasDuplicateItems(headerRequest.getItems())) {
             return ResponseEntity.badRequest().body(new ApiError("Duplicate items found in the GRN request."));
         }
+        ResponseEntity<?> validationResponse = validateGrnItems(headerRequest.getItems(), headerRequest.getZid());
+
+        if (validationResponse.getStatusCode().isError()) {
+            return validationResponse;
+        }
+
 
         // Generate GRN number
         String generatedKey = service.generateTransactionNumber("receiveheader", "xgrnnum", "GRN-", 6);
@@ -97,11 +103,19 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
                 return ResponseEntity.badRequest().body(new ApiError("GRN number is required for update."));
             }
 
+            if (headerRequest.getXwh() == null || headerRequest.getXwh().isEmpty()) {
+                return ResponseEntity.status(400).body(new ApiError("Please select store!"));
+            }
+
             // Validate for duplicate items in the request
             if (hasDuplicateItems(headerRequest.getItems())) {
                 return ResponseEntity.badRequest().body(new ApiError("Duplicate items found in the GRN request."));
             }
+            ResponseEntity<?> validationResponse = validateGrnItems(headerRequest.getItems(), headerRequest.getZid());
 
+            if (validationResponse.getStatusCode().isError()) {
+                return validationResponse;
+            }
             // Retrieve the existing GRN header
             Receiveheader existingHeader = pogrnheaderRepository.findHeaderByZidAndXgrnnum(headerRequest.getZid(), grnNumber);
             if (existingHeader == null) {
@@ -171,7 +185,6 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
                 }
             }
 
-            // Delete items that are not present in the request
             deleteUnusedDetails(existingDetails, requestItems);
 
             return ResponseEntity.ok(grnNumber);
@@ -481,5 +494,31 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
         return ResponseEntity.ok(reportPage);
     }
 
+
+
+
+    private ResponseEntity<?> validateGrnItems(List<DetailItemRequest> items, int zid) {
+        if (items == null || items.isEmpty()) {
+            return ResponseEntity.status(400).body(new ApiError("No items provided in the GRN request."));
+        }
+
+        Set<String> itemSet = new HashSet<>();
+        for (DetailItemRequest item : items) {
+            if (!itemSet.add(item.getXitem())) {
+                return ResponseEntity.status(400).body(new ApiError("Item " + item.getXitem() + " is duplicated in the GRN request."));
+            }
+
+            boolean itemExists = productRepository.existsByZidAndXitem(zid, item.getXitem());
+            if (!itemExists) {
+                return ResponseEntity.status(400).body(new ApiError("Item " + item.getXitem() + " does not exist in the product master."));
+            }
+
+            if (item.getXqtygrn() == null || item.getXqtygrn().compareTo(BigDecimal.ZERO) <= 0) {
+                return ResponseEntity.status(400).body(new ApiError("Item quantity for " + item.getXitem() + " cannot be less than or equal to 0."));
+            }
+        }
+
+        return ResponseEntity.ok().build();
+    }
 
 }
