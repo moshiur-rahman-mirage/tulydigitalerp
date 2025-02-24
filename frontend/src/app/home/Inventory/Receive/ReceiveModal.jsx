@@ -216,7 +216,7 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
         });
       }
     } catch (err) {
-      console.log(err.response.data.message)
+      console.log(err.response.data.message);
       const error = err.response.data.message; // Read error message
       Swal.fire({
         icon: "error",
@@ -333,6 +333,19 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    validateForm()
+    // if (!validateForm()) {
+    //   Swal.fire({
+    //     title: "Validation Error",
+    //     text: "Please check the form and fill out all required fields.",
+    //     icon: "error",
+    //     confirmButtonText: "OK",
+    //     customClass: {
+    //       popup: "my-swal-popup",
+    //     },
+    //   });
+    //   return;
+    // }
 
     const transformFormData = (formData) => ({
       xgrnnum: formData.heading.xgrnnum,
@@ -373,29 +386,28 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
         },
       }));
 
-      setAlertInfo({
-        open: true,
-        severity: "success",
-        message: `GRN Number: ${response.data} Created.`,
+      Swal.fire({
+        icon: "success",
+        title: "Success!",
+        text: `${response.data} Saved.`,
+        confirmButtonText: "OK",
       });
 
       setErrors({});
     } catch (error) {
-      console.error("Error during form submission:", error);
-
       if (error.response && error.response.data) {
-        setAlertInfo({
-          open: true,
-          severity: "error",
-          message: `Error: ${
-            error.response.data.message || "An error occurred."
-          }`,
+        Swal.fire({
+          icon: "error",
+          title: "Error!",
+          text: `Error: ${error.response.data.message || "An error occurred."}`,
+          confirmButtonText: "OK",
         });
       } else {
-        setAlertInfo({
-          open: true,
-          severity: "error",
-          message: "Failed to submit the form. Please try again.",
+        Swal.fire({
+          icon: "error",
+          title: "Error!",
+          text: `Error: Failed to submit form, try again later!`,
+          confirmButtonText: "OK",
         });
       }
     }
@@ -450,8 +462,8 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
       if (product.xrate < 0)
         errors[`product[${index}].xrate`] = "Rate must be non-negative";
     });
-
-    return errors;
+    setErrors(errors);
+    // return Object.keys(errors).length === 0;
   };
 
   return (
@@ -538,7 +550,6 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
               <TextField
                 ref={supplierRef}
                 id="xcus"
-               
                 name="Supplier"
                 label="Supplier Code"
                 size="small"
@@ -572,6 +583,8 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
                 type="Store"
                 onSelect={(value) => handleDropdownSelect("xwh", value)}
                 value={formData.heading.xwh}
+                error={errors}
+                helperText={errors.xwh}
               />
             </Grid>
             <Grid item xs={6}>
@@ -689,6 +702,9 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
                           fullWidth
                           autoComplete="off"
                           onChange={(e) => handleItemSearch(index, e)}
+                          error={Boolean(errors[`product[${index}].xitem`])}
+                          helperText={errors[`product[${index}].xitem`] || ""}
+
                           sx={{
                             "& .MuiInputBase-root": {
                               border: "none",
@@ -749,10 +765,15 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
                             handleProductChange(index, e, "xqtygrn")
                           }
                           error={Boolean(errors[`product[${index}].xqtygrn`])}
-                          helperText={errors[`product[${index}].xqtygrn`] || ""}
+                          // helperText={errors[`product[${index}].xqtygrn`] || ""}
                           sx={{
                             "& input[type='number']": {
                               appearance: "none", // Standard for modern browsers
+                            },
+                            "& .MuiOutlinedInput-root": {
+                              "&.Mui-error fieldset": {
+                                borderColor: "red", // Custom red border for error state
+                              },
                             },
                           }}
                         />
@@ -819,7 +840,7 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
               type="submit"
               variant="contained"
               color="primary"
-              disabled={formData.heading.xstatusgrn === "confirmed"} 
+              disabled={formData.heading.xstatusgrn === "confirmed"}
               style={{ backgroundColor: "#1976D2", width: "120px" }}
             >
               Save
@@ -828,7 +849,7 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
               onClick={handleConfirm}
               variant="contained"
               color="success"
-              disabled={formData.heading.xstatusgrn === "confirmed"} 
+              disabled={formData.heading.xstatusgrn === "confirmed"}
               style={{ backgroundColor: "#388E3C", width: "120px" }}
             >
               Confirm
