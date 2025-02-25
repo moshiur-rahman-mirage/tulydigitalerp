@@ -150,6 +150,10 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
         [fieldName]: value,
       },
     }));
+    setErrors((prevErrors) => ({
+      ...prevErrors,
+      [fieldName]: "", // Clear the specific field's error
+    }));
   };
 
   const handleProductChange = (index, e, field) => {
@@ -333,7 +337,7 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    validateForm()
+    validateForm();
     // if (!validateForm()) {
     //   Swal.fire({
     //     title: "Validation Error",
@@ -448,7 +452,6 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
     const errors = {};
     const { heading, details } = formData;
 
-    // Heading Validation
     if (!heading.xcus) errors.xcus = "Supplier ID is required";
     if (!heading.xdate) errors.xdate = "Date is required";
     if (!heading.xwh) errors.xwh = "Store is required";
@@ -583,7 +586,7 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
                 type="Store"
                 onSelect={(value) => handleDropdownSelect("xwh", value)}
                 value={formData.heading.xwh}
-                error={errors}
+                // error={errors}
                 helperText={errors.xwh}
               />
             </Grid>
@@ -683,6 +686,7 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
                     <TableRow
                       key={index}
                       sx={{
+                        
                         "&:nth-of-type(odd)": { backgroundColor: "#fafafa" },
                         "& .MuiTableCell-root": {
                           paddingTop: 0,
@@ -695,6 +699,7 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
                           ref={(el) => (itemRefs.current[index] = el)}
                           id={`xitem-${index}`}
                           name={`details[${index}].xitem`}
+                          required
                           // label="Item Code"
                           size="small"
                           value={formData.details[index].xitem || ""}
@@ -702,9 +707,8 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
                           fullWidth
                           autoComplete="off"
                           onChange={(e) => handleItemSearch(index, e)}
-                          error={Boolean(errors[`product[${index}].xitem`])}
-                          helperText={errors[`product[${index}].xitem`] || ""}
-
+                          // error={Boolean(errors[`product[${index}].xitem`])}
+                          // helperText={errors[`product[${index}].xitem`] || " "}
                           sx={{
                             "& .MuiInputBase-root": {
                               border: "none",
@@ -761,10 +765,11 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
                           value={product.xqtygrn || ""}
                           fullWidth
                           size="small"
+                          required
                           onChange={(e) =>
                             handleProductChange(index, e, "xqtygrn")
                           }
-                          error={Boolean(errors[`product[${index}].xqtygrn`])}
+                          // error={Boolean(errors[`product[${index}].xqtygrn`])}
                           // helperText={errors[`product[${index}].xqtygrn`] || ""}
                           sx={{
                             "& input[type='number']": {
@@ -786,11 +791,12 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
                           value={product.xrate || ""}
                           fullWidth
                           size="small"
+                          required
                           onChange={(e) =>
                             handleProductChange(index, e, "xrate")
                           }
-                          error={Boolean(errors[`product[${index}].xrate`])}
-                          helperText={errors[`product[${index}].xrate`] || ""}
+                          // error={Boolean(errors[`product[${index}].xrate`])}
+                          // helperText={errors[`product[${index}].xrate`] || ""}
                         />
                       </TableCell>
                       <TableCell>
@@ -807,6 +813,140 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
                   );
                 })}
               </TableBody>
+
+              {/* <TableBody>
+                {formData.details.map((product, index) => {
+                  const isDropdownOpen = dropdownState[index] || false; // Moved outside JSX
+                  return (
+                    <TableRow
+                      key={index}
+                      sx={{
+                        "&:nth-of-type(odd)": { backgroundColor: "#fafafa" },
+                        "& .MuiTableCell-root": {
+                          paddingTop: 0,
+                          paddingBottom: 0,
+                        },
+                      }}
+                    >
+                      <TableCell sx={{ borderRight: "1px solid #e0e0e0" }}>
+                        <TextField
+                          ref={(el) => (itemRefs.current[index] = el)}
+                          id={`xitem-${index}`}
+                          name={`details[${index}].xitem`}
+                          required
+                          size="small"
+                          value={formData.details[index].xitem || ""}
+                          variant="outlined"
+                          fullWidth
+                          autoComplete="off"
+                          onChange={(e) => handleItemSearch(index, e)}
+                          sx={{
+                            "& .MuiOutlinedInput-root": {
+                              "& fieldset": { border: "none" },
+                            },
+                          }}
+                        />
+
+                        <DynamicDropdown
+                          isOpen={isDropdownOpen}
+                          onClose={() => {
+                            const newState = [...dropdownState];
+                            newState[index] = false;
+                            setDropdownState(newState);
+                          }}
+                          triggerRef={itemRefs.current[index]}
+                          data={searchResults}
+                          headers={itemConfig.map((config) => config.header)}
+                          onSelect={(selectedItem) => {
+                            const updatedProducts = [...formData.details];
+                            updatedProducts[index].xitem = selectedItem.xitem;
+                            updatedProducts[index].xdesc = selectedItem.xdesc; // Update description
+                            setFormData((prevData) => ({
+                              ...prevData,
+                              details: updatedProducts,
+                            }));
+                            const newState = [...dropdownState];
+                            newState[index] = false;
+                            setDropdownState(newState);
+                          }}
+                          dropdownWidth={800}
+                          dropdownHeight={400}
+                          dropdownPosition={itemdropdownPosition}
+                        />
+                      </TableCell>
+                      <TableCell sx={{ borderRight: "1px solid #e0e0e0" }}>
+                        <TextField
+                          type="text"
+                          name={`details[${index}].xdesc`}
+                          value={formData.details[index].xdesc || ""}
+                          fullWidth
+                          size="small"
+                          InputProps={{
+                            readOnly: true,
+                          }}
+                          sx={{
+                            "& .MuiOutlinedInput-root": {
+                              "& fieldset": { border: "none" },
+                            },
+                          }}
+                        />
+                      </TableCell>
+
+                      <TableCell sx={{ borderRight: "1px solid #e0e0e0" }}>
+                        <TextField
+                          type="number"
+                          name={`details[${index}].xqtygrn`}
+                          value={product.xqtygrn || ""}
+                          fullWidth
+                          size="small"
+                          required
+                          onChange={(e) =>
+                            handleProductChange(index, e, "xqtygrn")
+                          }
+                          sx={{
+                            "& .MuiOutlinedInput-root": {
+                              "& fieldset": { border: "none" },
+                            },
+                            "& input[type='number']": {
+                              appearance: "none",
+                            },
+                          }}
+                        />
+                      </TableCell>
+                      <TableCell sx={{ borderRight: "1px solid #e0e0e0" }}>
+                        <TextField
+                          type="number"
+                          name={`details[${index}].xrate`}
+                          value={product.xrate || ""}
+                          fullWidth
+                          size="small"
+                          required
+                          onChange={(e) =>
+                            handleProductChange(index, e, "xrate")
+                          }
+                          sx={{
+                            "& .MuiOutlinedInput-root": {
+                              "& fieldset": { border: "none" },
+                            },
+                          }}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <IconButton
+                          onClick={() => handleProductRemove(index)}
+                          sx={{
+                            fontSize: "2rem",
+                          }}
+                        >
+                          <MdDeleteForever color="red" />
+                        </IconButton>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody> */}
+
+           
             </Table>
             <IconButton
               onClick={handleProductAdd}
@@ -823,16 +963,25 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
           <Box
             sx={{
               display: "flex",
-              justifyContent: "center",
+              justifyContent: "flex-end",
               gap: "20px",
               marginTop: "4",
             }}
           >
             <Button
               onClick={handleClearForm}
-              variant="contained"
+              variant="outlined"
               color="default"
-              style={{ backgroundColor: "#90CAF9", width: "120px" }}
+              sx={{
+                px: 3,
+                borderRadius: 2,
+                borderColor: "#bdbdbd",
+                color: "#616161",
+                "&:hover": {
+                  borderColor: "#9e9e9e",
+                  backgroundColor: "rgba(158,158,158,0.1)",
+                },
+              }}
             >
               Clear
             </Button>
@@ -841,7 +990,13 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
               variant="contained"
               color="primary"
               disabled={formData.heading.xstatusgrn === "confirmed"}
-              style={{ backgroundColor: "#1976D2", width: "120px" }}
+              // style={{ backgroundColor: "#1976D2", width: "120px" }}
+              sx={{
+                px: 3,
+                borderRadius: 2,
+                bgcolor: "#1976d2",
+                "&:hover": { bgcolor: "#1565c0" },
+              }}
             >
               Save
             </Button>
@@ -850,7 +1005,13 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
               variant="contained"
               color="success"
               disabled={formData.heading.xstatusgrn === "confirmed"}
-              style={{ backgroundColor: "#388E3C", width: "120px" }}
+              // style={{ backgroundColor: "#388E3C", width: "120px" }}
+              sx={{
+                px: 3,
+                borderRadius: 2,
+                bgcolor: "#2e7d32",
+                "&:hover": { bgcolor: "#1b5e20" },
+              }}
             >
               Confirm
             </Button>
