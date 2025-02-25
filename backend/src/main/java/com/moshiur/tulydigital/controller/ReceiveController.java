@@ -504,17 +504,21 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
 
         Set<String> itemSet = new HashSet<>();
         for (DetailItemRequest item : items) {
-            if (!itemSet.add(item.getXitem())) {
-                return ResponseEntity.status(400).body(new ApiError("Item " + item.getXitem() + " is duplicated in the GRN request."));
-            }
 
             boolean itemExists = productRepository.existsByZidAndXitem(zid, item.getXitem());
             if (!itemExists) {
                 return ResponseEntity.status(400).body(new ApiError("Item " + item.getXitem() + " does not exist in the product master."));
-            }
+            }else {
 
-            if (item.getXqtygrn() == null || item.getXqtygrn().compareTo(BigDecimal.ZERO) <= 0) {
-                return ResponseEntity.status(400).body(new ApiError("Item quantity for " + item.getXitem() + " cannot be less than or equal to 0."));
+                Product product = productRepository.findByZidAndXitem(zid, item.getXitem());
+                String productName = product.getXdesc();
+                if (!itemSet.add(item.getXitem())) {
+                    return ResponseEntity.status(400).body(new ApiError("Item " + productName + " is duplicated in the GRN request."));
+                }
+
+                if (item.getXqtygrn() == null || item.getXqtygrn().compareTo(BigDecimal.ZERO) <= 0) {
+                    return ResponseEntity.status(400).body(new ApiError("Item quantity for " + productName + " cannot be less than or equal to 0."));
+                }
             }
         }
 
