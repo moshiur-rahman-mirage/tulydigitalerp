@@ -546,7 +546,7 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
                 headers={supConfig.map((config) => config.header)}
                 onSelect={handleResultClick}
                 dropdownWidth={800}
-                dropdownHeight={400}
+                dropdownHeight={200}
                 dropdownPosition={dropdownPosition}
               />
 
@@ -738,8 +738,8 @@ export default function ReceiveModal({ onClose, grnData, grnNumber }) {
                             newState[index] = false;
                             setDropdownState(newState);
                           }}
-                          dropdownWidth={800}
-                          dropdownHeight={400}
+                          dropdownWidth={400}
+                          dropdownHeight={300}
                           dropdownPosition={itemdropdownPosition}
                         />
                       </TableCell>

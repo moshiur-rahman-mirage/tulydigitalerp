@@ -86,7 +86,7 @@ export default function SalesModal({ onClose, salesData, invNumber }) {
         },
         details: salesData.details?.length
           ? salesData.details
-          : [{ xitem: "", xqty: 0, xrate: 0 }],
+          : [{ xitem: "", xqty: 0, xrate: 0,xsize:"" }],
       });
     }
   }, [salesData, invNumber]);
@@ -348,6 +348,7 @@ export default function SalesModal({ onClose, salesData, invNumber }) {
         xitem: product.xitem,
         xqty: product.xqty,
         xrate: product.xrate,
+        xsize:product.xsize
       })),
     });
 console.log(formData)
@@ -464,7 +465,7 @@ console.log(formData)
           top: "50%",
           left: "50%",
           transform: "translate(-50%, -50%)",
-          width: 900,
+          width: 1000,
           bgcolor: "background.paper",
           boxShadow: 24,
           maxHeight: "90vh",
@@ -535,7 +536,7 @@ console.log(formData)
                 headers={cusConfig.map((config) => config.header)}
                 onSelect={handleResultClick}
                 dropdownWidth={800}
-                dropdownHeight={400}
+                dropdownHeight={300}
                 dropdownPosition={dropdownPosition}
               />
 
@@ -647,6 +648,16 @@ console.log(formData)
                       width: "18%",
                     }}
                   >
+                    Size
+                  </TableCell>
+                  <TableCell
+                    sx={{
+                      fontWeight: "bold",
+                      color: "#424242",
+                      borderRight: "1px solid #e0e0e0",
+                      width: "18%",
+                    }}
+                  >
                     Quantity
                   </TableCell>
                   <TableCell
@@ -720,8 +731,8 @@ console.log(formData)
                             newState[index] = false;
                             setDropdownState(newState);
                           }}
-                          dropdownWidth={800}
-                          dropdownHeight={400}
+                          dropdownWidth={400}
+                          dropdownHeight={180}
                           dropdownPosition={itemdropdownPosition}
                         />
                       </TableCell>
@@ -735,6 +746,27 @@ console.log(formData)
                           size="small"
                           InputProps={{
                             readOnly: true,
+                          }}
+                        />
+                      </TableCell>
+
+                      <TableCell sx={{ borderRight: "1px solid #e0e0e0" }}>
+                        <TextField
+                          // type="text"
+                          name={`details[${index}].xsize`}
+                          // value={product.xsize || ""}
+                          value={formData.details[index].xsize || ""}
+                          fullWidth
+                          size="small"
+                          onChange={(e) =>
+                            handleProductChange(index, e, "xsize")
+                          }
+                          // error={Boolean(errors[`product[${index}].xsize`])}
+                          // helperText={errors[`product[${index}].xsize`] || ""}
+                          sx={{
+                            "& input[type='text']": {
+                              appearance: "none", // Standard for modern browsers
+                            },
                           }}
                         />
                       </TableCell>
@@ -759,6 +791,10 @@ console.log(formData)
                           }}
                         />
                       </TableCell>
+
+                      
+
+
                       <TableCell sx={{ borderRight: "1px solid #e0e0e0" }}>
                         <TextField
                           // label="Rate"

@@ -34,11 +34,7 @@ const DropdownHeader = styled(Box)(({ theme }) => ({
   flexShrink: 0,
 }));
 
-/**
- * Styled list item for each row.
- * Changes background color on hover and alternates row color.
- * The "odd" prop is used to determine background color.
- */
+
 const DropdownListItem = styled(ListItem)(({ theme, odd }) => ({
   display: 'flex',
   alignItems: 'center',
@@ -51,10 +47,7 @@ const DropdownListItem = styled(ListItem)(({ theme, odd }) => ({
   },
 }));
 
-/**
- * Styled text inside each list item.
- * Uses the theme's typography settings.
- */
+
 const StyledListItemText = styled(ListItemText)(({ theme }) => ({
   flex: 1,
   textAlign: 'left',
@@ -62,11 +55,7 @@ const StyledListItemText = styled(ListItemText)(({ theme }) => ({
   paddingRight: theme.spacing(1),
 }));
 
-/**
- * Row Component
- * Renders an individual row in the FixedSizeList.
- * Wrapped in React.memo to prevent unnecessary re-renders.
- */
+
 const Row = memo(({ index, style, data }) => {
   const { items, onSelect } = data;
   const item = items[index];
@@ -99,6 +88,7 @@ const DynamicDropdown = ({
   headers = [],
   onSelect,
   dropdownHeight = 400,
+  dropdownWidth=600
 }) => {
   const dropdownRef = useRef(null);
 
@@ -120,7 +110,7 @@ const DynamicDropdown = ({
 
   // Calculate available list height (subtract header height if headers exist)
   const listHeight = dropdownHeight - (headers.length > 0 ? HEADER_HEIGHT : 0);
-  const { top, left, width } = dropdownPosition;
+  const { top, left } = dropdownPosition;
 
   if (!isOpen) return null;
 
@@ -131,7 +121,7 @@ const DynamicDropdown = ({
       sx={{
         top: `${top}px`,
         left: `${left}px`,
-        width: `${width}px`,
+        width: `${dropdownWidth}px`,
         height: `${dropdownHeight}px`,
       }}
     >
@@ -149,7 +139,7 @@ const DynamicDropdown = ({
       {/* Render list of items using react-window for performance */}
       <FixedSizeList
         height={listHeight}
-        width={width}
+        width={dropdownWidth}
         itemCount={data.length}
         itemSize={ROW_HEIGHT}
         itemData={{ items: data, onSelect }}
