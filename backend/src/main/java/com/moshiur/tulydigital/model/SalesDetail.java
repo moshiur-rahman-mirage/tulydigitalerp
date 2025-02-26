@@ -37,4 +37,7 @@ public class SalesDetail {
     @Column(name = "xlineamt", precision = 20, scale = 2)
     private BigDecimal xlineamt;
 
+    @Column(name="xsize")
+    private String xsize;
+
 }

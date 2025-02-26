@@ -208,6 +208,7 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
             detail.setZid(zid);
             detail.setXrow(rowNumber++);
             detail.setXitem(item.getXitem());
+            detail.setXsize(item.getXsize());
             detail.setXqty(item.getXqty());
             detail.setXrate(item.getXrate());
             detail.setXlineamt(item.getXqty().multiply(item.getXrate()));
@@ -219,7 +220,7 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
                     "salesdetail",
                     invoiceNumber,
                     rowNumber+"", // Row number for detail
-                    null, // Old data is null for POST
+                    null,
                     detail
             );
         }
@@ -356,6 +357,7 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
     private void updateSalesDetail(SalesDetail detail, SalesDetailItemRequest item) {
         detail.setXqty(item.getXqty());
         detail.setXrate(item.getXrate());
+        detail.setXsize(item.getXsize());
         detail.setXlineamt(item.getXqty().multiply(item.getXrate()));
         detailRepository.save(detail);
     }

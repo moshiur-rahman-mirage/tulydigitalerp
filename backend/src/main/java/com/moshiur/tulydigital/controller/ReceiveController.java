@@ -519,6 +519,9 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
                 if (item.getXqtygrn() == null || item.getXqtygrn().compareTo(BigDecimal.ZERO) <= 0) {
                     return ResponseEntity.status(400).body(new ApiError("Item quantity for " + productName + " cannot be less than or equal to 0."));
                 }
+                if (item.getXrate() == null || item.getXrate().compareTo(BigDecimal.ZERO) < 0) {
+                    return ResponseEntity.status(400).body(new ApiError("Item rate for " + productName + " cannot be less than or equal to 0."));
+                }
             }
         }
 
