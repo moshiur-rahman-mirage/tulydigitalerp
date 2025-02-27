@@ -417,7 +417,7 @@ export default function SalesReturnModal({ onClose, salesData, invNumber }) {
       details: updatedProducts,
     }));
 
-    const apiSearchUrl = `api/items/common/${zid}/search?searchText=${query}&searchFields=xitem,xdesc,xunit`;
+    const apiSearchUrl = `api/items/search?query=${query}`;
 
     handleSearch(
       query,

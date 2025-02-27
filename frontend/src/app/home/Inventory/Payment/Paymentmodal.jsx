@@ -385,7 +385,7 @@ console.log(response)
       details: updatedProducts,
     }));
 
-    const apiSearchUrl = `api/items/${zid}/search?searchText=${query}&searchFields=xitem,xdesc,xunit`;
+    const apiSearchUrl = `api/items/search?query=${query}`;
 
     handleSearch(
       query,
