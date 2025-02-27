@@ -26,6 +26,7 @@ import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
 import { handleSearch } from "@/app/utils/handleSearch";
 import axiosInstance from "@/app/utils/axiosInstance";
 import Swal from "sweetalert2";
+import { create } from "@mui/material/styles/createTransitions";
 
 export default function SalesModal({ onClose, salesData, invNumber }) {
   const [supDropdownOpen, setSupDropdownOpen] = useState("");
@@ -34,11 +35,7 @@ export default function SalesModal({ onClose, salesData, invNumber }) {
 
   const [errors, setErrors] = useState({});
   console.log(salesData)
-  const [alertInfo, setAlertInfo] = useState({
-    open: false,
-    severity: "success", // 'success', 'error', 'warning', 'info'
-    message: "",
-  });
+
   const zid = localStorage.getItem("zid");
   const customerRef = useRef(null);
   const itemRefs = useRef([]);
@@ -66,7 +63,7 @@ export default function SalesModal({ onClose, salesData, invNumber }) {
   const [dropdownPosition, setDropdownPosition] = useState({
     top: 0,
     left: 0,
-    width: 0,
+    width: 600,
   });
 
   useEffect(() => {
@@ -127,9 +124,7 @@ export default function SalesModal({ onClose, salesData, invNumber }) {
     }));
   };
 
-  const handleCloseAlert = () => {
-    setAlertInfo({ ...alertInfo, open: false });
-  };
+
 
   const handleResultClick = (result) => {
     setFormData((prevData) => ({
@@ -217,7 +212,7 @@ export default function SalesModal({ onClose, salesData, invNumber }) {
         });
       }
     } catch (err) {
-      console.log(err.response.data.message);
+      
       const error = err.response.data.message; // Read error message
       Swal.fire({
         icon: "error",
@@ -240,7 +235,7 @@ export default function SalesModal({ onClose, salesData, invNumber }) {
         if (triggerRect) {
           setDropdownPosition({
             top: parentScrollTop + triggerRect.bottom - 25,
-            left: parentScrollLeft + triggerRect.left - 230,
+            left: parentScrollLeft + triggerRect.left - 180,
             width: triggerRect.width + 100,
           });
         }
@@ -365,8 +360,7 @@ console.log(formData)
         }
       );
 
-      const createdGrnNumber = response.data;
-
+      const createdGrnNumber = response.data.xtrnnumber;
       setFormData((prevFormData) => ({
         ...prevFormData,
         heading: {
@@ -375,31 +369,38 @@ console.log(formData)
         },
       }));
 
-      setAlertInfo({
-        open: true,
-        severity: "success",
-        message: `Invoice: ${response.data} ${invNumber ? 'Updated' : 'Created'}.`,
-      });
 
+
+      Swal.fire({
+        title: "Success!",
+        text: response.data.message,
+        icon: "success",
+      });
 
       setErrors({});
     } catch (error) {
       console.error("Error during form submission:", error);
 
       if (error.response && error.response.data) {
-        setAlertInfo({
-          open: true,
-          severity: "error",
-          message: `Error: ${
+        
+        Swal.fire({
+          icon:"error",
+          title: "Error!",
+          text: `${
             error.response.data.message || "An error occurred."
           }`,
+          confirmButtonText: "Close",
         });
+
+
       } else {
-        setAlertInfo({
-          open: true,
-          severity: "error",
-          message: "Failed to submit the form. Please try again.",
-        });
+
+        Swal.fire({
+          icon:"error",
+          title:"error",
+          text:"Failed to submit the form. Please try again.",
+        })
+
       }
     }
   };
@@ -535,7 +536,7 @@ console.log(formData)
                 data={searchResults}
                 headers={cusConfig.map((config) => config.header)}
                 onSelect={handleResultClick}
-                dropdownWidth={800}
+                // dropdownWidth={800}
                 dropdownHeight={300}
                 dropdownPosition={dropdownPosition}
               />
@@ -873,20 +874,7 @@ console.log(formData)
             </Button>
           </Box>
         </form>
-        <Snackbar
-          open={alertInfo.open}
-          autoHideDuration={6000}
-          onClose={handleCloseAlert}
-          anchorOrigin={{ vertical: "top", horizontal: "center" }}
-        >
-          <Alert
-            onClose={handleCloseAlert}
-            severity={alertInfo.severity}
-            sx={{ width: "100%" }}
-          >
-            {alertInfo.message}
-          </Alert>
-        </Snackbar>
+
       </Box>
     </Modal>
   );
