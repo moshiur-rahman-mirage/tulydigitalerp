@@ -9,6 +9,8 @@ import com.moshiur.tulydigital.service.ProductService;
 import com.moshiur.tulydigital.service.CommonService;
 import com.moshiur.tulydigital.service.ChangeLogService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.CacheManager;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("api/items")
@@ -24,11 +27,18 @@ public class ProductController extends BaseController<Product, ProductId> {
     @Autowired
     private ProductRepository productRepository;
 
+    private final CacheManager cacheManager;
+
+
     @Autowired
     private ProductService service;
 
     @Autowired
     private ChangeLogService changeLogService;
+
+    public ProductController(CacheManager cacheManager) {
+        this.cacheManager = cacheManager;
+    }
 
     /**
      * Creates a new Product.
@@ -37,6 +47,7 @@ public class ProductController extends BaseController<Product, ProductId> {
      * @return ResponseEntity with the generated Product code or an error message.
      */
     @PostMapping("/create")
+    @CacheEvict(value = "items", allEntries = true)
     public ResponseEntity<String> createItem(@RequestBody ProductDTO products) {
         // Generate a unique Product code
         String generatedKey = service.generateTransactionNumber("product", "xitem", "1", 4);
@@ -74,6 +85,7 @@ public class ProductController extends BaseController<Product, ProductId> {
      * @return ResponseEntity with the Product code or an error message.
      */
     @PostMapping("/update")
+    @CacheEvict(value = "items", allEntries = true)
     public ResponseEntity<String> updateItem(@RequestBody ProductDTO productDTO) {
         try {
             String xitem = productDTO.getXitem();
@@ -137,13 +149,7 @@ public class ProductController extends BaseController<Product, ProductId> {
      * @param searchText The text to search for.
      * @return A list of Products matching the search criteria.
      */
-    @GetMapping("/search")
-    public List<Product> search(
-            @RequestParam("zid") int zid,
-            @RequestParam("text") String searchText
-    ) {
-        return service.searchByText(zid, searchText);
-    }
+
 
     /**
      * Creates or updates a Product based on the presence of a Product code.
@@ -197,4 +203,33 @@ public class ProductController extends BaseController<Product, ProductId> {
     protected CommonService<Product, ProductId> getService() {
         return service;
     }
+
+    @GetMapping("/search")
+    public ResponseEntity<List<Product>> searchItems(@RequestParam("query") String query) {
+        List<Product> allItems = service.getAllItems();  // This will be cached
+        String lowerQuery = query.toLowerCase();
+
+        List<Product> filteredItems = allItems.stream()
+                .filter(item ->
+                        String.valueOf(item.getXitem()).toLowerCase().contains(lowerQuery)
+                                || item.getXdesc().toLowerCase().contains(lowerQuery)
+                )
+                .collect(Collectors.toList());
+
+        return ResponseEntity.ok(filteredItems);
+    }
+
+    @GetMapping("/cache/check")
+    public ResponseEntity<Object> checkCache() {
+        Object cachedValue = cacheManager.getCache("items").get("all");
+        return ResponseEntity.ok(cachedValue);
+    }
+
+
+    @GetMapping("/allxx")
+    public ResponseEntity<List<Product>> getAllProducts() {
+        List<Product> products = service.getAllItems();
+        return ResponseEntity.ok(products);
+    }
+
 }

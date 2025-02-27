@@ -7,6 +7,7 @@ import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -159,6 +160,7 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
 
         return new PageImpl<>(content, pageable, totalCount);
     }
+
 
     public List<T> getBySearchTextAndZid(int zid, String searchText, List<String> searchFields, Map<String, Object> whereConditions) {
 

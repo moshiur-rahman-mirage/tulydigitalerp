@@ -8,6 +8,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -18,6 +19,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class ProductService extends CommonServiceImpl<Product, ProductId> {
@@ -118,4 +120,13 @@ public class ProductService extends CommonServiceImpl<Product, ProductId> {
 
         return new PageImpl<>(results, PageRequest.of(page, size), totalRecords);
     }
+
+
+    @Cacheable(value = "items", key = "'all'")
+    public List<Product> getAllItems() {
+        return productRepository.findAll();
+    }
+
+
+
 }
