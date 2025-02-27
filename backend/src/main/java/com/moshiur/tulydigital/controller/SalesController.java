@@ -51,7 +51,10 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
      * @return ResponseEntity with the generated Invoice number or an error message.
      */
     @PostMapping("/create")
-    public ResponseEntity<String> createSales(@RequestBody SalesHeaderRequest salesHeaderRequest) {
+    public ResponseEntity<?> createSales(@RequestBody SalesHeaderRequest salesHeaderRequest) {
+
+        validateHeader(salesHeaderRequest);
+
         validateDuplicateItems(salesHeaderRequest.getItems());
 
         validateItemsExistInProductMaster(salesHeaderRequest.getItems(), salesHeaderRequest.getZid());
@@ -72,9 +75,12 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
 
         // Create and save the Sales Details
         createSalesDetails(salesHeaderRequest.getItems(), generatedInvoiceNumber, header.getZid());
-
-        return ResponseEntity.ok(generatedInvoiceNumber);
+        ApiResponse response = new ApiResponse(generatedInvoiceNumber, "Invoice created successfully!");
+        return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
+
+
+
 
     /**
      * Updates an existing Sales Invoice.
@@ -83,9 +89,11 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
      * @return ResponseEntity with the Invoice number or an error message.
      */
     @PostMapping("/update")
-    public ResponseEntity<String> updateSales(@RequestBody SalesHeaderRequest salesHeaderRequest) {
+    public ResponseEntity<?> updateSales(@RequestBody SalesHeaderRequest salesHeaderRequest) {
         try {
             String invoiceNumber = salesHeaderRequest.getXinvoicenumber();
+
+            validateHeader(salesHeaderRequest);
 
             // Validate the Invoice number
             validateInvoiceNumber(invoiceNumber);
@@ -127,7 +135,11 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
             // Delete removed items
             deleteRemovedItems(existingDetails, requestItems);
 
-            return ResponseEntity.ok(invoiceNumber);
+//            return ResponseEntity.ok(invoiceNumber+" Updated successfully!");
+            ApiResponse response = new ApiResponse(invoiceNumber, "Invoice updated successfully!");
+            return new ResponseEntity<>(response, HttpStatus.OK);
+
+
         } catch (IllegalArgumentException ex) {
             throw ex;
         } catch (Exception ex) {
@@ -143,7 +155,7 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
      * @return ResponseEntity with the Invoice number or an error message.
      */
     @PostMapping("/createOrUpdate")
-    public ResponseEntity<String> createOrUpdate(@RequestBody SalesHeaderRequest headerRequest) {
+    public ResponseEntity<?> createOrUpdate(@RequestBody SalesHeaderRequest headerRequest) {
         String invNum = headerRequest.getXinvoicenumber();
         if (invNum == null || invNum.isEmpty()) {
             return createSales(headerRequest);
@@ -168,6 +180,17 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
             if (!itemSet.add(item.getXitem())) {
                 throw new IllegalArgumentException("Item " + item.getXitem() + " is duplicated in the sales request.");
             }
+        }
+    }
+
+
+    private void validateHeader(SalesHeaderRequest salesHeaderRequest){
+        if(salesHeaderRequest.getXwh().equals("") || salesHeaderRequest.getXwh().isEmpty()){
+            throw new IllegalArgumentException("Store is mandatory.");
+        } else if (salesHeaderRequest.getXdate().isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException("Future Date is not allowed!");
+        } else if (salesHeaderRequest.getXcus().equals("")|| salesHeaderRequest.getXcus().isEmpty()) {
+            throw new IllegalArgumentException("Please select customer to create invoice.");
         }
     }
 
