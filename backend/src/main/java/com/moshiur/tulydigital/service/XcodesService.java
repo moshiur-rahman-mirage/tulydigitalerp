@@ -3,6 +3,7 @@ package com.moshiur.tulydigital.service;
 import com.moshiur.tulydigital.repository.XcodesRepository;
 import com.moshiur.tulydigital.model.Xcodes;
 import com.moshiur.tulydigital.id.XcodesId;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
@@ -26,8 +27,10 @@ public class XcodesService {
         return repository.existsByZidAndXtypeAndXcode(zid, xtype,xcode);
     }
 
-    public List<Xcodes> findByZidAndXtype(int zid,String xtype){
-        return repository.findByZidAndXtype(zid,xtype);
+    @Cacheable(value = "codes", key = "#p0")
+    public List<Xcodes> findByXtype(String xtype){
+        System.out.println(" xtype=" + xtype);
+        return repository.findByXtype(xtype);
     }
 
 
@@ -38,6 +41,8 @@ public class XcodesService {
     public void deleteById(XcodesId id) {
         repository.deleteById(id);
     }
+
+
     public List<Xcodes> findXcodes(Integer zid, String xtype, String xcode) {
         Specification<Xcodes> spec = Specification.where(zidEquals(zid))
                 .and(xtypeEquals(xtype))

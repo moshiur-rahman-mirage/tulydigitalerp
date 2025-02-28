@@ -9,6 +9,7 @@ import com.moshiur.tulydigital.service.PartyService;
 import com.moshiur.tulydigital.service.ChangeLogService;
 import com.moshiur.tulydigital.service.CommonService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -124,6 +125,7 @@ public class PartyController extends BaseController<Party, PartyId> {
      * @return ResponseEntity with the Party code or an error message.
      */
     @PostMapping("/createOrUpdate")
+    @CacheEvict(value = "party", allEntries = true)
     public ResponseEntity<?> createOrUpdate(@RequestBody PartyDTO partyDTO) {
         String xcus = partyDTO.getXcus();
 

@@ -27,7 +27,7 @@ public class CacheConfig {
                 .maximumSize(500)     // Maximum entries per cache
                 .expireAfterWrite(2, TimeUnit.HOURS)  // Auto-refresh after write
                 .expireAfterAccess(30, TimeUnit.MINUTES) // Remove unused entries
-                .weakKeys()           // Allow GC of keys not referenced elsewhere
+//                .weakKeys()           // Allow GC of keys not referenced elsewhere
                 .recordStats()        // Enable cache statistics
 
         );

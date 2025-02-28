@@ -20,7 +20,7 @@ public interface XcodesRepository extends JpaRepository<Xcodes, XcodesId> , JpaS
 
     boolean existsByZidAndXtypeAndXcode(int zid, String xtype,String xcode);
 
-    List<Xcodes> findByZidAndXtype(@Param("zid") int zid, @Param("xtype") String xtype);
+    List<Xcodes> findByXtype( @Param("xtype") String xtype);
 
 
 }

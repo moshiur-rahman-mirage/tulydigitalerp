@@ -125,11 +125,10 @@ public class XcodesController {
 
 
     @GetMapping("/dropdownlist")
-    public List<Xcodes> findByZidAndXtype(
-            @RequestParam("zid") int zid,
+    public List<Xcodes> findByXtype(
             @RequestParam("xtype") String xtype
     ) {
-        return service.findByZidAndXtype(zid,xtype);
+        return service.findByXtype(xtype);
 
     }
 
