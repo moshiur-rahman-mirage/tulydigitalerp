@@ -1,6 +1,5 @@
 package com.moshiur.tulydigital.QueryLog;
 
-
 import com.moshiur.tulydigital.jwt.SecurityConfig;
 import jakarta.servlet.http.HttpServletRequest;
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -11,6 +10,8 @@ import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.LocalDateTime;
 
@@ -21,22 +22,30 @@ public class QueryLoggingAspect {
     @Autowired
     private QueryLogRepository queryLogRepository;
 
-    @Autowired
-    private HttpServletRequest request;
-
-
-
-
-    @Around("execution(* com.moshiur.tulydigital.repository.*.*(..)) || execution(* com.moshiur.tulydigital.service.*.*(..)) ")
+    @Around("execution(* com.moshiur.tulydigital.repository.*.*(..)) || execution(* com.moshiur.tulydigital.service.*.*(..))")
     public Object logQuery(ProceedingJoinPoint joinPoint) throws Throwable {
         long startTime = System.currentTimeMillis();
-        String apiEndpoint = request.getRequestURI();
-        String httpMethod = request.getMethod();
-        String ipAddress = getClientIpAddress(request);
         boolean success = true; // Flag to indicate success or failure
         String errorMessage = null; // Store error message if any exception occurs
         Object result = null;
+
+        // Get request attributes (if available)
+        HttpServletRequest request = null;
+        String apiEndpoint = "N/A";
+        String httpMethod = "N/A";
+        String ipAddress = "N/A";
+
         try {
+            // Check if there is an active request
+            ServletRequestAttributes requestAttributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+            if (requestAttributes != null) {
+                request = requestAttributes.getRequest();
+                apiEndpoint = request.getRequestURI();
+                httpMethod = request.getMethod();
+                ipAddress = getClientIpAddress(request);
+            }
+
+            // Proceed with the method execution
             result = joinPoint.proceed();
         } catch (Exception e) {
             success = false;
@@ -44,9 +53,12 @@ public class QueryLoggingAspect {
             throw e;
         } finally {
             long executionTime = System.currentTimeMillis() - startTime;
+
+            // Log only for non-GET requests (or modify this condition as needed)
             if (!"GET".equals(httpMethod)) {
                 String query = joinPoint.getSignature().toShortString();
                 String parameters = getParametersAsString(joinPoint.getArgs());
+
                 QueryLog queryLog = new QueryLog();
                 queryLog.setQuery(query);
                 queryLog.setParameters(parameters);
@@ -57,15 +69,16 @@ public class QueryLoggingAspect {
                 queryLog.setIp(ipAddress);
                 queryLog.setSuccess(success);
                 queryLog.setUsername(SecurityConfig.getCurrentUsername());
+
                 if (!success) {
                     queryLog.setError(errorMessage);
                 }
+
                 queryLogRepository.save(queryLog);
             }
         }
         return result;
     }
-
 
     private String getParametersAsString(Object[] args) {
         StringBuilder parameters = new StringBuilder();
@@ -75,23 +88,10 @@ public class QueryLoggingAspect {
         return parameters.toString();
     }
 
-    private String getCurrentUsernameold() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.isAuthenticated()) {
-            if (!(authentication instanceof AnonymousAuthenticationToken)) {
-                return authentication.getName();
-            } else {
-                System.out.println("User is anonymous");
-            }
-        } else {
-            System.out.println("No authentication found");
-        }
-        return "anonymous";
-    }
-
-
-
     private String getClientIpAddress(HttpServletRequest request) {
+        if (request == null) {
+            return "N/A";
+        }
         String ipAddress = request.getHeader("X-Forwarded-For");
         if (ipAddress == null || ipAddress.isEmpty() || "unknown".equalsIgnoreCase(ipAddress)) {
             ipAddress = request.getRemoteAddr();

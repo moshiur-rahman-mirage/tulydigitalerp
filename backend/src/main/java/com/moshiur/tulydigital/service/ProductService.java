@@ -122,7 +122,7 @@ public class ProductService extends CommonServiceImpl<Product, ProductId> {
     }
 
 
-    @Cacheable(value = "items", key = "'all'")
+    @Cacheable(value = "items", key = "'allitems'")
     public List<Product> getAllItems() {
         return productRepository.findAll();
     }

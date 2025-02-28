@@ -6,6 +6,7 @@ import com.moshiur.tulydigital.service.ChangeLogService;
 import com.moshiur.tulydigital.service.XcodesService;
 import com.moshiur.tulydigital.model.Xcodes;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -26,6 +27,7 @@ public class XcodesController {
     }
 
     @PostMapping
+    @CacheEvict(value = "codes", allEntries = true)
     public ResponseEntity<?> createXcodes(@RequestBody Xcodes xcodes) {
         if (service.existsByZidAndXtypeAndXcode(xcodes.getZid(), xcodes.getXtype(),xcodes.getXcode())) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
@@ -89,6 +91,7 @@ public class XcodesController {
 
 
     @DeleteMapping
+    @CacheEvict(value = "codes", allEntries = true)
     public ResponseEntity<Void> deleteXcodes(
             @RequestBody Xcodes xcodes) {
             int zid=xcodes.getZid();
