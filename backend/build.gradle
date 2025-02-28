@@ -3,8 +3,8 @@ plugins {
     id 'org.springframework.boot' version '3.3.5'
     id 'io.spring.dependency-management' version '1.1.4'
     id 'com.gorylenko.gradle-git-properties' version '2.4.1'
+    // Removed ProGuard plugin declaration.
 }
-
 
 group = 'com.moshiur.tulydigital'
 version = '0.0.1-SNAPSHOT'
@@ -14,30 +14,33 @@ configurations {
     compileOnly {
         extendsFrom annotationProcessor
     }
+    // Define a configuration to hold yGuard dependency
+
 }
 
 repositories {
     mavenCentral()
 }
 
-// Common dependencies for all environments
 dependencies {
-    // Spring Boot
+    // Spring Boot dependencies
     implementation 'org.springframework.boot:spring-boot-starter-web'
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.boot:spring-boot-starter-security'
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     implementation 'org.springframework.boot:spring-boot-starter-cache'
     implementation 'org.springframework:spring-websocket'
-    implementation 'org.postgresql:postgresql:42.6.0' // Latest version as of 2023
-
-//    runtimeOnly 'org.postgresql:postgresql'
+    implementation 'org.postgresql:postgresql:42.6.0'
     runtimeOnly 'com.microsoft.sqlserver:mssql-jdbc'
 
+    //License
+    implementation 'com.github.oshi:oshi-core:6.4.9'
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.77'
+
     // Security
-    implementation 'io.jsonwebtoken:jjwt-api:0.11.5'
-    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.11.5'
-    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.11.5'
+    implementation 'io.jsonwebtoken:jjwt-api:0.12.5'
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.5'
+    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.5'
 
     // Utilities
     implementation 'com.fasterxml.jackson.core:jackson-databind:2.15.2'
@@ -50,9 +53,16 @@ dependencies {
     // Testing
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.security:spring-security-test'
+
+    // yGuard dependency (update version as needed)
+
 }
 
-// Profile handling
+bootJar {
+    mainClass = 'com.moshiur.tulydigital.TulyDigitalBackend'
+}
+
+// Profile handling: set active profiles from system properties or environment variables
 def profiles = {
     def activeProfiles = System.properties['spring.profiles.active']?.split(',') ?: []
     activeProfiles += System.getenv('SPRING_PROFILES_ACTIVE')?.split(',') ?: []
@@ -61,7 +71,7 @@ def profiles = {
 
 bootRun {
     systemProperties = [
-        'spring.profiles.active': profiles()
+            'spring.profiles.active': profiles()
     ]
 }
 
@@ -69,3 +79,5 @@ tasks.named('test') {
     useJUnitPlatform()
     systemProperty 'spring.profiles.active', 'test'
 }
+
+// Task to run yGuard obfuscation via Ant
