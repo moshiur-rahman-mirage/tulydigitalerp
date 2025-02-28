@@ -1,60 +1,98 @@
-import axios from 'axios';
-// Create an Axios instance with a base URL
+import axios from "axios";
+
+// Fallback base URL in case the config is not loaded or fails to load.
+const defaultBaseUrl = "http://localhost:8080/";
+// const defaultBaseUrl = "http://172.20.20.96:8080/";
+
+// Create the Axios instance immediately with the default base URL.
 const axiosInstance = axios.create({
-  baseURL: 'http://localhost:8080', // Replace with your backend's base URL
+  baseURL: defaultBaseUrl,
 });
 
-// Request Interceptor
+const configPromise = axios
+  .get("/api/config")
+  .then((response) => {
+    const finalUrl = response.data.apiBaseUrl || defaultBaseUrl;
+    axiosInstance.defaults.baseURL = finalUrl;
+    return finalUrl;
+  })
+  .catch((error) => {
+    console.error("Failed to load config, using default base URL:", error);
+    return defaultBaseUrl;
+  });
+
 axiosInstance.interceptors.request.use(
-  (config) => {
-    // console.log(config)
-    const token = localStorage.getItem('token'); // Retrieve token from localStorage
+  async (config) => {
+    await configPromise; // Ensure that the config (and baseURL update) has completed.
+    const token = localStorage.getItem("token");
     if (token) {
-      config.headers.Authorization = `Bearer ${token}`; // Attach the token
+      config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
   },
   (error) => {
-    console.error('Request error:', error);
+    console.error("Request error:", error);
     return Promise.reject(error);
   }
 );
 
-// Response Interceptor
 axiosInstance.interceptors.response.use(
-  (response) => response, // Forward the response if successful
+  (response) => response,
   (error) => {
     if (error.response && error.response.status === 401) {
-        
-      // Handle unauthorized cases (e.g., redirect to login)
+      // Handle unauthorized cases (e.g., redirect to login, show a message, etc.)
+      // For example:
+      // window.location.href = '/login';
     }
     return Promise.reject(error);
   }
 );
 
-// Standardized method for GET requests with params
 axiosInstance.getWithParams = async (url, params = {}) => {
   try {
-    const response = await axiosInstance.get(url, { params }); // Attach params
-    // console.log(response)
-    return response.data; // Return the response data directly
+    const response = await axiosInstance.get(url, { params });
+    return response.data;
   } catch (error) {
-    console.error('GET Request failed:', error);
-    throw error; // Re-throw error for the calling function to handle
+    console.error("GET Request failed:", error);
+    throw error;
   }
 };
 
 axiosInstance.postWithBody = async (url, body = {}) => {
   try {
-    // console.log("Post is called")
     const response = await axiosInstance.post(url, body);
-   
-    return response.data; // Return the response data directly
+    return response.data;
   } catch (error) {
-    console.error('POST Request failed:', error);
-    throw error; // Re-throw error for the calling function to handle
+    console.error("POST Request failed:", error);
+    throw error;
   }
 };
 
-// Export the Axios instance
+axiosInstance.putWithBody = async (url, body = {}, headers = {}) => {
+  try {
+    const response = await axiosInstance.put(url, body, {
+      headers: {
+        "Content-Type": "application/json",
+        ...headers,
+      },
+    });
+    return response.data;
+  } catch (error) {
+    console.error("PUT Request failed:", error);
+    throw error;
+  }
+};
+
+// Standardized method for DELETE requests.
+axiosInstance.deleteByUrl = async (url) => {
+  try {
+    const response = await axiosInstance.delete(url);
+    return response.data;
+  } catch (error) {
+    console.error("DELETE Request failed:", error);
+    throw error;
+  }
+};
+
+// Export the Axios instance synchronously. Any file importing this instance will get the same one.
 export default axiosInstance;
