@@ -18,7 +18,8 @@ public class CacheConfig {
                 "suppliers",
                 "customers",
                 "items",
-                "codes"
+                "codes",
+                "party"
         );
 
         cacheManager.setCaffeine(Caffeine.newBuilder()

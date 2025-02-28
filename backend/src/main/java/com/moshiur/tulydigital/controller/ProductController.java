@@ -226,10 +226,5 @@ public class ProductController extends BaseController<Product, ProductId> {
     }
 
 
-    @GetMapping("/allxx")
-    public ResponseEntity<List<Product>> getAllProducts() {
-        List<Product> products = service.getAllItems();
-        return ResponseEntity.ok(products);
-    }
 
 }

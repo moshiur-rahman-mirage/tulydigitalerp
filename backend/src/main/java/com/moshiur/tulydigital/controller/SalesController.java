@@ -39,7 +39,7 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
     private ProductRepository productRepository;
 
     @Autowired
-    private CacusRepository partyRepository;
+    private PartyRepository partyRepository;
 
     @Autowired
     private ChangeLogService changeLogService;

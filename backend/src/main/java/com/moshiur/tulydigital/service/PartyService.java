@@ -3,11 +3,12 @@ package com.moshiur.tulydigital.service;
 import com.moshiur.tulydigital.dto.PartyDTO;
 import com.moshiur.tulydigital.id.PartyId;
 import com.moshiur.tulydigital.model.Party;
-import com.moshiur.tulydigital.repository.CacusRepository;
+import com.moshiur.tulydigital.repository.PartyRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -20,15 +21,15 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 @Service
-public class CacusService extends CommonServiceImpl<Party, PartyId> {
+public class PartyService extends CommonServiceImpl<Party, PartyId> {
 
-    private final CacusRepository cacusRepository;
+    private final PartyRepository partyRepository;
     @PersistenceContext
     private EntityManager entityManager;
     @Autowired
-    public CacusService(NamedParameterJdbcTemplate jdbcTemplate, CacusRepository cacusRepository) {
+    public PartyService(NamedParameterJdbcTemplate jdbcTemplate, PartyRepository partyRepository) {
         super(jdbcTemplate);
-        this.cacusRepository = cacusRepository;
+        this.partyRepository = partyRepository;
     }
 
     @Override
@@ -38,7 +39,7 @@ public class CacusService extends CommonServiceImpl<Party, PartyId> {
 
     @Override
     public JpaRepository<Party, PartyId> getRepository() {
-        return cacusRepository;
+        return partyRepository;
     }
 
     @Override
@@ -54,7 +55,7 @@ public class CacusService extends CommonServiceImpl<Party, PartyId> {
 
     @Override
     public Party save(Party entity) {
-        return cacusRepository.save(entity);
+        return partyRepository.save(entity);
     }
 
 
@@ -114,6 +115,12 @@ public class CacusService extends CommonServiceImpl<Party, PartyId> {
 
 
 
-
-
+    @Cacheable(value = "party", key = "'customer'")
+    public List<Party> getAllCustomer(String type) {
+        return partyRepository.findByXtype(type);
+    }
+    @Cacheable(value = "party", key = "'supplier'")
+    public List<Party> getAllSupplier(String type) {
+        return partyRepository.findByXtype(type);
+    }
 }

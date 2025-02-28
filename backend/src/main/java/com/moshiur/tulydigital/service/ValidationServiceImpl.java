@@ -2,7 +2,7 @@ package com.moshiur.tulydigital.service;
 
 import com.moshiur.tulydigital.model.Party;
 import com.moshiur.tulydigital.model.Product;
-import com.moshiur.tulydigital.repository.CacusRepository;
+import com.moshiur.tulydigital.repository.PartyRepository;
 import com.moshiur.tulydigital.repository.ProductRepository;
 import com.moshiur.tulydigital.repository.EmployeeRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class ValidationServiceImpl implements ValidationService {
 
-    private final CacusRepository cacusRepository;  // Assumed to be injected
+    private final PartyRepository partyRepository;  // Assumed to be injected
     private final ProductRepository caitem;
     private final EmployeeRepository pdmst;
     private final JdbcTemplate jdbcTemplate;
@@ -20,8 +20,8 @@ public class ValidationServiceImpl implements ValidationService {
 
 
     @Autowired
-    public ValidationServiceImpl(CacusRepository customerRepository, ProductRepository productRepository, EmployeeRepository pdmst, JdbcTemplate jdbcTemplate) {
-        this.cacusRepository = customerRepository;
+    public ValidationServiceImpl(PartyRepository customerRepository, ProductRepository productRepository, EmployeeRepository pdmst, JdbcTemplate jdbcTemplate) {
+        this.partyRepository = customerRepository;
         this.caitem = productRepository;
         this.pdmst = pdmst;
         this.jdbcTemplate = jdbcTemplate;
@@ -31,7 +31,7 @@ public class ValidationServiceImpl implements ValidationService {
 
     @Override
     public boolean isValidParty(int zid, String xcus) {
-        Party cusPresent = cacusRepository.findByZidAndXcus(zid,xcus);
+        Party cusPresent = partyRepository.findByZidAndXcus(zid,xcus);
         if (cusPresent==null){
             return false;
         }else{

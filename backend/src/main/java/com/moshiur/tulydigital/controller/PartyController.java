@@ -4,8 +4,8 @@ import com.moshiur.tulydigital.dto.PartyDTO;
 import com.moshiur.tulydigital.id.PartyId;
 import com.moshiur.tulydigital.model.ApiError;
 import com.moshiur.tulydigital.model.Party;
-import com.moshiur.tulydigital.repository.CacusRepository;
-import com.moshiur.tulydigital.service.CacusService;
+import com.moshiur.tulydigital.repository.PartyRepository;
+import com.moshiur.tulydigital.service.PartyService;
 import com.moshiur.tulydigital.service.ChangeLogService;
 import com.moshiur.tulydigital.service.CommonService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,17 +14,20 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @RequestMapping("api/parties")
 @RestController
 public class PartyController extends BaseController<Party, PartyId> {
 
     @Autowired
-    private CacusRepository repository;
+    private PartyRepository repository;
 
     @Autowired
-    private CacusService service;
+    private PartyService service;
 
     @Autowired
     private ChangeLogService changeLogService;
@@ -87,7 +90,7 @@ public class PartyController extends BaseController<Party, PartyId> {
             }
 
             // Check if the new organization name is already in use by another Party
-            boolean isXorgUsed = repository.existsByXorgAndXtypeAndZidAndXcusNot(partyDTO.getXorg(),partyDTO.getXtype(),partyDTO.getZid(), xcus);
+            boolean isXorgUsed = repository.existsByXorgAndXtypeAndZidAndXcusNot(partyDTO.getXorg(), partyDTO.getXtype(), partyDTO.getZid(), xcus);
             if (isXorgUsed) {
                 return ResponseEntity.badRequest().body(new ApiError("The provided organization name is already in use by another party."));
             }
@@ -136,12 +139,12 @@ public class PartyController extends BaseController<Party, PartyId> {
     /**
      * Retrieves a paginated list of filtered Parties.
      *
-     * @param zid    The zone ID.
-     * @param xtype  Optional Party type filter (Supplier or Customer).
-     * @param xcus   Optional Party code filter.
-     * @param page   The page number (default: 0).
-     * @param size   The page size (default: 10).
-     * @param sortBy The field to sort by (default: "xcus").
+     * @param zid       The zone ID.
+     * @param xtype     Optional Party type filter (Supplier or Customer).
+     * @param xcus      Optional Party code filter.
+     * @param page      The page number (default: 0).
+     * @param size      The page size (default: 10).
+     * @param sortBy    The field to sort by (default: "xcus").
      * @param ascending Whether to sort in ascending order (default: true).
      * @return A paginated list of filtered Parties.
      */
@@ -169,7 +172,7 @@ public class PartyController extends BaseController<Party, PartyId> {
     /**
      * Creates a Party entity from the DTO.
      *
-     * @param partyDTO    The request containing Party details.
+     * @param partyDTO     The request containing Party details.
      * @param generatedKey The generated Party code.
      * @return The created Party entity.
      */
@@ -191,8 +194,8 @@ public class PartyController extends BaseController<Party, PartyId> {
     /**
      * Updates an existing Party entity from the DTO.
      *
-     * @param party     The existing Party entity.
-     * @param partyDTO  The request containing updated Party details.
+     * @param party    The existing Party entity.
+     * @param partyDTO The request containing updated Party details.
      */
     private void updatePartyFromDto(Party party, PartyDTO partyDTO) {
         party.setXorg(partyDTO.getXorg());
@@ -204,4 +207,34 @@ public class PartyController extends BaseController<Party, PartyId> {
         party.setXcontact(partyDTO.getXcontact());
         party.setXcontactmobile(partyDTO.getXcontactmobile());
     }
+
+
+    @GetMapping("/search/{type}")
+    public ResponseEntity<List<Party>> searchItems(
+            @PathVariable("type") String type,
+            @RequestParam("query") String query) {
+        List<Party> allItems;
+        if (type.equals("Customer")) {
+            allItems = service.getAllCustomer(type);
+        } else {
+            allItems = service.getAllSupplier(type);
+        }
+
+        String lowerQuery = query.toLowerCase();
+
+        List<Party> filteredItems = new ArrayList<>();
+
+        for (Party party : allItems) {
+            if ((String.valueOf(party.getXorg()).toLowerCase().contains(lowerQuery)
+                    ||party.getXmadd().toLowerCase().contains(lowerQuery)
+                    ||party.getXcus().toLowerCase().contains(lowerQuery)
+                    ||party.getXcontact().toLowerCase().contains(lowerQuery)) && party.getXtype().equals(type)) {
+                filteredItems.add(party);
+            }
+        }
+
+        return ResponseEntity.ok(filteredItems);
+    }
+
+
 }
