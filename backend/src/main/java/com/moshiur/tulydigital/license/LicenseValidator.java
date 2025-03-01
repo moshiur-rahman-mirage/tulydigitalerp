@@ -24,7 +24,7 @@ public class LicenseValidator {
                     .build()
                     .parseSignedClaims(license);
 
-            // 3. Add additional validation checks here
+            System.out.println("License validation successful!");
             return true;
         } catch (Exception e) {
             e.printStackTrace();

@@ -36,17 +36,6 @@ public class ReceiveHeaderId implements Serializable {
         this.xgrnnum = xgrnnum;
     }
 
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        ReceiveHeaderId that = (ReceiveHeaderId) o;
-        return zid == that.zid && Objects.equals(xgrnnum, that.xgrnnum);
-    }
 
-    @Override
-    public int hashCode() {
-        return Objects.hash(zid, xgrnnum);
-    }
 }
 

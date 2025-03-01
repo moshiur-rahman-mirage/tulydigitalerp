@@ -3,7 +3,6 @@ plugins {
     id 'org.springframework.boot' version '3.3.5'
     id 'io.spring.dependency-management' version '1.1.4'
     id 'com.gorylenko.gradle-git-properties' version '2.4.1'
-    // Removed ProGuard plugin declaration.
 }
 
 group = 'com.moshiur.tulydigital'
@@ -15,11 +14,21 @@ configurations {
         extendsFrom annotationProcessor
     }
     // Define a configuration to hold yGuard dependency
-
 }
 
 repositories {
     mavenCentral()
+}
+
+// Determine the active profile from a Gradle property, defaulting to 'dev'
+def activeProfile = project.hasProperty('profile') ? project.property('profile') : 'prod'
+println "Building JAR with active profile: ${activeProfile}"
+
+// Use resource filtering to bake the active profile into application.properties
+processResources {
+    filesMatching('application.properties') {
+        expand(profile: activeProfile)
+    }
 }
 
 dependencies {
@@ -33,7 +42,7 @@ dependencies {
     implementation 'org.postgresql:postgresql:42.6.0'
     runtimeOnly 'com.microsoft.sqlserver:mssql-jdbc'
 
-    //License
+    // License
     implementation 'com.github.oshi:oshi-core:6.4.9'
     implementation 'org.bouncycastle:bcprov-jdk18on:1.77'
 
@@ -55,23 +64,19 @@ dependencies {
     testImplementation 'org.springframework.security:spring-security-test'
 
     // yGuard dependency (update version as needed)
-
 }
 
 bootJar {
     mainClass = 'com.moshiur.tulydigital.TulyDigitalBackend'
-}
-
-// Profile handling: set active profiles from system properties or environment variables
-def profiles = {
-    def activeProfiles = System.properties['spring.profiles.active']?.split(',') ?: []
-    activeProfiles += System.getenv('SPRING_PROFILES_ACTIVE')?.split(',') ?: []
-    return activeProfiles.unique().join(',')
+    archiveBaseName.set("TuliDigital")
+    archiveVersion.set('')  // Remove version from JAR name
+    archiveClassifier.set('')
 }
 
 bootRun {
+    // For local development using bootRun, use the same active profile as determined above.
     systemProperties = [
-            'spring.profiles.active': profiles()
+            'spring.profiles.active': activeProfile
     ]
 }
 
@@ -79,5 +84,3 @@ tasks.named('test') {
     useJUnitPlatform()
     systemProperty 'spring.profiles.active', 'test'
 }
-
-// Task to run yGuard obfuscation via Ant
