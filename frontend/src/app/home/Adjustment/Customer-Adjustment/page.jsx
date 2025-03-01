@@ -50,16 +50,16 @@ export default function Receivable() {
   const [localSearch, setLocalSearch] = useState("");
 
   const columns = [
-    { field: "xtrnnumber", title: "Payment No" },
+    { field: "xtrnnumber", title: "Adjustment No" },
     { field: "xdate", title: "Date" },
-    { field: "xorg", title: "Supplier" },
+    { field: "xorg", title: "Customer" },
     { field: "xwh", title: "Store" },
     { field: "xlineamt", title: "Amount" },
     { field: "xstatus", title: "Status" },
   ];
 
   const cusConfig = [
-    { header: "Supplier ID", field: "xcus" },
+    { header: "Customer ID", field: "xcus" },
     { header: "Name", field: "xorg" },
     { header: "Address", field: "xmadd" },
   ];
@@ -238,7 +238,7 @@ export default function Receivable() {
           onChange={(e) => {
             handleFilterChange("xcus", e.target.value);
             const query = e.target.value;
-            const apiSearchUrl = `api/parties/common/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xcontact&where=xtype&value=Customer`;
+            const apiSearchUrl = `api/parties/search/Customer?query=${query}`;
             handleSearch(
               e.target.value,
               apiSearchUrl,

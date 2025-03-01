@@ -228,7 +228,7 @@ export default function Payment() {
           ref={customerRef}
           id="xcus"
           name="Customer"
-          label="Customer Code"
+          label="Supplier Code"
           size="small"
           autoComplete="off"
           value={filters.xcus || ""}
@@ -237,7 +237,7 @@ export default function Payment() {
           onChange={(e) => {
             handleFilterChange("xcus", e.target.value);
             const query = e.target.value;
-            const apiSearchUrl = `api/parties/common/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xcontact&where=xtype&value=Supplier`;
+            const apiSearchUrl = `api/parties/search/Supplier?query=${query}`;
             handleSearch(
               e.target.value,
               apiSearchUrl,

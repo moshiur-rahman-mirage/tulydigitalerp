@@ -554,7 +554,7 @@ console.log(formData)
                 onChange={(e) => {
                   handleChange(e, "heading", "xcus");
                   const query = e.target.value;
-                  const apiSearchUrl = `api/parties/common/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xcontact&where=xtype&value=Customer`;
+                  const apiSearchUrl = `api/parties/search/Customer?query=${query}`;
                   handleSearch(
                     e.target.value,
                     apiSearchUrl,

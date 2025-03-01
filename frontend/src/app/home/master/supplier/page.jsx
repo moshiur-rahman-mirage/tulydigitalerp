@@ -72,7 +72,7 @@ export default function Item() {
 
     try {
       const response = await axiosInstance.get(
-        `/api/cacus/${zid}/transaction?column=xcus&transactionNumber=${row.xcus}`
+        `/api/parties/${zid}/transaction?column=xcus&transactionNumber=${row.xcus}`
       );
 
       setTrnData(response.data);
@@ -214,7 +214,7 @@ export default function Item() {
           onChange={(e) => {
             handleFilterChange("xcus", e.target.value);
             const query = e.target.value;
-            const apiSearchUrl = `api/parties/common/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xphone,xcontact&where=xtype&value=Supplier`;
+            const apiSearchUrl = `api/parties/search/Supplier?query=${query}`;
             handleSearch(
               e.target.value,
               apiSearchUrl,

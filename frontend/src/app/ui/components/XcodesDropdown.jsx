@@ -33,7 +33,7 @@ const XcodesDropdown = ({
       setLoading(true);
       try {
         const response = await axiosInstance.get(
-          `api/xcodes/search?zid=${zid}&xtype=${type}`
+          `api/xcodes/dropdownlist?xtype=${type}`
         );
 
         

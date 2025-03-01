@@ -29,7 +29,7 @@ import {
 
 export const menuitems = [
   {
-    title: "Dashboard",
+    title: "Home",
     icon: <DashboardOutlined />,
     to: "home"
   },

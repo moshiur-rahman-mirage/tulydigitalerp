@@ -19,7 +19,7 @@ const BesicList = ({ xtype, zid, onItemSelect,count }) => {
   const fetchData = async () => {
     try {
       const response = await axiosInstance.get(
-        `/api/xcodes/dropdownlist?zid=${zid}&xtype=${xtype}`
+        `/api/xcodes/dropdownlist?xtype=${xtype}`
       );
       setItems(response.data);
     } catch (error) {
