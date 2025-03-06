@@ -1,6 +1,7 @@
 package com.moshiur.tulydigital;
 
 import com.moshiur.tulydigital.license.LicenseManager;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
@@ -20,7 +21,11 @@ public class TulyDigitalBackend implements CommandLineRunner {
 	@Value("${spring.profiles.active}")
 	private String profile;
 
+	@Value("${license.validity}")
+	private int validity;
 
+	@Autowired
+	private LicenseManager licenseManager;
 
 	public static void main(String[] args) {
 		SpringApplication.run(TulyDigitalBackend.class, args);
@@ -29,12 +34,8 @@ public class TulyDigitalBackend implements CommandLineRunner {
 
 	@Override
 	public void run(String... args) throws Exception {
-		if (profile.equals("prod")) {
-			LicenseManager.checkLicense();
+		licenseManager.checkLicense(profile,validity);
 
-		} else {
-			System.out.println("License validation skipped (non-prod profile).");
-		}
 	}
 
 

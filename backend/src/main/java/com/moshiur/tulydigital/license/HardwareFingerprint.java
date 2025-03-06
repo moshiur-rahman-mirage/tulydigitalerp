@@ -1,27 +1,32 @@
 package com.moshiur.tulydigital.license;
+
 import oshi.SystemInfo;
-import oshi.hardware.CentralProcessor;
+import oshi.hardware.ComputerSystem;
 import oshi.hardware.HardwareAbstractionLayer;
 import oshi.hardware.NetworkIF;
+import oshi.hardware.CentralProcessor;
 
-import java.util.Base64;
 import java.security.MessageDigest;
+import java.util.Base64;
+import java.util.List;
 
 public class HardwareFingerprint {
 
     public static String generate() throws Exception {
         SystemInfo si = new SystemInfo();
         HardwareAbstractionLayer hal = si.getHardware();
+        CentralProcessor processor = hal.getProcessor();
+        String cpuId = processor.getProcessorIdentifier().getProcessorID();
+        ComputerSystem system = hal.getComputerSystem();
+        String baseboardSerial = system.getBaseboard().getSerialNumber();
+        String systemUUID = system.getHardwareUUID();
+        // Combine into a unique string
+        String composite = String.join("|",
+                cpuId,
+                baseboardSerial,
+                (systemUUID != null ? systemUUID : "UNKNOWN_UUID")
+        );
 
-        // Collect unique identifiers
-        String cpuId = hal.getProcessor().getProcessorIdentifier().getProcessorID();
-        String mac = hal.getNetworkIFs().get(0).getMacaddr();
-        String baseboard = hal.getComputerSystem().getBaseboard().getSerialNumber();
-
-        // Create composite string
-        String composite = String.join("|", cpuId, mac, baseboard);
-
-        // Create SHA-256 hash
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
         byte[] hash = digest.digest(composite.getBytes());
 
