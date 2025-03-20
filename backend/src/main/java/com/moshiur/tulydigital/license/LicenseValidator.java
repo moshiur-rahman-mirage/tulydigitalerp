@@ -1,7 +1,6 @@
 package com.moshiur.tulydigital.license;
 
 import io.jsonwebtoken.*;
-import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 
 import java.security.KeyFactory;

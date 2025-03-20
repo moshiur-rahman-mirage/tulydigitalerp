@@ -4,11 +4,12 @@ import com.moshiur.tulydigital.id.ReturnDetailId;
 import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 
+@EqualsAndHashCode(callSuper = true)
 @Data
 @Entity
 @Table(name = "returndetail", schema = "public")

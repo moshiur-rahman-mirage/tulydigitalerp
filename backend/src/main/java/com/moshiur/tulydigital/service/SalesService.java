@@ -5,8 +5,6 @@ import com.moshiur.tulydigital.dto.HeaderRequest;
 import com.moshiur.tulydigital.dto.HeaderResponse;
 import com.moshiur.tulydigital.dto.HeaderXcusDto;
 import com.moshiur.tulydigital.id.SalesHeaderId;
-import com.moshiur.tulydigital.model.Receivedetail;
-import com.moshiur.tulydigital.model.Receiveheader;
 import com.moshiur.tulydigital.model.SalesDetail;
 import com.moshiur.tulydigital.model.SalesHeader;
 import com.moshiur.tulydigital.repository.SalesDetailRepository;
@@ -24,7 +22,6 @@ import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
-import org.springframework.jdbc.core.simple.SimpleJdbcCall;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -34,13 +31,15 @@ import java.util.stream.Collectors;
 
 @Service
 public class SalesService extends CommonServiceImpl<SalesHeader, SalesHeaderId> {
-    @Autowired
-    private SalesRepository headerRepository;
 
-    @Autowired
-    private SalesDetailRepository detailRepository;
+    private final SalesRepository headerRepository;
 
-    public SalesService(JdbcTemplate jdbcTemplate) {
+
+    private final SalesDetailRepository detailRepository;
+
+    public SalesService(SalesRepository headerRepository, SalesDetailRepository detailRepository, JdbcTemplate jdbcTemplate) {
+        this.headerRepository = headerRepository;
+        this.detailRepository = detailRepository;
         this.jdbcTemplate = jdbcTemplate;
     }
 

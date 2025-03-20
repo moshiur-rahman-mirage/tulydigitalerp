@@ -41,7 +41,7 @@ import java.util.stream.Collectors;
         private ReceiveDetailRepository detailRepository;
 
         private final JdbcTemplate jdbcTemplate;
-        private SimpleJdbcCall simpleJdbcCall;
+        private final SimpleJdbcCall simpleJdbcCall;
 
 
         @PersistenceContext

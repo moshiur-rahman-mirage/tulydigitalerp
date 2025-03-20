@@ -20,11 +20,11 @@ import java.util.*;
 @Service
 public class ChangeLogService {
 
-    @Autowired
-    private DatabaseLogRepository databaseLogRepository;
 
-    @Autowired
-    private EntityManager entityManager;
+    private final DatabaseLogRepository databaseLogRepository;
+
+
+    private final EntityManager entityManager;
 
     // List of fields to exclude from comparison and logging
     private static final Set<String> EXCLUDED_FIELDS = new HashSet<>(Arrays.asList(
@@ -34,6 +34,11 @@ public class ChangeLogService {
     // Date/time formatters
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    public ChangeLogService(DatabaseLogRepository databaseLogRepository, EntityManager entityManager) {
+        this.databaseLogRepository = databaseLogRepository;
+        this.entityManager = entityManager;
+    }
 
     /**
      * Logs changes between the old and new data.

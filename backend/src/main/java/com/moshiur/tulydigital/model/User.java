@@ -2,20 +2,17 @@ package com.moshiur.tulydigital.model;
 
 
 import com.moshiur.tulydigital.id.XusersId;
-import com.moshiur.tulydigital.rbac.Role;
 import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
-
-import java.util.HashSet;
-import java.util.Set;
-
+@EqualsAndHashCode(callSuper = true)
 @Data
 @Entity
-@Table
+@Table(name="xusers")
 @IdClass(XusersId.class)
-public class Xusers extends BaseEntity {
+public class User extends BaseEntity {
 
     @Id
     @Column(name = "zid", insertable = true, updatable = false)
@@ -39,13 +36,12 @@ public class Xusers extends BaseEntity {
     @Column(name = "zactive")
     private String zactive;
 
-    private String  xrole;
+    private Long roleid;
 
     @Column(name="xwh")
     private String xwh;
 
-    @Transient
-    private Set<Role> roles = new HashSet<>();
+
 
 
     }

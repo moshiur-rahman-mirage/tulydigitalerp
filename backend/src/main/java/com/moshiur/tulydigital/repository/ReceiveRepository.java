@@ -12,8 +12,6 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 
-import java.util.List;
-
 public interface ReceiveRepository extends JpaRepository<Receiveheader, ReceiveHeaderId> {
 
     @Query("SELECT p FROM Receiveheader p " +

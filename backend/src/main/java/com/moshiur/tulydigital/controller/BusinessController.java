@@ -24,20 +24,18 @@ public class BusinessController {
     @Value("${file.server.path}")
     private String fileServerPath;
 
-    @Autowired
-    private BusinessService businessService;
 
-    @Autowired
-    private ChangeLogService changeLogService;
+    private final BusinessService businessService;
+
+
+    private final ChangeLogService changeLogService;
+
+    public BusinessController(BusinessService businessService, ChangeLogService changeLogService) {
+        this.businessService = businessService;
+        this.changeLogService = changeLogService;
+    }
 
     // GET endpoint remains the same
-//    @GetMapping("/{zid}")
-//    @Transactional
-//    public ResponseEntity<Business> getBusinessById(@PathVariable int zid) {
-//        return businessService.getBusinessById(zid)
-//                .map(ResponseEntity::ok)
-//                .orElse(ResponseEntity.notFound().build());
-//    }
 
 
     @GetMapping("/{zid}")

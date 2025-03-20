@@ -232,8 +232,7 @@ public abstract class BaseController<T, Id> {
 
         try {
             System.out.println("in try");
-            String result = getService().approveRequest(zid, user, position, tornum, 0, status, aprcs);
-            return result;
+            return getService().approveRequest(zid, user, position, tornum, 0, status, aprcs);
         } catch (Exception e) {
             return "Error processing request: " + e.getMessage();
         }

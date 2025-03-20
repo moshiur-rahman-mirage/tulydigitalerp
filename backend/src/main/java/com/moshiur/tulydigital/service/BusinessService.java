@@ -10,8 +10,12 @@ import java.util.Optional;
 @Service
 public class BusinessService {
 
-    @Autowired
-    private BusinessRepository businessRepository;
+
+    private final BusinessRepository businessRepository;
+
+    public BusinessService(BusinessRepository businessRepository) {
+        this.businessRepository = businessRepository;
+    }
 
     public List<Business> getAllZbusinesses() {
         return businessRepository.findAll();
@@ -38,18 +42,6 @@ public class BusinessService {
         return null;
     }
 
-
-//    public Business updateZbusines33s(Integer id, Business updatedBusiness) {
-//        return businessRepository.findById(id)
-//                .map(existingBusiness -> {
-//                    // Update fields
-//                    existingBusiness.setName(updatedBusiness.getName());
-//                    existingBusiness.setXimage(updatedBusiness.getXimage());
-//                    // Save the updated entity
-//                    return businessRepository.save(existingBusiness);
-//                })
-//                .orElseThrow(() -> new RuntimeException("Business not found"));
-//    }
 
     public void deleteZbusiness(Integer id) {
         businessRepository.deleteById(id);

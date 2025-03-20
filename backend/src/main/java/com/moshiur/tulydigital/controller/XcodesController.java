@@ -4,8 +4,7 @@ package com.moshiur.tulydigital.controller;
 import com.moshiur.tulydigital.id.XcodesId;
 import com.moshiur.tulydigital.service.ChangeLogService;
 import com.moshiur.tulydigital.service.XcodesService;
-import com.moshiur.tulydigital.model.Xcodes;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.moshiur.tulydigital.model.Codes;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,38 +18,39 @@ public class XcodesController {
 
     private final XcodesService service;
 
-    @Autowired
-    private ChangeLogService changeLogService;
 
-    public XcodesController(XcodesService service) {
+    private final ChangeLogService changeLogService;
+
+    public XcodesController(XcodesService service, ChangeLogService changeLogService) {
         this.service = service;
+        this.changeLogService = changeLogService;
     }
 
     @PostMapping
     @CacheEvict(value = "codes", allEntries = true)
-    public ResponseEntity<?> createXcodes(@RequestBody Xcodes xcodes) {
-        if (service.existsByZidAndXtypeAndXcode(xcodes.getZid(), xcodes.getXtype(),xcodes.getXcode())) {
+    public ResponseEntity<?> createXcodes(@RequestBody Codes codes) {
+        if (service.existsByZidAndXtypeAndXcode(codes.getZid(), codes.getXtype(), codes.getXcode())) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body("Validation failed: A code with the same type already exists.");
         }
 
-        if (xcodes.getXcode()=="") {
+        if (codes.getXcode()=="") {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body("Validation failed: Blank name is not accepted.");
         }
-        Xcodes savedXcodes = service.save(xcodes);
+        Codes savedCodes = service.save(codes);
 
         changeLogService.logChanges(
                 "current_user", // Replace with actual user ID
                 "xcodes",
-                xcodes.getXtype(),
-                xcodes.getXcode(), // Row number for detail
+                codes.getXtype(),
+                codes.getXcode(), // Row number for detail
                 null, // Old data is null for POST
-                xcodes
+                codes
         );
 
 
-        return ResponseEntity.ok(savedXcodes);
+        return ResponseEntity.ok(savedCodes);
     }
 
     @PatchMapping
@@ -58,33 +58,28 @@ public class XcodesController {
             @RequestParam Integer zid,
             @RequestParam String xtype,
             @RequestParam String xcode,
-            @RequestBody Xcodes updatedXcodes) {
-
-//        if (updatedXcodes.getXlong() == null || updatedXcodes.getXlong().isBlank()) {
-//            return ResponseEntity.badRequest()
-//                    .body("Validation failed: Name field is required.");
-//        }
+            @RequestBody Codes updatedCodes) {
 
         XcodesId id = new XcodesId(zid, xtype, xcode);
         return service.findById(id)
-                .map(existingXcodes -> {
+                .map(existingCodes -> {
                     // Ensure zid, xtype, and xcode remain unchanged
-                    updatedXcodes.setZid(zid);
-                    updatedXcodes.setXtype(xtype);
-                    updatedXcodes.setXcode(xcode);
+                    updatedCodes.setZid(zid);
+                    updatedCodes.setXtype(xtype);
+                    updatedCodes.setXcode(xcode);
 
 
                     changeLogService.logChanges(
                             "current_user", // Replace with actual user ID
                             "xcodes",
-                            updatedXcodes.getXtype(),
-                            updatedXcodes.getXcode(), // Row number for detail
+                            updatedCodes.getXtype(),
+                            updatedCodes.getXcode(), // Row number for detail
                             null, // Old data is null for POST
-                            updatedXcodes
+                            updatedCodes
                     );
 
                     // Update the entity
-                    return ResponseEntity.ok(service.save(updatedXcodes));
+                    return ResponseEntity.ok(service.save(updatedCodes));
                 })
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -93,10 +88,10 @@ public class XcodesController {
     @DeleteMapping
     @CacheEvict(value = "codes", allEntries = true)
     public ResponseEntity<Void> deleteXcodes(
-            @RequestBody Xcodes xcodes) {
-            int zid=xcodes.getZid();
-            String xtype=xcodes.getXtype();
-            String xcode=xcodes.getXcode();
+            @RequestBody Codes codes) {
+            int zid= codes.getZid();
+            String xtype= codes.getXtype();
+            String xcode= codes.getXcode();
 
         XcodesId id = new XcodesId(zid, xtype, xcode);
 
@@ -109,7 +104,7 @@ public class XcodesController {
     }
 
     @GetMapping("/search")
-    public List<Xcodes> searchXcodes(
+    public List<Codes> searchXcodes(
             @RequestParam Integer zid,
             @RequestParam(required = false) String xtype,
             @RequestParam(required = false) String xcode) {
@@ -117,7 +112,7 @@ public class XcodesController {
     }
 
     @GetMapping("/searchtext")
-    public List<Xcodes> search(
+    public List<Codes> search(
             @RequestParam("zid") int zid,
             @RequestParam("xtype") String xtype,
             @RequestParam("searchText") String searchText
@@ -128,7 +123,7 @@ public class XcodesController {
 
 
     @GetMapping("/dropdownlist")
-    public List<Xcodes> findByXtype(
+    public List<Codes> findByXtype(
             @RequestParam("xtype") String xtype
     ) {
         return service.findByXtype(xtype);
@@ -137,7 +132,7 @@ public class XcodesController {
 
 
     @GetMapping("/active")
-    public List<Xcodes> findActiveXcodesByZidAndXtype(
+    public List<Codes> findActiveXcodesByZidAndXtype(
             @RequestParam("zid") int zid,
             @RequestParam("xtype") String xtype
     ) {

@@ -7,7 +7,7 @@ import com.moshiur.tulydigital.dto.PayAndReceieveBalanceDto;
 import com.moshiur.tulydigital.id.AdjustmentId;
 import com.moshiur.tulydigital.model.Adjustment;
 import com.moshiur.tulydigital.model.ApiError;
-import com.moshiur.tulydigital.model.PaymentAndCollection;
+
 import com.moshiur.tulydigital.repository.AdjustmentRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -35,7 +35,6 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
 public class AdjustmentService extends CommonServiceImpl<Adjustment, AdjustmentId> {
 
     @Autowired
@@ -47,7 +46,8 @@ public class AdjustmentService extends CommonServiceImpl<Adjustment, AdjustmentI
     @PersistenceContext
     private EntityManager entityManager;
 
-    private final JdbcTemplate jdbcTemplate;
+    @Autowired
+    private  JdbcTemplate jdbcTemplate;
 
     @Override
     protected NamedParameterJdbcTemplate getNamedParameterJdbcTemplate() {

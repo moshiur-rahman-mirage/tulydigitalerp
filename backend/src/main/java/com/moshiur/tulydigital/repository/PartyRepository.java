@@ -11,12 +11,12 @@ import java.util.List;
 @Repository
 public interface PartyRepository extends JpaRepository<Party, PartyId> {
 
-    public Party findByZidAndXcus(int zid, String xcus);
+    Party findByZidAndXcus(int zid, String xcus);
 
 
     boolean existsByXorgAndXtypeAndZidAndXcusNot(String xorg,String xtype, Integer zid, String xcus);
 
     boolean existsByZidAndXcus(Integer zid, String xcus);
 
-    public List<Party> findByXtype(String xtype);
+    List<Party> findByXtype(String xtype);
 }

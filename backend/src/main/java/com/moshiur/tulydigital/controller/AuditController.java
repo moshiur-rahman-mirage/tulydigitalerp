@@ -1,7 +1,6 @@
 package com.moshiur.tulydigital.controller;
 
 
-import com.moshiur.tulydigital.dto.PayAndReceieveBalanceDto;
 import com.moshiur.tulydigital.model.DatabaseLog;
 import com.moshiur.tulydigital.service.ChangeLogService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,8 +34,6 @@ private ChangeLogService service;
         String aLLuser = user.orElse("");
         String allTable = table.orElse("");
         String allColumn = column.orElse("");
-//        String finalFromDate = fromDate.orElse("");
-//        String finalToDate = toDate.orElse("");
         String allTrn = trn.orElse("");
 
 

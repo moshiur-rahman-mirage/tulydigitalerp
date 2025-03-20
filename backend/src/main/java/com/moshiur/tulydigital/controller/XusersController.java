@@ -2,7 +2,7 @@ package com.moshiur.tulydigital.controller;
 
 import com.moshiur.tulydigital.dto.XusersDTO;
 import com.moshiur.tulydigital.id.XusersId;
-import com.moshiur.tulydigital.model.Xusers;
+import com.moshiur.tulydigital.model.User;
 import com.moshiur.tulydigital.service.CommonService;
 import com.moshiur.tulydigital.service.XusersService;
 import com.moshiur.tulydigital.service.ChangeLogService;
@@ -17,7 +17,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/users")
-public class XusersController extends BaseController<Xusers, XusersId> {
+public class XusersController extends BaseController<User, XusersId> {
 
     private final XusersService service;
 
@@ -31,29 +31,29 @@ public class XusersController extends BaseController<Xusers, XusersId> {
     /**
      * Creates a new user.
      *
-     * @param xusers The request body containing user details.
+     * @param user The request body containing user details.
      * @return ResponseEntity with the created user or an error message.
      */
     @PostMapping
-    public ResponseEntity<?> createXusers(@RequestBody Xusers xusers) {
+    public ResponseEntity<?> createXusers(@RequestBody User user) {
         // Validate the user input
-        if (xusers.getXstaff() == null || xusers.getXstaff().isBlank()) {
+        if (user.getXstaff() == null || user.getXstaff().isBlank()) {
             return ResponseEntity.badRequest().body("Validation failed: User ID cannot be blank.");
-        } else if (xusers.getXpassword() == null || xusers.getXpassword().isBlank()) {
+        } else if (user.getXpassword() == null || user.getXpassword().isBlank()) {
             return ResponseEntity.badRequest().body("Validation failed: Password cannot be blank.");
-        } else if (xusers.getXpassword().length() < 4) {
+        } else if (user.getXpassword().length() < 4) {
             return ResponseEntity.badRequest().body("Validation failed: Password must be at least 4 characters long.");
         }
 
         // Encode the password if it is not already encoded
-        if (!isBcryptEncoded(xusers.getXpassword())) {
+        if (!isBcryptEncoded(user.getXpassword())) {
             BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
-            String encodedPassword = passwordEncoder.encode(xusers.getXpassword());
-            xusers.setXpassword(encodedPassword);
+            String encodedPassword = passwordEncoder.encode(user.getXpassword());
+            user.setXpassword(encodedPassword);
         }
 
         // Save the user
-        Xusers savedUser = service.save(xusers);
+        User savedUser = service.save(user);
 
         // Log the creation of the user
         changeLogService.logChanges(
@@ -83,17 +83,17 @@ public class XusersController extends BaseController<Xusers, XusersId> {
      *
      * @param zid           The zone ID.
      * @param zemail        The user email.
-     * @param updatedXusers The request body containing updated user details.
+     * @param updatedUser The request body containing updated user details.
      * @return ResponseEntity with the updated user or an error message.
      */
     @PatchMapping("/{zid}/{zemail}")
     public ResponseEntity<?> updateXusers(
             @PathVariable int zid,
             @PathVariable String zemail,
-            @RequestBody Xusers updatedXusers) {
+            @RequestBody User updatedUser) {
 
         // Validate the user input
-        if (updatedXusers.getXstaff() == null || updatedXusers.getXstaff().isBlank()) {
+        if (updatedUser.getXstaff() == null || updatedUser.getXstaff().isBlank()) {
             return ResponseEntity.badRequest().body("Validation failed: 'User Position' field is required.");
         }
 
@@ -107,13 +107,13 @@ public class XusersController extends BaseController<Xusers, XusersId> {
                             zemail,
                             null, // No row for header
                             existingXusers, // Old data
-                            updatedXusers // New data
+                            updatedUser // New data
                     );
 
                     // Update the user
-                    updatedXusers.setZid(existingXusers.getZid());
-                    updatedXusers.setZemail(existingXusers.getZemail());
-                    Xusers savedUser = service.save(updatedXusers);
+                    updatedUser.setZid(existingXusers.getZid());
+                    updatedUser.setZemail(existingXusers.getZemail());
+                    User savedUser = service.save(updatedUser);
 
                     return ResponseEntity.ok(savedUser);
                 })
@@ -146,7 +146,7 @@ public class XusersController extends BaseController<Xusers, XusersId> {
                     String encodedNewPassword = passwordEncoder.encode(updatedXusers.getXpasswordnew());
                     existingXusers.setXpassword(encodedNewPassword);
 
-                    Xusers savedUser = service.save(existingXusers);
+                    User savedUser = service.save(existingXusers);
 
                     return ResponseEntity.ok(savedUser);
                 })
@@ -192,20 +192,20 @@ public class XusersController extends BaseController<Xusers, XusersId> {
     /**
      * Authenticates a user.
      *
-     * @param xusers The request body containing user credentials.
+     * @param users The request body containing user credentials.
      * @return ResponseEntity with login details or an error message.
      */
     @PostMapping("/login")
-    public ResponseEntity<Map<String, Object>> login(@RequestBody Xusers xusers) {
-        String zemail = xusers.getZemail();
-        String xpassword = xusers.getXpassword();
+    public ResponseEntity<Map<String, Object>> login(@RequestBody User users) {
+        String zemail = users.getZemail();
+        String xpassword = users.getXpassword();
         boolean isValid = service.validateUser(zemail, xpassword);
 
         if (isValid) {
-            Xusers user = service.findByZemail(zemail);
+            User user = service.findByZemail(zemail);
             int zid = user.getZid();
             String xwh = user.getXwh();
-            String xrole = user.getXrole();
+            Long xrole = user.getRoleid();
 
             // Create a response map with login details
             Map<String, Object> response = new HashMap<>();
@@ -243,7 +243,7 @@ public class XusersController extends BaseController<Xusers, XusersId> {
     }
 
     @Override
-    protected CommonService<Xusers, XusersId> getService() {
+    protected CommonService<User, XusersId> getService() {
         return service;
     }
 
@@ -254,7 +254,7 @@ public class XusersController extends BaseController<Xusers, XusersId> {
      * @return An iterable list of users.
      */
     @GetMapping
-    public Iterable<Xusers> getItemsByZid(@RequestParam int zid) {
+    public Iterable<User> getItemsByZid(@RequestParam int zid) {
         return service.findByZid(zid);
     }
 }

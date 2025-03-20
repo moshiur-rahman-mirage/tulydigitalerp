@@ -19,7 +19,6 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 public class ProductService extends CommonServiceImpl<Product, ProductId> {
@@ -29,7 +28,7 @@ public class ProductService extends CommonServiceImpl<Product, ProductId> {
     private EntityManager entityManager;
 
 
-    @Autowired
+
     public ProductService(ProductRepository productRepository,
                           NamedParameterJdbcTemplate jdbcTemplate) {
         this.productRepository = productRepository;

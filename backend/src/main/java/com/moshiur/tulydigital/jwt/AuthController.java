@@ -2,7 +2,7 @@ package com.moshiur.tulydigital.jwt;
 
 import com.moshiur.tulydigital.model.Business;
 import com.moshiur.tulydigital.model.Employee;
-import com.moshiur.tulydigital.model.Xusers;
+import com.moshiur.tulydigital.model.User;
 import com.moshiur.tulydigital.service.EmpService;
 import com.moshiur.tulydigital.service.XusersService;
 import com.moshiur.tulydigital.service.BusinessService;
@@ -25,7 +25,6 @@ public class AuthController {
 
     private final AuthenticationManager authenticationManager;
     private final JwtTokenUtil jwtTokenUtil;
-    private final UserDetailsService userDetailsService;
     private final XusersService service;
     private final EmpService empService;
     private final BusinessService businessService;
@@ -40,7 +39,6 @@ public class AuthController {
     ) {
         this.authenticationManager = authenticationManager;
         this.jwtTokenUtil = jwtTokenUtil;
-        this.userDetailsService = userDetailsService;
         this.service = service;
         this.empService = empService;
         this.businessService = businessService;
@@ -57,12 +55,12 @@ public class AuthController {
         );
 
         String username = ((UserDetails) authentication.getPrincipal()).getUsername();
-        Xusers user = service.findByZemail(username);
+        User user = service.findByZemail(username);
         Employee employee = empService.findByZidAndXstaff(user.getZid(), user.getXstaff());
         Business business = businessService.findByZid(user.getZid());
 
 
-        List<String> roles = user.getXrole() != null ? List.of(user.getXrole()) : List.of("GUEST");
+        Long roles = user.getRoleid() ;
         String token = jwtTokenUtil.generateTokenWithRoles(username, roles);
 
         // Prepare the response
@@ -92,7 +90,7 @@ public class AuthController {
             }
 
             String username = jwtTokenUtil.extractUsername(token);
-            Xusers user = service.findByZemail(username);
+            User user = service.findByZemail(username);
 
             return ResponseEntity.ok(user);
         } catch (Exception e) {

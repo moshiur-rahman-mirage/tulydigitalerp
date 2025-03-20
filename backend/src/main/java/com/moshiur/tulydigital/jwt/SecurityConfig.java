@@ -69,10 +69,6 @@ public class SecurityConfig {
                             .requestMatchers("/api/auth/**").permitAll()
                             .requestMatchers("/public/**", "/status", "/error").permitAll()
                             .requestMatchers("/admin/**", "/health/**").hasRole("ADMIN")
-                            .requestMatchers("/user/**").hasAnyRole("USER", "ADMIN")
-                            .requestMatchers(HttpMethod.GET, "/api/**").hasAnyRole("GUEST", "USER", "ADMIN") // Guests can view data
-                            .requestMatchers("/reports/**").hasAnyRole("USER", "ADMIN", "AUDIT")
-                            .requestMatchers("/api/**").hasAnyRole("ADMIN", "USER") // ADMIN and USER can access all methods
                             .anyRequest().authenticated()
                     )
                     .sessionManagement(session -> session

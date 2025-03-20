@@ -10,8 +10,12 @@ import java.util.List;
 
 @Service
 public class StockCheckService {
-    @Autowired
-    private StockCheckRepository repository;
+
+    private final StockCheckRepository repository;
+
+    public StockCheckService(StockCheckRepository repository) {
+        this.repository = repository;
+    }
 
     public List<StockCheckDto> getFilteredStock(Long zid, String xwh,String xitem, String xgitem) {
         return repository.findFilteredStock(zid, xwh,xitem, xgitem);

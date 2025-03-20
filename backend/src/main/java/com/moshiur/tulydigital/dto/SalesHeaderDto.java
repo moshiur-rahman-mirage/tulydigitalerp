@@ -1,8 +1,6 @@
 package com.moshiur.tulydigital.dto;
 
 
-import com.moshiur.tulydigital.model.Receiveheader;
-import com.moshiur.tulydigital.model.Returnheader;
 import com.moshiur.tulydigital.model.SalesHeader;
 import lombok.Data;
 
@@ -23,11 +21,6 @@ public class SalesHeaderDto {
         this.xmadd=xmadd;
         this.xphone=xphone;
     }
-
-//    public SalesHeaderDto(Returnheader header, String supplierName) {
-//        this.returnHeader = header;
-//        this.supplierName = supplierName;
-//    }
 
     // Getters and setters
     public SalesHeader getHeader() {

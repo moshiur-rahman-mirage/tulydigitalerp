@@ -4,8 +4,6 @@ import com.moshiur.tulydigital.dto.DetailResponse;
 import com.moshiur.tulydigital.dto.HeaderResponse;
 import com.moshiur.tulydigital.dto.HeaderXcusDto;
 import com.moshiur.tulydigital.id.ReturnHeaderId;
-import com.moshiur.tulydigital.model.Receivedetail;
-import com.moshiur.tulydigital.model.Receiveheader;
 import com.moshiur.tulydigital.model.ReturnDetail;
 import com.moshiur.tulydigital.model.Returnheader;
 
@@ -43,7 +41,7 @@ public class ReturnService extends CommonServiceImpl<Returnheader, ReturnHeaderI
     private ReturnDetailRepository returnDetailRepository;
 
     private final JdbcTemplate jdbcTemplate;
-    private SimpleJdbcCall simpleJdbcCall;
+    private final SimpleJdbcCall simpleJdbcCall;
 
 
     @PersistenceContext

@@ -30,20 +30,28 @@ import java.util.stream.Collectors;
 @RequestMapping("/api/receive")
 public class ReceiveController extends BaseController<Receiveheader, ReceiveHeaderId> {
 
-    @Autowired
-    private ReceiveRepository pogrnheaderRepository;
 
-    @Autowired
-    private ReceiveService service;
+    private final ReceiveRepository pogrnheaderRepository;
 
-    @Autowired
-    private ChangeLogService changeLogService;
 
-    @Autowired
-    private ReceiveDetailRepository receiveDetailRepository;
+    private final ReceiveService service;
 
-    @Autowired
-    private ProductRepository productRepository;
+
+    private final ChangeLogService changeLogService;
+
+
+    private final ReceiveDetailRepository receiveDetailRepository;
+
+
+    private final ProductRepository productRepository;
+
+    public ReceiveController(ReceiveRepository pogrnheaderRepository, ReceiveService service, ChangeLogService changeLogService, ReceiveDetailRepository receiveDetailRepository, ProductRepository productRepository) {
+        this.pogrnheaderRepository = pogrnheaderRepository;
+        this.service = service;
+        this.changeLogService = changeLogService;
+        this.receiveDetailRepository = receiveDetailRepository;
+        this.productRepository = productRepository;
+    }
 
 
     public ResponseEntity<?> createGrn(@RequestBody HeaderRequest headerRequest) {

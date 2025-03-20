@@ -2,10 +2,10 @@ package com.moshiur.tulydigital.model;
 
 import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
 import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.EqualsAndHashCode;
 
+@EqualsAndHashCode(callSuper = true)
 @Entity
 @Table(name = "business")
 @Data

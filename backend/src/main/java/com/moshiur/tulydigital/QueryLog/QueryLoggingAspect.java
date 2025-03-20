@@ -6,9 +6,6 @@ import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -19,8 +16,12 @@ import java.time.LocalDateTime;
 @Component
 public class QueryLoggingAspect {
 
-    @Autowired
-    private QueryLogRepository queryLogRepository;
+
+    private final QueryLogRepository queryLogRepository;
+
+    public QueryLoggingAspect(QueryLogRepository queryLogRepository) {
+        this.queryLogRepository = queryLogRepository;
+    }
 
     @Around("execution(* com.moshiur.tulydigital.repository.*.*(..)) || execution(* com.moshiur.tulydigital.service.*.*(..))")
     public Object logQuery(ProceedingJoinPoint joinPoint) throws Throwable {

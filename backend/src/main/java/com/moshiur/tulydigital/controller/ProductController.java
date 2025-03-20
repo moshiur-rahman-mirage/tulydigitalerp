@@ -4,7 +4,10 @@ import com.moshiur.tulydigital.dto.ProductDTO;
 import com.moshiur.tulydigital.id.ProductId;
 import com.moshiur.tulydigital.jwt.SecurityConfig;
 import com.moshiur.tulydigital.model.Product;
+import com.moshiur.tulydigital.model.User;
+import com.moshiur.tulydigital.abac.AuthorizationService;
 import com.moshiur.tulydigital.repository.ProductRepository;
+import com.moshiur.tulydigital.repository.UserRepository;
 import com.moshiur.tulydigital.service.ProductService;
 import com.moshiur.tulydigital.service.CommonService;
 import com.moshiur.tulydigital.service.ChangeLogService;
@@ -24,21 +27,52 @@ import java.util.stream.Collectors;
 @RequestMapping("api/items")
 public class ProductController extends BaseController<Product, ProductId> {
 
-    @Autowired
-    private ProductRepository productRepository;
+
+    private final ProductRepository productRepository;
 
     private final CacheManager cacheManager;
 
+    private final ProductService service;
 
     @Autowired
-    private ProductService service;
+    private AuthorizationService authorizationService;
 
     @Autowired
-    private ChangeLogService changeLogService;
+    private UserRepository userRepository;
 
-    public ProductController(CacheManager cacheManager) {
+
+    private final ChangeLogService changeLogService;
+
+    public ProductController(ProductRepository productRepository, CacheManager cacheManager, ProductService service, ChangeLogService changeLogService) {
+        this.productRepository = productRepository;
         this.cacheManager = cacheManager;
+        this.service = service;
+        this.changeLogService = changeLogService;
     }
+
+
+
+
+    @GetMapping("/{zid}/{id}")
+    public ResponseEntity<?> getProduct(@PathVariable Integer zid, @PathVariable String id) {
+        User user = userRepository.findByZemail("1001"); // Ensure this correctly fetches the user
+
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
+        }
+
+        if (!authorizationService.hasPermission(user.getRoleid(), "PRODUCTS", "view")) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Access Denied Because of ABAC");
+        }
+
+        Product product = productRepository.findByZidAndXitem(zid, id);
+        if (product == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Product not found");
+        }
+
+        return ResponseEntity.ok(product);
+    }
+
 
     /**
      * Creates a new Product.
@@ -49,6 +83,20 @@ public class ProductController extends BaseController<Product, ProductId> {
     @PostMapping("/create")
     @CacheEvict(value = "items", allEntries = true)
     public ResponseEntity<String> createItem(@RequestBody ProductDTO products) {
+
+
+        User user = userRepository.findByZemail("1001"); // Ensure this correctly fetches the user
+
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
+        }
+
+        if (!authorizationService.hasPermission(user.getRoleid(), "PRODUCTS", "add")) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Access Denied Because of ABAC");
+        }
+
+
+
         // Generate a unique Product code
         String generatedKey = service.generateTransactionNumber("product", "xitem", "1", 4);
 
@@ -141,14 +189,6 @@ public class ProductController extends BaseController<Product, ProductId> {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("An error occurred while updating Product.");
         }
     }
-
-    /**
-     * Searches for Products based on a search text.
-     *
-     * @param zid        The zone ID.
-     * @param searchText The text to search for.
-     * @return A list of Products matching the search criteria.
-     */
 
 
     /**

@@ -12,8 +12,12 @@ package com.moshiur.tulydigital.repository.custom;
 @Repository
 public class CustomPdsignatoryrptRepositoryImpl implements CustomPdsignatoryrptRepository {
 
-    @Autowired
-    private EntityManager entityManager;
+
+    private final EntityManager entityManager;
+
+    public CustomPdsignatoryrptRepositoryImpl(EntityManager entityManager) {
+        this.entityManager = entityManager;
+    }
 
     @Override
     public int updateExcludingColumns(int zid, int xrow, Map<String, Object> updates, List<String> excludeColumns) {

@@ -2,7 +2,6 @@ package com.moshiur.tulydigital.service;
 
 import com.moshiur.tulydigital.dto.HeaderResponse;
 import com.moshiur.tulydigital.model.CashFlow;
-import com.moshiur.tulydigital.model.PaymentAndCollection;
 import com.moshiur.tulydigital.repository.CashFlowRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -17,8 +16,13 @@ import java.util.stream.Collectors;
 @Service
 public class CashFlowsService {
 
-    @Autowired
-    private CashFlowRepository repository;
+
+    private final CashFlowRepository repository;
+
+    public CashFlowsService(CashFlowRepository repository) {
+        this.repository = repository;
+    }
+
     public Page<HeaderResponse> generateReport(LocalDate startDate, LocalDate endDate,
                                                String partyId, String store,  String type,
                                                Pageable pageable) {

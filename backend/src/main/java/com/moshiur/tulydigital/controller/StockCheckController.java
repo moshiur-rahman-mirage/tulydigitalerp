@@ -15,8 +15,12 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/stocks")
 public class StockCheckController {
-    @Autowired
-    private StockCheckService service;
+
+    private final StockCheckService service;
+
+    public StockCheckController(StockCheckService service) {
+        this.service = service;
+    }
 
     @GetMapping
     public ResponseEntity<List<StockCheckDto>> getStocks(

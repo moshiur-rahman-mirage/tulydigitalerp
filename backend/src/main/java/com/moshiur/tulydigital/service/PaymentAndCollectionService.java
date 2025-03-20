@@ -1,13 +1,10 @@
 package com.moshiur.tulydigital.service;
 
-import com.moshiur.tulydigital.dto.DetailResponse;
 import com.moshiur.tulydigital.dto.HeaderRequest;
 import com.moshiur.tulydigital.dto.HeaderResponse;
 import com.moshiur.tulydigital.dto.PayAndReceieveBalanceDto;
 import com.moshiur.tulydigital.id.PaymentAndCollectionId;
 import com.moshiur.tulydigital.model.PaymentAndCollection;
-import com.moshiur.tulydigital.model.Receivedetail;
-import com.moshiur.tulydigital.model.Receiveheader;
 import com.moshiur.tulydigital.repository.PaymentAndCollectionRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -31,7 +28,6 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
 public class PaymentAndCollectionService extends CommonServiceImpl<PaymentAndCollection,PaymentAndCollectionId>{
 
     @Autowired
@@ -43,6 +39,10 @@ public class PaymentAndCollectionService extends CommonServiceImpl<PaymentAndCol
 
 
     private final JdbcTemplate jdbcTemplate;
+
+    public PaymentAndCollectionService(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
 
     @Override
     protected NamedParameterJdbcTemplate getNamedParameterJdbcTemplate() {

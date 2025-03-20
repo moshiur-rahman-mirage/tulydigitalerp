@@ -4,11 +4,13 @@ import com.moshiur.tulydigital.id.SalesHeaderId;
 import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
 
+@EqualsAndHashCode(callSuper = true)
 @Entity
 @Data
 @IdClass(SalesHeaderId.class)

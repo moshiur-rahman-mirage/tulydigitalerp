@@ -25,20 +25,28 @@ import java.util.stream.Collectors;
 @RequestMapping("/api/return")
 public class ReturnController extends BaseController<Returnheader, ReturnHeaderId> {
 
-    @Autowired
-    private ReturnHeaderRepository returnHeaderRepository;
 
-    @Autowired
-    private ReturnService service;
+    private final ReturnHeaderRepository returnHeaderRepository;
 
-    @Autowired
-    private ReturnDetailRepository returnDetailRepository;
 
-    @Autowired
-    private ProductRepository productRepository;
+    private final ReturnService service;
 
-    @Autowired
-    private ChangeLogService changeLogService;
+
+    private final ReturnDetailRepository returnDetailRepository;
+
+
+    private final ProductRepository productRepository;
+
+
+    private final ChangeLogService changeLogService;
+
+    public ReturnController(ReturnHeaderRepository returnHeaderRepository, ReturnService service, ReturnDetailRepository returnDetailRepository, ProductRepository productRepository, ChangeLogService changeLogService) {
+        this.returnHeaderRepository = returnHeaderRepository;
+        this.service = service;
+        this.returnDetailRepository = returnDetailRepository;
+        this.productRepository = productRepository;
+        this.changeLogService = changeLogService;
+    }
 
     /**
      * Creates a new Return.

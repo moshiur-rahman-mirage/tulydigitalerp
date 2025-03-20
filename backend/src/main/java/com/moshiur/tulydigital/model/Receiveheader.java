@@ -5,13 +5,14 @@ import com.moshiur.tulydigital.id.ReceiveHeaderId;
 import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 
 
+@EqualsAndHashCode(callSuper = true)
 @Entity
 @Data
 @Table(name = "receiveheader")

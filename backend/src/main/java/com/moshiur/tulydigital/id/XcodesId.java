@@ -22,17 +22,6 @@ public class XcodesId implements Serializable {
         this.xcode = xcode;
     }
 
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        XcodesId xcodesId = (XcodesId) o;
-        return zid == xcodesId.zid && Objects.equals(xtype, xcodesId.xtype) && Objects.equals(xcode, xcodesId.xcode);
-    }
 
-    @Override
-    public int hashCode() {
-        return Objects.hash(zid, xtype, xcode);
-    }
 }
 

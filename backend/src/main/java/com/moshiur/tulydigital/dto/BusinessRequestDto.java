@@ -1,8 +1,6 @@
 package com.moshiur.tulydigital.dto;
 
 import com.moshiur.tulydigital.model.Business;
-import com.moshiur.tulydigital.util.BaseEntity;
-import jakarta.persistence.*;
 import lombok.Data;
 
 @Data

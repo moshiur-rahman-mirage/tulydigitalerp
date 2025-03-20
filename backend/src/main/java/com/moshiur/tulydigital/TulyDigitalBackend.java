@@ -24,10 +24,14 @@ public class TulyDigitalBackend implements CommandLineRunner {
 	@Value("${license.validity}")
 	private int validity;
 
-	@Autowired
-	private LicenseManager licenseManager;
 
-	public static void main(String[] args) {
+	private final LicenseManager licenseManager;
+
+    public TulyDigitalBackend(LicenseManager licenseManager) {
+        this.licenseManager = licenseManager;
+    }
+
+    public static void main(String[] args) {
 		SpringApplication.run(TulyDigitalBackend.class, args);
 	}
 

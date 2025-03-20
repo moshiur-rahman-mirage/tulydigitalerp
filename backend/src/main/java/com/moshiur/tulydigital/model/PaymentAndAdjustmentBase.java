@@ -4,11 +4,13 @@ import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.MappedSuperclass;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+    @EqualsAndHashCode(callSuper = true)
     @Data
     @MappedSuperclass
     public class PaymentAndAdjustmentBase extends BaseEntity {

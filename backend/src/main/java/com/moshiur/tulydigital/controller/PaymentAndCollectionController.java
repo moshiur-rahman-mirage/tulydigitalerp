@@ -26,14 +26,14 @@ import java.util.*;
 @RequiredArgsConstructor
 public class PaymentAndCollectionController extends BaseController<PaymentAndCollection, PaymentAndCollectionId> {
 
-    @Autowired
+
     private final PaymentAndCollectionService service;
 
-    @Autowired
-    private PaymentAndCollectionRepository repository;
 
-    @Autowired
-    private ChangeLogService changeLogService;
+    private final PaymentAndCollectionRepository repository;
+
+
+    private final ChangeLogService changeLogService;
 
     @Override
     protected CommonService<PaymentAndCollection, PaymentAndCollectionId> getService() {

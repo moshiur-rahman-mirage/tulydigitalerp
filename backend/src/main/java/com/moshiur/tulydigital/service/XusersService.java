@@ -2,8 +2,8 @@ package com.moshiur.tulydigital.service;
 
 import com.moshiur.tulydigital.dto.XusersDTO;
 import com.moshiur.tulydigital.id.XusersId;
-import com.moshiur.tulydigital.model.Xusers;
-import com.moshiur.tulydigital.repository.XusersRepository;
+import com.moshiur.tulydigital.model.User;
+import com.moshiur.tulydigital.repository.UserRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
@@ -23,17 +23,17 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
-public class XusersService extends CommonServiceImpl<Xusers,XusersId>{
+public class XusersService extends CommonServiceImpl<User,XusersId>{
 
-    private BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @Autowired
-    private final XusersRepository repository;
+    private final UserRepository repository;
     @PersistenceContext
     private EntityManager entityManager;
 
     public XusersService(NamedParameterJdbcTemplate jdbcTemplate,
-                         XusersRepository repository) { super(jdbcTemplate);
+                         UserRepository repository) { super(jdbcTemplate);
         this.repository = repository;
     }
 
@@ -52,7 +52,7 @@ public class XusersService extends CommonServiceImpl<Xusers,XusersId>{
 
 
     @Override
-    public JpaRepository<Xusers, XusersId> getRepository() {
+    public JpaRepository<User, XusersId> getRepository() {
         return repository;
     }
 
@@ -62,46 +62,46 @@ public class XusersService extends CommonServiceImpl<Xusers,XusersId>{
     }
 
     @Override
-    protected RowMapper<Xusers> getRowMapper() {
-        return new BeanPropertyRowMapper<>(Xusers.class);
+    protected RowMapper<User> getRowMapper() {
+        return new BeanPropertyRowMapper<>(User.class);
     }
 
-    public Xusers save(Xusers xusers) {
+    public User save(User user) {
 
-        return repository.save(xusers);
+        return repository.save(user);
     }
 
-    public Optional<Xusers> findById(XusersId id) {
+    public Optional<User> findById(XusersId id) {
         return repository.findById(id);
     }
 
     public void deleteById(XusersId id) {
         repository.deleteById(id);
     }
-    public List<Xusers> findXusers(Integer zid, String zemail) {
-        Specification<Xusers> spec = Specification.where(zidEquals(zid))
+    public List<User> findXusers(Integer zid, String zemail) {
+        Specification<User> spec = Specification.where(zidEquals(zid))
                 .and(zemailEquals(zemail));
         return repository.findAll(spec);
     }
 
 
-    private Specification<Xusers> zidEquals(Integer zid) {
+    private Specification<User> zidEquals(Integer zid) {
         return (root, query, builder) -> builder.equal(root.get("zid"), zid);
     }
 
-    private Specification<Xusers> zemailEquals(String zemail) {
+    private Specification<User> zemailEquals(String zemail) {
         return (root, query, builder) ->
                 zemail == null || zemail.isEmpty() ? builder.conjunction() : builder.equal(root.get("zemail"), zemail);
     }
 
     public boolean validateUser(String zemail, String password) {
         // Fetch the user from the database by their zemail (user ID)
-        Xusers xusers = repository.findByZemail(zemail);
+        User user = repository.findByZemail(zemail);
 
-        if (xusers != null) {
+        if (user != null) {
             System.out.println(zemail);
 //            return passwordEncoder.matches(password, xusers.getXpassword());
-            return password.equals(xusers.getXpassword());
+            return password.equals(user.getXpassword());
 
 
         }
@@ -110,7 +110,7 @@ public class XusersService extends CommonServiceImpl<Xusers,XusersId>{
     }
 
 
-    public Xusers findByZemail(String zemail){
+    public User findByZemail(String zemail){
         return repository.findByZemail(zemail);
     }
 

@@ -1,6 +1,5 @@
 package com.moshiur.tulydigital.controller;
 
-import com.moshiur.tulydigital.dto.BusinessRequestDto;
 import com.moshiur.tulydigital.dto.EmployeeDTO;
 import com.moshiur.tulydigital.dto.EmployeeResponseDto;
 import com.moshiur.tulydigital.id.EmpId;
@@ -26,25 +25,20 @@ import java.util.Optional;
 @RequestMapping("/api/employee")
 public class EmpController extends BaseController<Employee, EmpId> {
 
-    @Autowired
-    private EmployeeRepository repository;
 
-    @Autowired
-    private EmpService service;
-
-    @Autowired
-    private ChangeLogService changeLogService;
+    private final EmployeeRepository repository;
 
 
-//    @GetMapping("/{zid}/{staff}")
-//    public ResponseEntity<Employee> getOneEmployee(
-//            @PathVariable int zid,
-//            @PathVariable String staff
-//    ){
-//        EmpId empId = new EmpId(zid, staff);
-//        Optional<Employee> entity = repository.findById(empId);
-//        return entity.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
-//    }
+    private final EmpService service;
+
+
+    private final ChangeLogService changeLogService;
+
+    public EmpController(EmployeeRepository repository, EmpService service, ChangeLogService changeLogService) {
+        this.repository = repository;
+        this.service = service;
+        this.changeLogService = changeLogService;
+    }
 
 
     @GetMapping("/{zid}/{staff}")

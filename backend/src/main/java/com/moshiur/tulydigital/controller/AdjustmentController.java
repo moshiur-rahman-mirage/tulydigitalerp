@@ -17,25 +17,29 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.math.BigDecimal;
-
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/adjustment")
-@RequiredArgsConstructor
+
 public class AdjustmentController extends BaseController<Adjustment, AdjustmentId> {
 
-    @Autowired
+
     private final AdjustmentService service;
 
-    @Autowired
-    private AdjustmentRepository repository;
 
-    @Autowired
-    private ChangeLogService changeLogService;
+    private final AdjustmentRepository repository;
+
+
+    private final ChangeLogService changeLogService;
+
+    public AdjustmentController(AdjustmentService service, AdjustmentRepository repository, ChangeLogService changeLogService) {
+        this.service = service;
+        this.repository = repository;
+        this.changeLogService = changeLogService;
+    }
 
     @Override
     protected CommonService<Adjustment, AdjustmentId> getService() {
@@ -46,20 +50,13 @@ public class AdjustmentController extends BaseController<Adjustment, AdjustmentI
      * Creates a new Adjustment.
      *
      * @param dto The request containing Adjustment details.
-     * @return ResponseEntity with the generated Adjustment number or an error message.
+     * @return ResponseEntity with the generated Adjustm ent number or an error message.
      */
     public ResponseEntity<?> createAdjustment(@RequestBody PayAndReceieveBalanceDto dto) {
         // Validate the request
         ResponseEntity<?> response= service.createAdjustment(dto);
         return ResponseEntity.ok(response);
     }
-
-    /**
-     * Updates an existing Adjustment.
-     *
-     * @param dto The request containing updated Adjustment details.
-     * @return ResponseEntity with the updated Adjustment number or an error message.
-     */
 
 
     /**
@@ -80,8 +77,7 @@ public class AdjustmentController extends BaseController<Adjustment, AdjustmentI
 
 
     public ResponseEntity<?> updateAdjustment(@RequestBody PayAndReceieveBalanceDto dto){
-        ResponseEntity<?> response= service.updateAdjustment(dto);
-        return response;
+        return service.updateAdjustment(dto);
     }
 
     /**
@@ -176,18 +172,6 @@ public class AdjustmentController extends BaseController<Adjustment, AdjustmentI
 
         return service.confirm(zid, zemail, xtrnnum);
     }
-
-
-
-    /**
-     * Creates an Adjustment entity from the DTO.
-     *
-     * @param dto          The request containing Adjustment details.
-     * @param generatedKey The generated transaction number.
-     * @return The created Adjustment entity.
-     */
-
-
 
 
     /**

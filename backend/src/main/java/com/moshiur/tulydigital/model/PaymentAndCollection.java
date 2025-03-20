@@ -1,16 +1,14 @@
 package com.moshiur.tulydigital.model;
 
 import com.moshiur.tulydigital.id.PaymentAndCollectionId;
-import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
 
-import java.math.BigDecimal;
-
-
+@EqualsAndHashCode(callSuper = true)
 @Entity
 @Table(name = "paymentandcollection", schema = "public")
 @Data

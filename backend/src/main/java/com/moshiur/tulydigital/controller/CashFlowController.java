@@ -18,8 +18,12 @@ import java.time.LocalDate;
 @RequestMapping("/api/cash-flow")
 public class CashFlowController {
 
-    @Autowired
-    private CashFlowsService service;
+
+    private final CashFlowsService service;
+
+    public CashFlowController(CashFlowsService service) {
+        this.service = service;
+    }
 
     @GetMapping("/date-wise-report")
     public ResponseEntity<Page<HeaderResponse>> getPagedDetailedReport(

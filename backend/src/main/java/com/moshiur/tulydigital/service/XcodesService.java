@@ -1,7 +1,7 @@
 package com.moshiur.tulydigital.service;
 
 import com.moshiur.tulydigital.repository.XcodesRepository;
-import com.moshiur.tulydigital.model.Xcodes;
+import com.moshiur.tulydigital.model.Codes;
 import com.moshiur.tulydigital.id.XcodesId;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.jpa.domain.Specification;
@@ -19,8 +19,8 @@ public class XcodesService {
         this.repository = repository;
     }
 
-    public Xcodes save(Xcodes xcodes) {
-        return repository.save(xcodes);
+    public Codes save(Codes codes) {
+        return repository.save(codes);
     }
 
     public boolean existsByZidAndXtypeAndXcode(Integer zid, String xtype,String xcode) {
@@ -28,13 +28,13 @@ public class XcodesService {
     }
 
     @Cacheable(value = "codes", key = "#p0")
-    public List<Xcodes> findByXtype(String xtype){
+    public List<Codes> findByXtype(String xtype){
         System.out.println(" xtype=" + xtype);
         return repository.findByXtype(xtype);
     }
 
 
-    public Optional<Xcodes> findById(XcodesId id) {
+    public Optional<Codes> findById(XcodesId id) {
         return repository.findById(id);
     }
 
@@ -43,33 +43,33 @@ public class XcodesService {
     }
 
 
-    public List<Xcodes> findXcodes(Integer zid, String xtype, String xcode) {
-        Specification<Xcodes> spec = Specification.where(zidEquals(zid))
+    public List<Codes> findXcodes(Integer zid, String xtype, String xcode) {
+        Specification<Codes> spec = Specification.where(zidEquals(zid))
                 .and(xtypeEquals(xtype))
                 .and(xcodeEquals(xcode));
         return repository.findAll(spec);
     }
 
-    private Specification<Xcodes> zidEquals(Integer zid) {
+    private Specification<Codes> zidEquals(Integer zid) {
         return (root, query, builder) -> builder.equal(root.get("zid"), zid);
     }
 
-    private Specification<Xcodes> xtypeEquals(String xtype) {
+    private Specification<Codes> xtypeEquals(String xtype) {
         return (root, query, builder) ->
                 xtype == null || xtype.isEmpty() ? builder.conjunction() : builder.equal(root.get("xtype"), xtype);
     }
 
 
-    public List<Xcodes> searchByText(int zid,String xtype,String searchText) {
+    public List<Codes> searchByText(int zid, String xtype, String searchText) {
         return repository.findBySearchTextAndZid(zid, xtype, searchText);
     }
 
-    public List<Xcodes> findActiveXcodesByZidAndXtype(int zid,String xtype) {
+    public List<Codes> findActiveXcodesByZidAndXtype(int zid, String xtype) {
         return repository.findActiveXcodesByZidAndType(zid, xtype);
     }
 
 
-    private Specification<Xcodes> xcodeEquals(String xcode) {
+    private Specification<Codes> xcodeEquals(String xcode) {
         return (root, query, builder) ->
                 xcode == null || xcode.isEmpty() ? builder.conjunction() : builder.equal(root.get("xcode"), xcode);
     }

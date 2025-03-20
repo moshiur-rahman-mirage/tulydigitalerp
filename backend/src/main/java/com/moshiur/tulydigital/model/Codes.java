@@ -5,19 +5,14 @@ import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Data;
 
-import org.springframework.data.annotation.CreatedBy;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.LastModifiedBy;
-import org.springframework.data.annotation.LastModifiedDate;
-import org.springframework.data.jpa.domain.support.AuditingEntityListener;
+import lombok.EqualsAndHashCode;
 
-import java.time.LocalDateTime;
-
+@EqualsAndHashCode(callSuper = true)
 @Data
 @Entity
 @Table(name = "xcodes")
 @IdClass(XcodesId.class)
-public class Xcodes extends BaseEntity {
+public class Codes extends BaseEntity {
 
     @Id
     @Column(name = "zid")
@@ -30,8 +25,6 @@ public class Xcodes extends BaseEntity {
     @Id
     @Column(name = "xcode")
     private String xcode;
-
-
 
 
     @Column(name = "xlong")
@@ -48,17 +41,7 @@ public class Xcodes extends BaseEntity {
     @Column(name="xphone")
     private String xphone;
 
-    @Column(name="xgtype")
-    private String xgtype;
 
-    @Column(name="xtypeobj")
-    private String xtypeobj;
-
-    @Column(name="xmadd")
-    private String xmadd;
-
-    @Column(name = "xprofitcntr")
-    private String xprofitcntr;
 
     public Integer getZid() {
         return zid;

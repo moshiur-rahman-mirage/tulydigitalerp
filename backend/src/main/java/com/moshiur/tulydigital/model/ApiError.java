@@ -1,7 +1,5 @@
 package com.moshiur.tulydigital.model;
 
-import lombok.Data;
-
 
 public class ApiError {
     private String message;

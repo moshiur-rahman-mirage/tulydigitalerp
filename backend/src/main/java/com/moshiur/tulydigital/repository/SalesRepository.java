@@ -1,6 +1,5 @@
 package com.moshiur.tulydigital.repository;
 
-import com.moshiur.tulydigital.dto.HeaderCusDTO;
 import com.moshiur.tulydigital.dto.SalesHeaderDto;
 import com.moshiur.tulydigital.id.SalesHeaderId;
 import com.moshiur.tulydigital.model.SalesHeader;

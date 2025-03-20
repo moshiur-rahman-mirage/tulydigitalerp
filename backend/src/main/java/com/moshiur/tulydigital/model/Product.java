@@ -3,11 +3,9 @@ package com.moshiur.tulydigital.model;
 import com.moshiur.tulydigital.id.ProductId;
 import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.*;
-import lombok.Data;
 
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "product")

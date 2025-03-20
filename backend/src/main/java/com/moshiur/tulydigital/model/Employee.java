@@ -1,16 +1,16 @@
 package com.moshiur.tulydigital.model;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import com.moshiur.tulydigital.id.EmpId;
 import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 
 
+@EqualsAndHashCode(callSuper = true)
 @Entity
 @Data
 @Table(name = "employee")

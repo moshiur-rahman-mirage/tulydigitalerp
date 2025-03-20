@@ -3,12 +3,12 @@ import com.moshiur.tulydigital.id.ReturnHeaderId;
 import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 
 
 import java.time.LocalDate;
 
-import java.time.LocalDateTime;
-
+@EqualsAndHashCode(callSuper = true)
 @Data
 @Entity
 @IdClass(ReturnHeaderId.class)

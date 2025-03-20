@@ -18,20 +18,25 @@ import org.springframework.web.bind.annotation.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @RequestMapping("api/parties")
 @RestController
 public class PartyController extends BaseController<Party, PartyId> {
 
-    @Autowired
-    private PartyRepository repository;
 
-    @Autowired
-    private PartyService service;
+    private final PartyRepository repository;
 
-    @Autowired
-    private ChangeLogService changeLogService;
+
+    private final PartyService service;
+
+
+    private final ChangeLogService changeLogService;
+
+    public PartyController(PartyRepository repository, PartyService service, ChangeLogService changeLogService) {
+        this.repository = repository;
+        this.service = service;
+        this.changeLogService = changeLogService;
+    }
 
     /**
      * Creates a new Party (Supplier or Customer).

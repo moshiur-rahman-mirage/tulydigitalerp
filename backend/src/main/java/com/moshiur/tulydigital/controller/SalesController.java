@@ -26,23 +26,32 @@ import java.util.stream.Collectors;
 @RequestMapping("api/sales")
 public class SalesController extends BaseController<SalesHeader, SalesHeaderId> {
 
-    @Autowired
-    private SalesService salesService;
 
-    @Autowired
-    private SalesRepository headerRepository;
+    private final SalesService salesService;
 
-    @Autowired
-    private SalesDetailRepository detailRepository;
 
-    @Autowired
-    private ProductRepository productRepository;
+    private final SalesRepository headerRepository;
 
-    @Autowired
-    private PartyRepository partyRepository;
 
-    @Autowired
-    private ChangeLogService changeLogService;
+    private final SalesDetailRepository detailRepository;
+
+
+    private final  ProductRepository productRepository;
+
+
+    private final PartyRepository partyRepository;
+
+
+    private final ChangeLogService changeLogService;
+
+    public SalesController(SalesService salesService, SalesRepository headerRepository, SalesDetailRepository detailRepository, ProductRepository productRepository, PartyRepository partyRepository, ChangeLogService changeLogService) {
+        this.salesService = salesService;
+        this.headerRepository = headerRepository;
+        this.detailRepository = detailRepository;
+        this.productRepository = productRepository;
+        this.partyRepository = partyRepository;
+        this.changeLogService = changeLogService;
+    }
 
     /**
      * Creates a new Sales Invoice.
@@ -185,11 +194,11 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
 
 
     private void validateHeader(SalesHeaderRequest salesHeaderRequest){
-        if(salesHeaderRequest.getXwh().equals("") || salesHeaderRequest.getXwh().isEmpty()){
+        if(salesHeaderRequest.getXwh().isEmpty() || salesHeaderRequest.getXwh().isEmpty()){
             throw new IllegalArgumentException("Store is mandatory.");
         } else if (salesHeaderRequest.getXdate().isAfter(LocalDate.now())) {
             throw new IllegalArgumentException("Future Date is not allowed!");
-        } else if (salesHeaderRequest.getXcus().equals("")|| salesHeaderRequest.getXcus().isEmpty()) {
+        } else if (salesHeaderRequest.getXcus().isEmpty() || salesHeaderRequest.getXcus().isEmpty()) {
             throw new IllegalArgumentException("Please select customer to create invoice.");
         }
     }

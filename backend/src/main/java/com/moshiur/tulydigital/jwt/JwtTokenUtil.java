@@ -3,7 +3,6 @@ package com.moshiur.tulydigital.jwt;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
@@ -19,14 +18,15 @@ public class JwtTokenUtil {
 
     // Use proper key type for HS256
     private final SecretKey key = Keys.secretKeyFor(SignatureAlgorithm.HS256);
-    private final long expirationTime = 1000 * 60 * 60 * 10; // 10 hours
 
-    public String generateTokenWithRoles(String username, List<String> roles) {
+    public String generateTokenWithRoles(String username, Long roles) {
         Map<String, Object> claims = Map.of("roles", roles);
         return createToken(claims, username);
     }
 
     private String createToken(Map<String, Object> claims, String subject) {
+        // 10 hours
+        long expirationTime = 1000 * 60 * 60 * 10;
         return Jwts.builder()
                 .claims(claims)
                 .subject(subject)

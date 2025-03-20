@@ -3,12 +3,10 @@ package com.moshiur.tulydigital.license;
 import oshi.SystemInfo;
 import oshi.hardware.ComputerSystem;
 import oshi.hardware.HardwareAbstractionLayer;
-import oshi.hardware.NetworkIF;
 import oshi.hardware.CentralProcessor;
 
 import java.security.MessageDigest;
 import java.util.Base64;
-import java.util.List;
 
 public class HardwareFingerprint {
 
