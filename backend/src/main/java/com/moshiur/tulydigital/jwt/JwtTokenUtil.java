@@ -2,22 +2,42 @@ package com.moshiur.tulydigital.jwt;
 
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
 
 import javax.crypto.SecretKey;
+import java.io.IOException;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
 @Component
-public class JwtTokenUtil {
+public class JwtTokenUtil{
     @Value("${security.enabled:true}")
     private boolean securityEnabled;
 
-    // Use proper key type for HS256
     private final SecretKey key = Keys.secretKeyFor(SignatureAlgorithm.HS256);
+
+
+
+    private String extractToken(HttpServletRequest request) {
+        String bearerToken = request.getHeader("Authorization");
+        if (bearerToken != null && bearerToken.startsWith("Bearer ")) {
+            return bearerToken.substring(7);
+        }
+        return null;
+    }
+
+
 
     public String generateTokenWithRoles(String username, Long roles) {
         Map<String, Object> claims = Map.of("roles", roles);
@@ -40,12 +60,12 @@ public class JwtTokenUtil {
         return securityEnabled ? extractClaim(token, Claims::getSubject) : "Anonymous";
     }
 
-    public List<String> extractRoles(String token) {
+    public Long extractRoles(String token) {
         if (!securityEnabled) {
-            return List.of("ROLE_ANONYMOUS");
+            return 0L;
         }
         Claims claims = extractAllClaims(token);
-        return claims.get("roles", List.class);
+        return claims.get("roles", Long.class);
     }
 
     public boolean validateToken(String token) {

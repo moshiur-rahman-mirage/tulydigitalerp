@@ -4,7 +4,6 @@ import com.moshiur.tulydigital.dto.ProductDTO;
 import com.moshiur.tulydigital.id.ProductId;
 import com.moshiur.tulydigital.jwt.SecurityConfig;
 import com.moshiur.tulydigital.model.Product;
-import com.moshiur.tulydigital.model.User;
 import com.moshiur.tulydigital.abac.AuthorizationService;
 import com.moshiur.tulydigital.repository.ProductRepository;
 import com.moshiur.tulydigital.repository.UserRepository;
@@ -55,13 +54,13 @@ public class ProductController extends BaseController<Product, ProductId> {
 
     @GetMapping("/{zid}/{id}")
     public ResponseEntity<?> getProduct(@PathVariable Integer zid, @PathVariable String id) {
-        User user = userRepository.findByZemail("1001"); // Ensure this correctly fetches the user
+//        User user = userRepository.findByZemail("1001"); // Ensure this correctly fetches the user
+//
+//        if (user == null) {
+//            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
+//        }
 
-        if (user == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
-        }
-
-        if (!authorizationService.hasPermission(user.getRoleid(), "PRODUCTS", "view")) {
+        if (!authorizationService.hasPermission( authorizationService.getCurrentUserRole(), "PRODUCTS", "view")) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Access Denied Because of ABAC");
         }
 
@@ -84,14 +83,14 @@ public class ProductController extends BaseController<Product, ProductId> {
     @CacheEvict(value = "items", allEntries = true)
     public ResponseEntity<String> createItem(@RequestBody ProductDTO products) {
 
-
-        User user = userRepository.findByZemail("1001"); // Ensure this correctly fetches the user
-
-        if (user == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
-        }
-
-        if (!authorizationService.hasPermission(user.getRoleid(), "PRODUCTS", "add")) {
+//
+//        User user = userRepository.findByZemail("1001"); // Ensure this correctly fetches the user
+//
+//        if (user == null) {
+//            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
+//        }
+//
+        if (!authorizationService.hasPermission(authorizationService.getCurrentUserRole(), "PRODUCTS", "add")) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Access Denied Because of ABAC");
         }
 

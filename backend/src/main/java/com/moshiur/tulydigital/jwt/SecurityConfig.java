@@ -1,12 +1,13 @@
 package com.moshiur.tulydigital.jwt;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moshiur.tulydigital.abac.CustomPermissionEvaluator;
 import com.moshiur.tulydigital.model.ApiError;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
+import org.springframework.security.access.PermissionEvaluator;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -45,10 +46,11 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final ObjectMapper objectMapper; // For JSON serialization
-
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter, ObjectMapper objectMapper) {
+    private final CustomPermissionEvaluator customPermissionEvaluator;
+    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter, ObjectMapper objectMapper, CustomPermissionEvaluator customPermissionEvaluator) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.objectMapper = objectMapper;
+        this.customPermissionEvaluator = customPermissionEvaluator;
     }
 
     public static String getCurrentUsername() {
@@ -109,6 +111,11 @@ public class SecurityConfig {
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
         return config.getAuthenticationManager();
+    }
+
+    @Bean
+    public PermissionEvaluator permissionEvaluator() {
+        return customPermissionEvaluator;
     }
 
     @Bean
