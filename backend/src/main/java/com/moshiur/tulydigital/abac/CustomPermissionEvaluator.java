@@ -21,7 +21,7 @@ public class CustomPermissionEvaluator implements PermissionEvaluator {
     public boolean hasPermission(Authentication authentication, Object targetDomainObject, Object permission) {
         if (targetDomainObject instanceof String && permission instanceof String) {
             Long userRole = authorizationService.getCurrentUserRole();
-            return authorizationService.hasPermission(userRole, (String) targetDomainObject, (String) permission);
+            return authorizationService.checkRolePermission(userRole, (String) targetDomainObject, (String) permission);
         }
         return false;
     }

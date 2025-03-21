@@ -11,8 +11,8 @@ import java.util.Collections;
 @Component
 public class SearchValidationAspect {
 
-    @Around("execution(* com.moshiur.tulydigital.controller.*.*(..)) && args(zid, searchText, ..)")
-    public Object validateSearchText(ProceedingJoinPoint joinPoint, int zid, String searchText) throws Throwable {
+    @Around("execution(* com.moshiur.tulydigital.controller.*.*(..)) && args(searchText, ..)")
+    public Object validateSearchText(ProceedingJoinPoint joinPoint, String searchText) throws Throwable {
         if (searchText == null || searchText.trim().length() < 3) {
             return Collections.emptyList();
         }

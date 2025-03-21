@@ -16,6 +16,7 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -60,9 +61,6 @@ public class ProductController extends BaseController<Product, ProductId> {
 //            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
 //        }
 
-        if (!authorizationService.hasPermission( authorizationService.getCurrentUserRole(), "PRODUCTS", "view")) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Access Denied Because of ABAC");
-        }
 
         Product product = productRepository.findByZidAndXitem(zid, id);
         if (product == null) {
@@ -79,20 +77,16 @@ public class ProductController extends BaseController<Product, ProductId> {
      * @param products The request body containing Product details.
      * @return ResponseEntity with the generated Product code or an error message.
      */
+
+    @PreAuthorize("@authorizationService.hasPermission(authentication, 'PRODUCTS', 'add')")
     @PostMapping("/create")
     @CacheEvict(value = "items", allEntries = true)
     public ResponseEntity<String> createItem(@RequestBody ProductDTO products) {
 
-//
-//        User user = userRepository.findByZemail("1001"); // Ensure this correctly fetches the user
-//
-//        if (user == null) {
-//            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
+
+//        if (!authorizationService.hasPermission(authorizationService.getCurrentUserRole(), "PRODUCTS", "add")) {
+//            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Access Denied Because of ABAC");
 //        }
-//
-        if (!authorizationService.hasPermission(authorizationService.getCurrentUserRole(), "PRODUCTS", "add")) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Access Denied Because of ABAC");
-        }
 
 
 
@@ -131,6 +125,7 @@ public class ProductController extends BaseController<Product, ProductId> {
      * @param productDTO The request body containing updated Product details.
      * @return ResponseEntity with the Product code or an error message.
      */
+    @PreAuthorize("@authorizationService.hasPermission(authentication, 'PRODUCTS', 'update')")
     @PostMapping("/update")
     @CacheEvict(value = "items", allEntries = true)
     public ResponseEntity<String> updateItem(@RequestBody ProductDTO productDTO) {
@@ -220,9 +215,12 @@ public class ProductController extends BaseController<Product, ProductId> {
      * @param ascending  Whether to sort in ascending order (default: true).
      * @return A paginated list of filtered Products.
      */
+
+
+    @PreAuthorize("@authorizationService.hasPermission(authentication, 'PRODUCTS', 'view')")
     @GetMapping("/filteredItem/{zid}")
     public Page<ProductDTO> getFilteredItem(
-            @PathVariable int zid,
+            @PathVariable Integer zid,
             @RequestParam Optional<String> xgitem,
             @RequestParam Optional<String> xcatitem,
             @RequestParam Optional<String> xitem,
@@ -230,6 +228,7 @@ public class ProductController extends BaseController<Product, ProductId> {
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "xitem") String sortBy,
             @RequestParam(defaultValue = "true") boolean ascending) {
+
 
         String finalGitem = xgitem.orElse("");
         String finalCatitem = xcatitem.orElse("");

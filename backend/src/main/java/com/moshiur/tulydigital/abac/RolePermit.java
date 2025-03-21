@@ -13,11 +13,12 @@ public class RolePermit {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
     private String resourceName;
-    private Long roleId; // Foreign key managed in DB
+    private Long roleId;
     private boolean canAdd;
     private boolean canUpdate;
     private boolean canDelete;
     private boolean canView;
+    private boolean canViewReport;
 
 
 }

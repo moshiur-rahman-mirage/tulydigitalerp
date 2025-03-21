@@ -10,7 +10,7 @@ import lombok.EqualsAndHashCode;
 @EqualsAndHashCode(callSuper = true)
 @Data
 @Entity
-@Table(name="xusers")
+@Table(name="users")
 @IdClass(XusersId.class)
 public class User extends BaseEntity {
 

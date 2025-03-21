@@ -15,6 +15,10 @@ public class ProductDTO {
     private String xgitem;
     private String xcatitem;
 
+    public ProductDTO() {
+
+    }
+
     public ProductDTO(Integer zid, String xitem, String xdesc, String xunit, String xunitpur, BigDecimal xcfpur, String xgitem, String xcatitem) {
         this.zid = zid;
         this.xitem = xitem;
