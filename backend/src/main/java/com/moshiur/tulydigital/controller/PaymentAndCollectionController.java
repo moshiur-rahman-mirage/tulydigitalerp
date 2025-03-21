@@ -3,12 +3,12 @@ package com.moshiur.tulydigital.controller;
 import com.moshiur.tulydigital.dto.*;
 import com.moshiur.tulydigital.id.PaymentAndCollectionId;
 import com.moshiur.tulydigital.model.*;
+import com.moshiur.tulydigital.model.ApiResponse;
 import com.moshiur.tulydigital.repository.PaymentAndCollectionRepository;
 import com.moshiur.tulydigital.service.CommonService;
 import com.moshiur.tulydigital.service.PaymentAndCollectionService;
 import com.moshiur.tulydigital.service.ChangeLogService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -57,7 +57,7 @@ public class PaymentAndCollectionController extends BaseController<PaymentAndCol
 
         // Validate the amount
         if (dto.getXlineamt() == null || dto.getXlineamt().compareTo(BigDecimal.ZERO) < 0) {
-            return ResponseEntity.badRequest().body(new ApiError("Please enter a valid amount!"));
+            return ResponseEntity.badRequest().body(new ApiResponse(dto.getXtrnnumber(),"Please enter a valid amount!"));
         }
 
         // Generate a unique transaction number
@@ -90,7 +90,7 @@ public class PaymentAndCollectionController extends BaseController<PaymentAndCol
         );
 
         // Return the response
-        ApiResponse response = new ApiResponse(generatedKey, "Created successfully!");
+       ApiResponse response = new ApiResponse(generatedKey, "Created successfully!");
         return ResponseEntity.ok(response);
     }
 
@@ -101,23 +101,24 @@ public class PaymentAndCollectionController extends BaseController<PaymentAndCol
      * @return ResponseEntity with the transaction number or an error message.
      */
     public ResponseEntity<?> updatePaymentAndCollection(@RequestBody PayAndReceieveBalanceDto dto) {
+        String xtrnnumber = dto.getXtrnnumber();
         try {
-            String xtrnnumber = dto.getXtrnnumber();
+
 
             // Validate the transaction number
             if (xtrnnumber == null || xtrnnumber.isEmpty()) {
-                return ResponseEntity.badRequest().body(new ApiError("Transaction number is required for update."));
+                return ResponseEntity.badRequest().body(new ApiResponse(xtrnnumber,"Transaction number is required for update."));
             }
 
             // Fetch the existing record
             PaymentAndCollection existingPayment = repository.findByZidAndXtrnnumber(dto.getZid(), xtrnnumber);
             if (existingPayment == null) {
-                return ResponseEntity.badRequest().body(new ApiError("Transaction number: " + xtrnnumber + " Not found!"));
+                return ResponseEntity.badRequest().body(new ApiResponse(xtrnnumber,"Transaction number: " + xtrnnumber + " Not found!"));
             }
 
             // Validate the amount
             if (dto.getXlineamt() == null || dto.getXlineamt().compareTo(BigDecimal.ZERO) < 0) {
-                return ResponseEntity.badRequest().body(new ApiError("Please enter a valid amount!"));
+                return ResponseEntity.badRequest().body(new ApiResponse(xtrnnumber,"Please enter a valid amount!"));
             }
 
             // Create a new entity object from the DTO
@@ -148,13 +149,13 @@ public class PaymentAndCollectionController extends BaseController<PaymentAndCol
             repository.save(updatedPayment);
 
             // Return the response
-            ApiResponse response = new ApiResponse(xtrnnumber, "Updated successfully!");
+           ApiResponse response = new  ApiResponse(xtrnnumber, "Updated successfully!");
             return ResponseEntity.ok(response);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
         } catch (Exception e) {
             e.printStackTrace();
-            return ResponseEntity.internalServerError().body(new ApiError("An error occurred while updating PaymentAndCollection."));
+            return ResponseEntity.internalServerError().body(new ApiResponse(xtrnnumber,"An error occurred while updating PaymentAndCollection."));
         }
     }
 
@@ -243,7 +244,7 @@ public class PaymentAndCollectionController extends BaseController<PaymentAndCol
 
         if (paymentAndCollection == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(new ApiError("No record found for zid: " + zid + " and collection: " + xtrnnumber));
+                    .body(new ApiResponse(xtrnnumber,"No record found for zid: " + zid + " and collection: " + xtrnnumber));
         }
 
         HeaderResponse response = new HeaderResponse();

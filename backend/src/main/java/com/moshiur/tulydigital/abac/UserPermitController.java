@@ -8,7 +8,7 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/user-permissions")
-public class UserPermissionController {
+public class UserPermitController {
 
     @Autowired
     private UserPermitRepository userPermitRepository;

@@ -2,7 +2,7 @@ package com.moshiur.tulydigital.jwt;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moshiur.tulydigital.abac.CustomPermissionEvaluator;
-import com.moshiur.tulydigital.model.ApiError;
+import com.moshiur.tulydigital.model.ApiResponse;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -80,14 +80,14 @@ public class SecurityConfig {
                             .authenticationEntryPoint((request, response, authException) -> {
                                 response.setContentType("application/json");
                                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                                ApiError apiError = new ApiError("Unauthorized: Authentication required");
-                                response.getWriter().write(objectMapper.writeValueAsString(apiError));
+                                ApiResponse apiResponse = new ApiResponse("","Unauthorized: Authentication required");
+                                response.getWriter().write(objectMapper.writeValueAsString(apiResponse));
                             })
                             .accessDeniedHandler((request, response, accessDeniedException) -> {
                                 response.setContentType("application/json");
                                 response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-                                ApiError apiError = new ApiError("Forbidden: You do not have permission to access this resource");
-                                response.getWriter().write(objectMapper.writeValueAsString(apiError));
+                                ApiResponse apiResponse = new ApiResponse("","Forbidden: You do not have permission to access this resource");
+                                response.getWriter().write(objectMapper.writeValueAsString(apiResponse));
                             })
                     )
                     .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

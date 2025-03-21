@@ -1,18 +1,16 @@
 package com.moshiur.tulydigital.service;
 
-import com.moshiur.tulydigital.dto.ApiResponse;
 import com.moshiur.tulydigital.dto.HeaderRequest;
 import com.moshiur.tulydigital.dto.HeaderResponse;
 import com.moshiur.tulydigital.dto.PayAndReceieveBalanceDto;
 import com.moshiur.tulydigital.id.AdjustmentId;
 import com.moshiur.tulydigital.model.Adjustment;
-import com.moshiur.tulydigital.model.ApiError;
+import com.moshiur.tulydigital.model.ApiResponse;
 
 import com.moshiur.tulydigital.repository.AdjustmentRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -211,15 +209,16 @@ public class AdjustmentService extends CommonServiceImpl<Adjustment, AdjustmentI
      */
     private ResponseEntity<?> validateAdjustmentRequest(PayAndReceieveBalanceDto dto) {
         if (dto.getXlineamt() == null || dto.getXlineamt().compareTo(BigDecimal.ZERO) < 0) {
-            return ResponseEntity.badRequest().body(new ApiError("Please enter a valid amount!"));
+            return ResponseEntity.badRequest().body(new ApiResponse(dto.getXtrnnumber(), "Please enter a valid amount!"));
         }
         if (dto.getXcus() == null || dto.getXcus().isEmpty()) {
-            return ResponseEntity.badRequest().body(new ApiError("Please select a party!"));
+            return ResponseEntity.badRequest().body(new ApiResponse(dto.getXtrnnumber(),"Please select a party!"));
         }
         return null;
     }
 
     public ResponseEntity<?> updateAdjustment(@RequestBody PayAndReceieveBalanceDto dto) {
+        String xtrnnumber = dto.getXtrnnumber();
         try {
             // Validate the request
             ResponseEntity<?> validationResponse = validateAdjustmentRequest(dto);
@@ -228,10 +227,10 @@ public class AdjustmentService extends CommonServiceImpl<Adjustment, AdjustmentI
             }
 
             // Retrieve the existing Adjustment
-            String xtrnnumber = dto.getXtrnnumber();
+
             Adjustment existingAdjustment = repository.findByZidAndXtrnnumber(dto.getZid(), xtrnnumber);
             if (existingAdjustment == null) {
-                return ResponseEntity.badRequest().body(new ApiError("Transaction number: " + xtrnnumber + " Not found!"));
+                return ResponseEntity.badRequest().body(new ApiResponse(dto.getXtrnnumber(),"Transaction number: " + xtrnnumber + " Not found!"));
             }
 
             // Log the old data before updating
@@ -249,11 +248,11 @@ public class AdjustmentService extends CommonServiceImpl<Adjustment, AdjustmentI
             repository.save(existingAdjustment);
 
             // Return success response
-            ApiResponse response = new ApiResponse(xtrnnumber, "Adjustment updated successfully!");
+           ApiResponse response = new ApiResponse(xtrnnumber, "Adjustment updated successfully!");
             return ResponseEntity.ok(response);
         } catch (Exception e) {
             e.printStackTrace();
-            return ResponseEntity.internalServerError().body(new ApiError("An error occurred while updating Adjustment."));
+            return ResponseEntity.internalServerError().body(new ApiResponse(xtrnnumber,"An error occurred while updating Adjustment."));
         }
     }
 

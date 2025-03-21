@@ -18,6 +18,7 @@ public class AuthorizationService {
 
 
     private boolean checkUserPermission(String zemail, String resource, String action) {
+        System.out.println("inside check user permission");
         Optional<UserPermits> userPermit = userPermitRepository.findByZemailAndResourceName(zemail, resource);
         if (userPermit.isPresent()) {
             UserPermits permit = userPermit.get();
@@ -82,14 +83,16 @@ public class AuthorizationService {
 
 
     public boolean checkRolePermission(Long roleId, String resource, String action) {
-        System.out.println("here it came, but don't know will it be called or not");
+        System.out.println("inside check role permission");
         List<RolePermit> permissions = rolePermitRepository.findByRoleId(roleId);
-        System.out.println("It is getting called ");
+        System.out.println("Role id is "+roleId);
+        System.out.println("Permissions is "+permissions);
         for (RolePermit permit : permissions) {
             if (permit.getResourceName().equalsIgnoreCase(resource)) {
                 System.out.println(permit.getResourceName().equalsIgnoreCase(resource));
                 System.out.println("--------");
-                System.out.println(permit.isCanView());
+                System.out.println(action);
+                System.out.println(permit.isCanUpdate());
                 switch (action.toLowerCase()) {
                     case "add":
                         return permit.isCanAdd();

@@ -3,13 +3,11 @@ package com.moshiur.tulydigital.controller;
 import com.moshiur.tulydigital.dto.*;
 import com.moshiur.tulydigital.id.AdjustmentId;
 import com.moshiur.tulydigital.model.Adjustment;
-import com.moshiur.tulydigital.model.ApiError;
+import com.moshiur.tulydigital.model.ApiResponse;
 import com.moshiur.tulydigital.repository.AdjustmentRepository;
 import com.moshiur.tulydigital.service.AdjustmentService;
 import com.moshiur.tulydigital.service.ChangeLogService;
 import com.moshiur.tulydigital.service.CommonService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -150,7 +148,7 @@ public class AdjustmentController extends BaseController<Adjustment, AdjustmentI
 
         if (adjustment == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body(new ApiError("No record found for zid: " + zid + " and adjustment: " + xtrnnumber));
+                    .body(new ApiResponse(xtrnnumber, + zid + " and adjustment: " + xtrnnumber));
         }
 
         // Map the Adjustment entity to a response DTO

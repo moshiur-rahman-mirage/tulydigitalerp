@@ -4,11 +4,11 @@ import com.moshiur.tulydigital.dto.*;
 import com.moshiur.tulydigital.id.ReturnHeaderId;
 import com.moshiur.tulydigital.jwt.SecurityConfig;
 import com.moshiur.tulydigital.model.*;
+import com.moshiur.tulydigital.model.ApiResponse;
 import com.moshiur.tulydigital.repository.*;
 import com.moshiur.tulydigital.service.CommonService;
 import com.moshiur.tulydigital.service.ReturnService;
 import com.moshiur.tulydigital.service.ChangeLogService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -411,9 +411,9 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
 
             String fullErrorMessage = e.getMessage();
             String specificErrorMessage = extractErrorMessageUpToDelimiter(fullErrorMessage, "END_ERROR");
-            ApiError apiError = new ApiError(specificErrorMessage);
+            ApiResponse apiResponse = new ApiResponse(trnnum,specificErrorMessage);
 
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(apiError);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(apiResponse);
         }
     }
 

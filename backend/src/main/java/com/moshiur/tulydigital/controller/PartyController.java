@@ -2,13 +2,12 @@ package com.moshiur.tulydigital.controller;
 
 import com.moshiur.tulydigital.dto.PartyDTO;
 import com.moshiur.tulydigital.id.PartyId;
-import com.moshiur.tulydigital.model.ApiError;
+import com.moshiur.tulydigital.model.ApiResponse;
 import com.moshiur.tulydigital.model.Party;
 import com.moshiur.tulydigital.repository.PartyRepository;
 import com.moshiur.tulydigital.service.PartyService;
 import com.moshiur.tulydigital.service.ChangeLogService;
 import com.moshiur.tulydigital.service.CommonService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
@@ -48,7 +47,7 @@ public class PartyController extends BaseController<Party, PartyId> {
     public ResponseEntity<?> createParty(@RequestBody PartyDTO partyDTO) {
         // Validate the Party type
         if (partyDTO.getXtype() == null || (!partyDTO.getXtype().equals("Supplier") && !partyDTO.getXtype().equals("Customer"))) {
-            return ResponseEntity.badRequest().body(new ApiError("Invalid Party type. Must be 'Supplier' or 'Customer'."));
+            return ResponseEntity.badRequest().body(new ApiResponse(partyDTO.getXcus(), "Invalid Party type. Must be 'Supplier' or 'Customer'."));
         }
 
         // Generate a unique Party code
@@ -86,19 +85,19 @@ public class PartyController extends BaseController<Party, PartyId> {
 
             // Validate the request
             if (xcus == null || xcus.isEmpty()) {
-                return ResponseEntity.badRequest().body(new ApiError("Party Code is required for update."));
+                return ResponseEntity.badRequest().body(new ApiResponse(partyDTO.getXcus(),"Party Code is required for update."));
             }
 
             // Fetch the existing Party
             Party existingParty = repository.findByZidAndXcus(partyDTO.getZid(), xcus);
             if (existingParty == null) {
-                return ResponseEntity.badRequest().body(new ApiError("Party not found."));
+                return ResponseEntity.badRequest().body(new ApiResponse(partyDTO.getXcus(),"Party not found."));
             }
 
             // Check if the new organization name is already in use by another Party
             boolean isXorgUsed = repository.existsByXorgAndXtypeAndZidAndXcusNot(partyDTO.getXorg(), partyDTO.getXtype(), partyDTO.getZid(), xcus);
             if (isXorgUsed) {
-                return ResponseEntity.badRequest().body(new ApiError("The provided organization name is already in use by another party."));
+                return ResponseEntity.badRequest().body(new ApiResponse(partyDTO.getXcus(),"The provided organization name is already in use by another party."));
             }
 
             // Log the old data before updating
@@ -119,7 +118,7 @@ public class PartyController extends BaseController<Party, PartyId> {
             return ResponseEntity.ok(xcus);
         } catch (Exception ex) {
             ex.printStackTrace();
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new ApiError("An error occurred while updating Party."));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new ApiResponse(partyDTO.getXcus(),"An error occurred while updating Party."));
         }
     }
 

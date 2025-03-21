@@ -25,6 +25,8 @@ public interface ProductRepository extends JpaRepository<Product, ProductId> {
 
     boolean existsByZidAndXitem(Integer zid, String xitem);
 
+    void deleteByXitem(String xitem);
+
 
     @Query("SELECT d, i FROM Receivedetail d JOIN Product i ON d.xitem = i.xitem and d.zid=i.zid " +
             "WHERE d.zid = :zid AND d.xgrnnum = :xgrnnum")
@@ -39,5 +41,9 @@ public interface ProductRepository extends JpaRepository<Product, ProductId> {
 
 
     boolean existsByXdescAndZidAndXitemNot(String xdesc, Integer zid, String xitem);
+
+    Product findByXitem(String xitem);
+
+    boolean existsByXdesc(String xdesc);
 }
 

@@ -1,16 +1,14 @@
 package com.moshiur.tulydigital.util;
 
-import com.moshiur.tulydigital.model.ApiError;
+import com.moshiur.tulydigital.model.ApiResponse;
 import org.postgresql.util.PSQLException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.UncategorizedSQLException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import java.nio.file.AccessDeniedException;
 import java.sql.SQLException;
 
 @RestControllerAdvice
@@ -25,11 +23,11 @@ public class GlobalExceptionHandler {
             RuntimeException.class,
             Exception.class
     })
-    public ResponseEntity<ApiError> handleException(Exception ex) {
+    public ResponseEntity<ApiResponse> handleException(Exception ex) {
         HttpStatus status = determineHttpStatus(ex);
         String userFriendlyMessage = generateUserFriendlyMessage(ex);
-        ApiError apiError = new ApiError(userFriendlyMessage);
-        return ResponseEntity.status(status).body(apiError);
+        ApiResponse apiResponse = new ApiResponse("",userFriendlyMessage);
+        return ResponseEntity.status(status).body(apiResponse);
     }
 
     private HttpStatus determineHttpStatus(Exception ex) {

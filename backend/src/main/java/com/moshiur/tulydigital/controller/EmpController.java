@@ -3,13 +3,12 @@ package com.moshiur.tulydigital.controller;
 import com.moshiur.tulydigital.dto.EmployeeDTO;
 import com.moshiur.tulydigital.dto.EmployeeResponseDto;
 import com.moshiur.tulydigital.id.EmpId;
-import com.moshiur.tulydigital.model.ApiError;
+import com.moshiur.tulydigital.model.ApiResponse;
 import com.moshiur.tulydigital.model.Employee;
 import com.moshiur.tulydigital.repository.EmployeeRepository;
 import com.moshiur.tulydigital.service.ChangeLogService;
 import com.moshiur.tulydigital.service.CommonService;
 import com.moshiur.tulydigital.service.EmpService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -142,22 +141,21 @@ public class EmpController extends BaseController<Employee, EmpId> {
      */
     @PutMapping("/update")
     public ResponseEntity<?> updateEmployee(@RequestBody EmployeeDTO employeeDTO) {
+        String xstaff = employeeDTO.getXstaff();
         try {
-            String xstaff = employeeDTO.getXstaff();
-
             // Check if the mobile number or NID is already used by another Employee
             boolean isMobileUsed = repository.existsByZidAndXmobileAndNotThisStaff(employeeDTO.getZid(), employeeDTO.getXmobile(), employeeDTO.getXstaff());
             boolean isNidUsed = repository.existsByZidAndXnidAndNotThisStaff(employeeDTO.getZid(), employeeDTO.getXnid(), employeeDTO.getXstaff());
 
             // Validate the request
             if (xstaff == null || xstaff.isEmpty()) {
-                return ResponseEntity.badRequest().body(new ApiError("Employee ID is required for update."));
+                return ResponseEntity.badRequest().body(new ApiResponse(xstaff,"Employee ID is required for update."));
             } else if (repository.findByZidAndXstaff(employeeDTO.getZid(), xstaff) == null) {
-                return ResponseEntity.badRequest().body(new ApiError("Employee not found."));
+                return ResponseEntity.badRequest().body(new ApiResponse(xstaff,"Employee not found."));
             } else if (isNidUsed) {
-                return ResponseEntity.badRequest().body(new ApiError("The provided NID is already in use by another Employee."));
+                return ResponseEntity.badRequest().body(new ApiResponse(xstaff,"The provided NID is already in use by another Employee."));
             } else if (isMobileUsed) {
-                return ResponseEntity.badRequest().body(new ApiError("The provided Mobile Number is already in use by another Employee."));
+                return ResponseEntity.badRequest().body(new ApiResponse(xstaff,"The provided Mobile Number is already in use by another Employee."));
             }
 
             // Retrieve the existing Employee
@@ -190,7 +188,7 @@ public class EmpController extends BaseController<Employee, EmpId> {
             return ResponseEntity.badRequest().body(ex.getMessage());
         } catch (Exception ex) {
             ex.printStackTrace();
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new ApiError("An error occurred while updating Employee."));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new ApiResponse(xstaff,"An error occurred while updating Employee."));
         }
     }
 
