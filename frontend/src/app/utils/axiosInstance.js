@@ -1,30 +1,17 @@
 import axios from "axios";
 
-// Fallback base URL in case the config is not loaded or fails to load.
-const defaultBaseUrl = "http://localhost:8080/";
-// const defaultBaseUrl = "http://172.20.20.96:8080/";
+// Base URL from environment variable or fallback to localhost
+const defaultBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
 
-// Create the Axios instance immediately with the default base URL.
+// Create the Axios instance immediately with the base URL
 const axiosInstance = axios.create({
   baseURL: defaultBaseUrl,
 });
 
-const configPromise = axios
-  .get("/api/config")
-  .then((response) => {
-    const finalUrl = response.data.apiBaseUrl || defaultBaseUrl;
-    axiosInstance.defaults.baseURL = finalUrl;
-    return finalUrl;
-  })
-  .catch((error) => {
-    console.error("Failed to load config, using default base URL:", error);
-    return defaultBaseUrl;
-  });
-
+// Request interceptor to add token if available
 axiosInstance.interceptors.request.use(
-  async (config) => {
-    await configPromise; // Ensure that the config (and baseURL update) has completed.
-    const token = localStorage.getItem("token");
+  (config) => {
+    const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -36,18 +23,19 @@ axiosInstance.interceptors.request.use(
   }
 );
 
+// Response interceptor for handling common errors
 axiosInstance.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response && error.response.status === 401) {
-      // Handle unauthorized cases (e.g., redirect to login, show a message, etc.)
-      // For example:
-      // window.location.href = '/login';
+      // Optional: redirect to login or show unauthorized message
+      // window.location.href = "/login";
     }
     return Promise.reject(error);
   }
 );
 
+// Helper methods
 axiosInstance.getWithParams = async (url, params = {}) => {
   try {
     const response = await axiosInstance.get(url, { params });
@@ -71,10 +59,7 @@ axiosInstance.postWithBody = async (url, body = {}) => {
 axiosInstance.putWithBody = async (url, body = {}, headers = {}) => {
   try {
     const response = await axiosInstance.put(url, body, {
-      headers: {
-        "Content-Type": "application/json",
-        ...headers,
-      },
+      headers: { "Content-Type": "application/json", ...headers },
     });
     return response.data;
   } catch (error) {
@@ -83,7 +68,6 @@ axiosInstance.putWithBody = async (url, body = {}, headers = {}) => {
   }
 };
 
-// Standardized method for DELETE requests.
 axiosInstance.deleteByUrl = async (url) => {
   try {
     const response = await axiosInstance.delete(url);
@@ -94,5 +78,4 @@ axiosInstance.deleteByUrl = async (url) => {
   }
 };
 
-// Export the Axios instance synchronously. Any file importing this instance will get the same one.
 export default axiosInstance;

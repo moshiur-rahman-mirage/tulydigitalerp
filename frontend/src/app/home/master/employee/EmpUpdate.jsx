@@ -167,7 +167,7 @@ export default function EmpUpdate({ onClose, itemData, itemNumber }) {
         xstaff:createItem,
       }));
 
-      const alertTitle = itemNumber ? "Item Updated" : "Item Created";
+      const alertTitle = itemNumber ? "Entry Updated" : "Entry Created";
       const alertMessage = itemNumber
         ? "Employee updated successfully."
         : `Employee: ${response.data} Created.`;

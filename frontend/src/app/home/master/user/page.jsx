@@ -255,7 +255,21 @@ const User = () => {
     }
   };
 
-  const handleClear = () => {};
+const handleClear = () => {
+  if (window.confirm("Are you sure you want to clear the form?")) {
+    setFormData(prev => ({
+      ...prev,
+     zid: zid,
+    zemail: "",
+    xpassword: "",
+    xrole: "",
+    xwh: "",
+    xstaff: "",
+    zactive: false,
+    }));
+  }
+};
+
 
   const handleDropdownSelect = (fieldName, value) => {
     setFormData((prevState) => ({

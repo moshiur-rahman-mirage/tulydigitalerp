@@ -183,6 +183,9 @@ const [formData, setFormData] = useState(() => ({
               fullWidth
               size="small"
               onChange={(e) => handleInputChange(e, "xname")}
+              InputProps={{
+              readOnly: true,      
+          }}
             />
           </Grid>
 
