@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useRef, useEffect, useLayoutEffect } from "react";
+
 import {
   Box,
   Button,
@@ -15,8 +16,6 @@ import {
   TableRow,
   TableCell,
   Paper,
-  Snackbar,
-  Alert,
 } from "@mui/material";
 
 import { Close as CloseIcon } from "@mui/icons-material";
@@ -26,13 +25,12 @@ import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
 import { handleSearch } from "@/app/utils/handleSearch";
 import axiosInstance from "@/app/utils/axiosInstance";
 import Swal from "sweetalert2";
-import { create } from "@mui/material/styles/createTransitions";
 
 export default function SalesModal({ onClose, salesData, invNumber }) {
-  const [supDropdownOpen, setSupDropdownOpen] = useState("");
+  const [supDropdownOpen, setSupDropdownOpen] = useState(false);
   const id = localStorage.getItem("zid");
   const [dropdownState, setDropdownState] = useState([]); // Track dropdown state per row
-
+const modalRef = useRef(null);
   const [errors, setErrors] = useState({});
   console.log(salesData)
 
@@ -40,7 +38,6 @@ export default function SalesModal({ onClose, salesData, invNumber }) {
   const customerRef = useRef(null);
   const itemRefs = useRef([]);
   const [searchResults, setSearchResults] = useState([]);
-  const [itemDropdownPositions, setItemDropdownPositions] = useState({});
   const today = new Date().toISOString().split("T")[0];
 
   const [formData, setFormData] = useState({
@@ -55,7 +52,7 @@ export default function SalesModal({ onClose, salesData, invNumber }) {
       xdate: today,
       xref: "",
       xnote: "",
-      xtype:"Sales"
+      xtype: "Sales"
     },
     details: [],
   });
@@ -83,12 +80,13 @@ export default function SalesModal({ onClose, salesData, invNumber }) {
         },
         details: salesData.details?.length
           ? salesData.details
-          : [{ xitem: "", xqty: 0, xrate: 0,xsize:"" }],
+          : [{ xitem: "", xqty: 0, xrate: 0, xsize: "" }],
       });
     }
   }, [salesData, invNumber]);
 
   const [itemdropdownPosition, setItemDropdownPosition] = useState({});
+
 
   const cusConfig = [
     { header: "Customer ID", field: "xcus" },
@@ -212,7 +210,7 @@ export default function SalesModal({ onClose, salesData, invNumber }) {
         });
       }
     } catch (err) {
-      
+
       const error = err.response.data.message; // Read error message
       Swal.fire({
         icon: "error",
@@ -224,34 +222,30 @@ export default function SalesModal({ onClose, salesData, invNumber }) {
   };
 
   useLayoutEffect(() => {
-    const handlePositionUpdate = () => {
-      if (customerRef.current) {
-        const triggerRect = customerRef.current.getBoundingClientRect();
-        const parentScrollTop =
-          document.documentElement.scrollTop || document.body.scrollTop;
-        const parentScrollLeft =
-          document.documentElement.scrollLeft || document.body.scrollLeft;
+    const updateDropdownPosition = () => {
+      if (!customerRef.current) return;
+      const inputRect = customerRef.current.getBoundingClientRect();
+      const modalRect = modalRef.current.getBoundingClientRect();
 
-        if (triggerRect) {
-          setDropdownPosition({
-            top: parentScrollTop + triggerRect.bottom - 25,
-            left: parentScrollLeft + triggerRect.left - 180,
-            width: triggerRect.width + 100,
-          });
-        }
-      }
+      setDropdownPosition({
+        top: inputRect.bottom - modalRect.top, // position inside modal
+        left: inputRect.left - modalRect.left,
+        width: inputRect.width,
+      });
+
     };
 
-    handlePositionUpdate();
+    updateDropdownPosition(); // initial
 
-    window.addEventListener("resize", handlePositionUpdate);
-    window.addEventListener("scroll", handlePositionUpdate);
+    window.addEventListener('resize', updateDropdownPosition);
+    window.addEventListener('scroll', updateDropdownPosition);
 
     return () => {
-      window.removeEventListener("resize", handlePositionUpdate);
-      window.removeEventListener("scroll", handlePositionUpdate);
+      window.removeEventListener('resize', updateDropdownPosition);
+      window.removeEventListener('scroll', updateDropdownPosition);
     };
-  }, [formData.heading.xcus]);
+  }, [formData.heading.xcus]); // recalc when user types
+
 
   const calculateDropdownPosition = (ref, index) => {
     if (ref) {
@@ -272,6 +266,10 @@ export default function SalesModal({ onClose, salesData, invNumber }) {
       }));
     }
   };
+
+
+
+
 
   useLayoutEffect(() => {
     window.addEventListener("resize", () => {
@@ -338,15 +336,15 @@ export default function SalesModal({ onClose, salesData, invNumber }) {
       xwh: formData.heading.xwh,
       xcus: formData.heading.xcus,
       xdate: formData.heading.xdate,
-      xtype:"Sales",
+      xtype: "Sales",
       items: formData.details.map((product) => ({
         xitem: product.xitem,
         xqty: product.xqty,
         xrate: product.xrate,
-        xsize:product.xsize
+        xsize: product.xsize
       })),
     });
-console.log(formData)
+    console.log(formData)
     const requestBody = transformFormData(formData);
 
     try {
@@ -382,13 +380,12 @@ console.log(formData)
       console.error("Error during form submission:", error);
 
       if (error.response && error.response.data) {
-        
+
         Swal.fire({
-          icon:"error",
+          icon: "error",
           title: "Error!",
-          text: `${
-            error.response.data.message || "An error occurred."
-          }`,
+          text: `${error.response.data.message || "An error occurred."
+            }`,
           confirmButtonText: "Close",
         });
 
@@ -396,9 +393,9 @@ console.log(formData)
       } else {
 
         Swal.fire({
-          icon:"error",
-          title:"error",
-          text:"Failed to submit the form. Please try again.",
+          icon: "error",
+          title: "error",
+          text: "Failed to submit the form. Please try again.",
         })
 
       }
@@ -461,6 +458,7 @@ console.log(formData)
   return (
     <Modal open={true} onClose={onClose}>
       <Box
+        ref={modalRef}
         sx={{
           position: "absolute",
           top: "50%",
@@ -793,7 +791,7 @@ console.log(formData)
                         />
                       </TableCell>
 
-                      
+
 
 
                       <TableCell sx={{ borderRight: "1px solid #e0e0e0" }}>

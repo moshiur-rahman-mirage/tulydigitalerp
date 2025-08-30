@@ -35,7 +35,21 @@ const DropdownHeader = styled(Box)(({ theme }) => ({
 }));
 
 
-const DropdownListItem = styled(ListItem)(({ theme, odd }) => ({
+// const DropdownListItem = styled(ListItem)(({ theme, odd }) => ({
+//   display: 'flex',
+//   alignItems: 'center',
+//   paddingLeft: theme.spacing(1),
+//   paddingRight: theme.spacing(1),
+//   transition: 'background-color 0.3s ease',
+//   backgroundColor: odd ? theme.palette.grey[50] : theme.palette.common.white,
+//   '&:hover': {
+//     backgroundColor: theme.palette.grey[300],
+//   },
+// }));
+
+const DropdownListItem = styled(ListItem, {
+  shouldForwardProp: (prop) => prop !== 'odd', // don't forward `odd` to DOM
+})(({ theme, odd }) => ({
   display: 'flex',
   alignItems: 'center',
   paddingLeft: theme.spacing(1),
@@ -83,7 +97,7 @@ const Row = memo(({ index, style, data }) => {
 const DynamicDropdown = ({
   isOpen,
   onClose,
-  dropdownPosition = { top: 0, left: 0, width: 400 },
+  dropdownPosition = { top: 0, left: 0, width: 500 },
   data = [],
   headers = [],
   onSelect,
