@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, memo } from 'react';
 import PropTypes from 'prop-types';
-import { Box, Paper, Typography, ListItem, ListItemText } from '@mui/material';
+import { Box, Paper, Typography, ListItem, ListItemText, ListItemButton } from '@mui/material';
 import { FixedSizeList } from 'react-window';
 import { styled } from '@mui/material/styles';
 
@@ -47,7 +47,7 @@ const DropdownHeader = styled(Box)(({ theme }) => ({
 //   },
 // }));
 
-const DropdownListItem = styled(ListItem, {
+const DropdownListItem = styled(ListItemButton, {
   shouldForwardProp: (prop) => prop !== 'odd', // don't forward `odd` to DOM
 })(({ theme, odd }) => ({
   display: 'flex',
@@ -102,7 +102,7 @@ const DynamicDropdown = ({
   headers = [],
   onSelect,
   dropdownHeight = 400,
-  dropdownWidth=600
+  dropdownWidth=500
 }) => {
   const dropdownRef = useRef(null);
 

@@ -30,7 +30,7 @@ export default function CollectionModal({ onClose, trnData, trnNumber }) {
   const [supDropdownOpen, setSupDropdownOpen] = useState("");
   const id = localStorage.getItem("zid");
   const [dropdownState, setDropdownState] = useState([]); // Track dropdown state per row
-
+const modalRef = useRef(null);
   const [errors, setErrors] = useState({});
   console.log(trnData)
   const [alertInfo, setAlertInfo] = useState({
@@ -42,7 +42,6 @@ export default function CollectionModal({ onClose, trnData, trnNumber }) {
   const customerRef = useRef(null);
   const itemRefs = useRef([]);
   const [searchResults, setSearchResults] = useState([]);
-  const [itemDropdownPositions, setItemDropdownPositions] = useState({});
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
 
   const [formData, setFormData] = useState({
@@ -208,35 +207,30 @@ export default function CollectionModal({ onClose, trnData, trnNumber }) {
     }
   };
 
-  useLayoutEffect(() => {
-    const handlePositionUpdate = () => {
-      if (customerRef.current) {
-        const triggerRect = customerRef.current.getBoundingClientRect();
-        const parentScrollTop =
-          document.documentElement.scrollTop || document.body.scrollTop;
-        const parentScrollLeft =
-          document.documentElement.scrollLeft || document.body.scrollLeft;
+ useLayoutEffect(() => {
+    const updateDropdownPosition = () => {
+      if (!customerRef.current) return;
+      const inputRect = customerRef.current.getBoundingClientRect();
+      const modalRect = modalRef.current.getBoundingClientRect();
 
-        if (triggerRect) {
-          setDropdownPosition({
-            top: parentScrollTop + triggerRect.bottom - 25,
-            left: parentScrollLeft + triggerRect.left - 230,
-            width: triggerRect.width + 100,
-          });
-        }
-      }
+      setDropdownPosition({
+        top: inputRect.bottom - modalRect.top, // position inside modal
+        left: inputRect.left - modalRect.left,
+        width: inputRect.width,
+      });
+
     };
 
-    handlePositionUpdate();
+    updateDropdownPosition(); // initial
 
-    window.addEventListener("resize", handlePositionUpdate);
-    window.addEventListener("scroll", handlePositionUpdate);
+    window.addEventListener('resize', updateDropdownPosition);
+    window.addEventListener('scroll', updateDropdownPosition);
 
     return () => {
-      window.removeEventListener("resize", handlePositionUpdate);
-      window.removeEventListener("scroll", handlePositionUpdate);
+      window.removeEventListener('resize', updateDropdownPosition);
+      window.removeEventListener('scroll', updateDropdownPosition);
     };
-  }, [formData.heading.xcus]);
+  }, [formData.heading.xcus]); // recalc when user types
 
   const calculateDropdownPosition = (ref, index) => {
     if (ref) {
@@ -415,6 +409,7 @@ console.log(formData)
   return (
     <Modal open={true} onClose={onClose}>
       <Box
+        ref={modalRef}
         sx={{
           position: "absolute",
           top: "50%",

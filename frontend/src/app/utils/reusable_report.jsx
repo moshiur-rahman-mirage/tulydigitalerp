@@ -132,34 +132,6 @@ const ReusableReport = ({
     [zid, party, partyConfig]
   );
 
-  // const filteredData = useMemo(() => {
-  //   if (!localSearch) return data;
-
-  //   const searchTerm = localSearch.toLowerCase();
-
-  //   return data.filter((record) => {
-  //     // Check header fields
-
-  //     const headerMatch = headerFields?.some((field) => {
-  //       const value = record[field.key];
-  //       return value?.toString().toLowerCase().includes(searchTerm);
-  //     });
-
-  //     const detailMatch = record.details?.some((detail) =>
-
-  //       detailFields?.some((field) => {
-  //         const value = detail[field.key];
-
-  //         return value?.toString().toLowerCase().includes(searchTerm);
-  //       })
-
-  //     );
-
-  //     return headerMatch || detailMatch;
-  //   });
-
-  // }, [data, localSearch, headerFields, detailFields]);
-
   const filteredData = useMemo(() => {
     if (!localSearch) return data;
 
@@ -484,7 +456,7 @@ const FilterControls = ({
         data={searchResults}
         headers={partyConfig.map((config) => config.header)}
         onSelect={handleResultClick}
-        dropdownWidth={800}
+        dropdownWidth={600}
         dropdownHeight={400}
         dropdownPosition={dropdownPosition}
       />

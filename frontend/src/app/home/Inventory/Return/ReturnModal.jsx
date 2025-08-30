@@ -32,7 +32,7 @@ export default function ReturnModal({ onClose, returnData, returnNumber }) {
   const [grnDropdownOpen, setGrnDropdownOpen] = useState("");
   const id = localStorage.getItem("zid");
   const [dropdownState, setDropdownState] = useState([]); // Track dropdown state per row
-
+const modalRef = useRef(null);
   const [errors, setErrors] = useState({});
 
   const [alertInfo, setAlertInfo] = useState({
@@ -240,34 +240,29 @@ export default function ReturnModal({ onClose, returnData, returnNumber }) {
   };
 
   useLayoutEffect(() => {
-    const handlePositionUpdate = () => {
-      if (supplierRef.current) {
-        const triggerRect = supplierRef.current.getBoundingClientRect();
-        const parentScrollTop =
-          document.documentElement.scrollTop || document.body.scrollTop;
-        const parentScrollLeft =
-          document.documentElement.scrollLeft || document.body.scrollLeft;
+    const updateDropdownPosition = () => {
+      if (!supplierRef.current) return;
+      const inputRect = supplierRef.current.getBoundingClientRect();
+      const modalRect = modalRef.current.getBoundingClientRect();
 
-        if (triggerRect) {
-          setDropdownPosition({
-            top: parentScrollTop + triggerRect.bottom - 25,
-            left: parentScrollLeft + triggerRect.left - 250,
-            width: triggerRect.width + 100,
-          });
-        }
-      }
+      setDropdownPosition({
+        top: inputRect.bottom - modalRect.top, // position inside modal
+        left: inputRect.left - modalRect.left,
+        width: inputRect.width,
+      });
+
     };
 
-    handlePositionUpdate();
+    updateDropdownPosition(); // initial
 
-    window.addEventListener("resize", handlePositionUpdate);
-    window.addEventListener("scroll", handlePositionUpdate);
+    window.addEventListener('resize', updateDropdownPosition);
+    window.addEventListener('scroll', updateDropdownPosition);
 
     return () => {
-      window.removeEventListener("resize", handlePositionUpdate);
-      window.removeEventListener("scroll", handlePositionUpdate);
+      window.removeEventListener('resize', updateDropdownPosition);
+      window.removeEventListener('scroll', updateDropdownPosition);
     };
-  }, [formData.heading.xcus]);
+  }, [formData.heading.xcus]); // recalc when user types
 
   const calculateDropdownPosition = (ref, index) => {
     if (ref) {
@@ -471,6 +466,7 @@ export default function ReturnModal({ onClose, returnData, returnNumber }) {
   return (
     <Modal open={true} onClose={onClose}>
       <Box
+         ref={modalRef}
         sx={{
           position: "absolute",
           top: "50%",
@@ -562,7 +558,7 @@ export default function ReturnModal({ onClose, returnData, returnNumber }) {
                 onChange={(e) => {
                   handleChange(e, "heading", "xcus");
                   const query = e.target.value;
-                  const apiSearchUrl = `api/parties/${zid}/search?searchText=${query}&searchFields=xcus,xorg`;
+                  const apiSearchUrl = `api/parties/search/Supplier?query=${query}`;
                   handleSearch(
                     e.target.value,
                     apiSearchUrl,
