@@ -1,7 +1,7 @@
 package com.moshiur.tulydigital.service;
 
 import com.moshiur.tulydigital.dto.XusersDTO;
-import com.moshiur.tulydigital.id.XusersId;
+import com.moshiur.tulydigital.id.UsersId;
 import com.moshiur.tulydigital.model.User;
 import com.moshiur.tulydigital.repository.UserRepository;
 import jakarta.persistence.EntityManager;
@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
-public class XusersService extends CommonServiceImpl<User,XusersId>{
+public class UsersService extends CommonServiceImpl<User, UsersId>{
 
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
@@ -32,8 +32,8 @@ public class XusersService extends CommonServiceImpl<User,XusersId>{
     @PersistenceContext
     private EntityManager entityManager;
 
-    public XusersService(NamedParameterJdbcTemplate jdbcTemplate,
-                         UserRepository repository) { super(jdbcTemplate);
+    public UsersService(NamedParameterJdbcTemplate jdbcTemplate,
+                        UserRepository repository) { super(jdbcTemplate);
         this.repository = repository;
     }
 
@@ -52,13 +52,13 @@ public class XusersService extends CommonServiceImpl<User,XusersId>{
 
 
     @Override
-    public JpaRepository<User, XusersId> getRepository() {
+    public JpaRepository<User, UsersId> getRepository() {
         return repository;
     }
 
     @Override
     protected String getTableName() {
-        return "Xusers";
+        return "Users";
     }
 
     @Override
@@ -71,11 +71,11 @@ public class XusersService extends CommonServiceImpl<User,XusersId>{
         return repository.save(user);
     }
 
-    public Optional<User> findById(XusersId id) {
+    public Optional<User> findById(UsersId id) {
         return repository.findById(id);
     }
 
-    public void deleteById(XusersId id) {
+    public void deleteById(UsersId id) {
         repository.deleteById(id);
     }
     public List<User> findXusers(Integer zid, String zemail) {
@@ -96,10 +96,10 @@ public class XusersService extends CommonServiceImpl<User,XusersId>{
 
     public boolean validateUser(String zemail, String password) {
         // Fetch the user from the database by their zemail (user ID)
-        User user = repository.findByZemail(zemail);
+        User user = repository.findByZemailAndZactive(zemail,"1");
 
         if (user != null) {
-            System.out.println(zemail);
+            
 //            return passwordEncoder.matches(password, xusers.getXpassword());
             return password.equals(user.getXpassword());
 
@@ -111,7 +111,7 @@ public class XusersService extends CommonServiceImpl<User,XusersId>{
 
 
     public User findByZemail(String zemail){
-        return repository.findByZemail(zemail);
+        return repository.findByZemailAndZactive(zemail,"1");
     }
 
 
@@ -123,11 +123,11 @@ public class XusersService extends CommonServiceImpl<User,XusersId>{
         StringBuilder baseQuery = new StringBuilder(
                 "SELECT new com.moshiur.tulydigital.dto.XusersDTO(" +
                         "zid, zemail,xpassword,xstaff,xrole) " +
-                        "FROM Xusers WHERE zid = :zid"
+                        "FROM Users WHERE zid = :zid"
         );
 
         StringBuilder countQuery = new StringBuilder(
-                "SELECT COUNT(1) FROM Xusers WHERE zid = :zid"
+                "SELECT COUNT(1) FROM Users WHERE zid = :zid"
         );
 
 

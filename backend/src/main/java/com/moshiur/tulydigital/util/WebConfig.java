@@ -38,13 +38,13 @@ public class WebConfig implements WebMvcConfigurer {
             String externalPath = "file:" + externalResourcesDir.getAbsolutePath() + "/";
             registry.addResourceHandler("/**")
                     .addResourceLocations(externalPath);
-            System.out.println("Serving static resources from external folder: " + externalPath);
+            
         } else {
             // Fallback to internal static resources
             registry.addResourceHandler("/**")
                     .addResourceLocations("classpath:/static/")
                     .setCachePeriod(0);
-            System.out.println("Serving static resources from inside the JAR.");
+            
         }
     }
 

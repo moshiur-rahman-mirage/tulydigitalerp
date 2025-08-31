@@ -61,7 +61,7 @@ public class CacheConfig {
             Cache cache = cacheManager.getCache(cacheName);
             if (cache != null) {
                 cache.put(key, data); // Store data in the cache
-                System.out.println("Cache '" + cacheName + "' warmed up with key: " + key);
+                
             }
         }
     }

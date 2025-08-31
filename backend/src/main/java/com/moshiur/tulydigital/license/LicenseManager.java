@@ -22,8 +22,8 @@ public class LicenseManager {
     private static final String LICENSE_KEY_FILENAME = "LicenseKey.txt";
 
     public  void checkLicense(String profile,int validity) throws Exception {
-        System.out.println("----------------------------------------------------------");
-        System.out.println("Active Profile: " + profile);
+        
+        
 
         Path licenseKeyPath = Paths.get(licenseFilePath);
         Path licensePath = Paths.get(generatedLicensePath);
@@ -33,7 +33,7 @@ public class LicenseManager {
         } else if ("dev".equalsIgnoreCase(profile)) {
             handleDevelopmentLicense(licenseKeyPath,licensePath, validity);
         } else {
-            System.out.println("Unknown profile: " + profile + ". Exiting.");
+            
             System.exit(1);
         }
     }
@@ -45,33 +45,33 @@ public class LicenseManager {
             if (!LicenseValidator.validate(license)) {
                 throw new Exception("Invalid license");
             }
-            System.out.println("Production mode: License validated successfully.");
+            
         } else {
 //            license path doesn't have license file. so generate a key from hardware info.
             InputStream licenseKeyStream = getClass().getClassLoader().getResourceAsStream(LICENSE_KEY_FILENAME);
             if (licenseKeyStream == null) {
                 generateHardwareKeyFile();
             } else {
-                System.out.println("Production mode: LicenseKey.txt found in classpath.");
-                System.out.println("Please provide a valid 'license.key' file corresponding to this LicenseKey.");
+                
+                
             }
             System.exit(0);
         }
     }
 
     private void handleDevelopmentLicense(Path licenseKeyPath,Path licensePath, int validity) throws Exception {
-        System.out.println("License Path: " + licenseKeyPath);
+        
 
         if (Files.exists(licenseKeyPath)) {
-            System.out.println("License key file found at: " + licenseKeyPath);
+            
             String baseKey = Files.readString(licenseKeyPath, StandardCharsets.UTF_8).trim();
-            System.out.println("License Key Read: " + baseKey);
+            
             String license = LicenseGenerator.generateLicense(baseKey, validity);
             Files.write(licensePath, license.getBytes(StandardCharsets.UTF_8));
 
-            System.out.println("License generated and saved to " + licensePath.toAbsolutePath());
+            
         } else {
-            System.out.println("Dev mode: License file not needed");
+            
         }
     }
 
@@ -81,7 +81,7 @@ public class LicenseManager {
         try (FileWriter writer = new FileWriter(outputFile, StandardCharsets.UTF_8)) {
             writer.write(hardwareKey);
         }
-        System.out.println("Production mode: 'license.key' not found.");
-        System.out.println("Generated LicenseKey.txt from hardware fingerprint. Please send this file to the licensing team.");
+        
+        
     }
 }

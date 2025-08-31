@@ -25,7 +25,7 @@ public class CustomUserDetailsService implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String zemail) throws UsernameNotFoundException {
         // Step 1: Fetch the user from the database using the email (zemail)
-        User user = repository.findByZemail(zemail);
+        User user = repository.findByZemailAndZactive(zemail,"1");
         if (user == null) {
             // If the user is not found, throw an exception
             throw new UsernameNotFoundException("User not found with email: " + zemail);

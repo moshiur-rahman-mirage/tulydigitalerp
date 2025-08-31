@@ -97,7 +97,6 @@ public class EmpService extends CommonServiceImpl<Employee, EmpId> {
         if (profileData.containsKey("xpadd")) {
             employee.setXpadd(profileData.get("xpadd"));
         }
-
         if (profileImage != null && !profileImage.isEmpty()) {
             String imagePath = saveImageToFileServer(profileImage);
             employee.setXfile(imagePath);

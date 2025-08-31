@@ -1,10 +1,11 @@
 package com.moshiur.tulydigital.controller;
 
 import com.moshiur.tulydigital.dto.XusersDTO;
-import com.moshiur.tulydigital.id.XusersId;
+import com.moshiur.tulydigital.id.UsersId;
 import com.moshiur.tulydigital.model.User;
+import com.moshiur.tulydigital.repository.UserRepository;
 import com.moshiur.tulydigital.service.CommonService;
-import com.moshiur.tulydigital.service.XusersService;
+import com.moshiur.tulydigital.service.UsersService;
 import com.moshiur.tulydigital.service.ChangeLogService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -17,56 +18,75 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/users")
-public class XusersController extends BaseController<User, XusersId> {
+public class UsersController extends BaseController<User, UsersId> {
 
-    private final XusersService service;
+    private final UsersService service;
 
     @Autowired
     private ChangeLogService changeLogService;
+    @Autowired
+    private UserRepository userRepository;
 
-    public XusersController(XusersService service) {
+    public UsersController(UsersService service) {
         this.service = service;
     }
 
-    /**
-     * Creates a new user.
-     *
-     * @param user The request body containing user details.
-     * @return ResponseEntity with the created user or an error message.
-     */
+
     @PostMapping
-    public ResponseEntity<?> createXusers(@RequestBody User user) {
-        // Validate the user input
-        if (user.getXstaff() == null || user.getXstaff().isBlank()) {
-            return ResponseEntity.badRequest().body("Validation failed: User ID cannot be blank.");
-        } else if (user.getXpassword() == null || user.getXpassword().isBlank()) {
+    public ResponseEntity<?> upsertUser(@RequestBody User user) {
+        // Basic validations
+        if (user.getXpassword() == null || user.getXpassword().isBlank()) {
             return ResponseEntity.badRequest().body("Validation failed: Password cannot be blank.");
         } else if (user.getXpassword().length() < 4) {
             return ResponseEntity.badRequest().body("Validation failed: Password must be at least 4 characters long.");
+        } else if (user.getZemail() == null || user.getZemail().isBlank()) {
+            return ResponseEntity.badRequest().body("Validation failed: Email cannot be blank.");
         }
 
-        // Encode the password if it is not already encoded
+        // Encode password if not already encoded
         if (!isBcryptEncoded(user.getXpassword())) {
             BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
-            String encodedPassword = passwordEncoder.encode(user.getXpassword());
-            user.setXpassword(encodedPassword);
+            user.setXpassword(passwordEncoder.encode(user.getXpassword()));
         }
 
-        // Save the user
-        User savedUser = service.save(user);
+        // Check if user already exists
+        User existingUser = userRepository.findByZemailAndZactive(user.getZemail(), "1");
 
-        // Log the creation of the user
-        changeLogService.logChanges(
-                "current_user", // Replace with actual user ID
-                "xusers",
-                savedUser.getZemail(),
-                null, // No row for header
-                null, // Old data is null for POST
-                savedUser
-        );
+        if (existingUser != null) {
+            // User exists -> update
+            changeLogService.logChanges(
+                    "current_user",
+                    "users",
+                    user.getZemail(),
+                    null,
+                    existingUser,  // old data
+                    user           // new data
+            );
 
-        return ResponseEntity.ok(savedUser);
+            // Preserve primary key fields
+            user.setZid(existingUser.getZid());
+            user.setZemail(existingUser.getZemail());
+
+            User updatedUser = service.save(user);
+            return ResponseEntity.ok(updatedUser);
+
+        } else {
+            // User does not exist -> create
+            User savedUser = service.save(user);
+
+            changeLogService.logChanges(
+                    "current_user",
+                    "users",
+                    savedUser.getZemail(),
+                    null,
+                    null,       // old data null for creation
+                    savedUser
+            );
+
+            return ResponseEntity.ok(savedUser);
+        }
     }
+
 
     /**
      * Checks if a password is already BCrypt encoded.
@@ -97,13 +117,13 @@ public class XusersController extends BaseController<User, XusersId> {
             return ResponseEntity.badRequest().body("Validation failed: 'User Position' field is required.");
         }
 
-        XusersId id = new XusersId(zid, zemail);
+        UsersId id = new UsersId(zid, zemail);
         return service.findById(id)
                 .map(existingXusers -> {
                     // Log the old data before updating
                     changeLogService.logChanges(
                             "current_user", // Replace with actual user ID
-                            "xusers",
+                            "users",
                             zemail,
                             null, // No row for header
                             existingXusers, // Old data
@@ -135,7 +155,7 @@ public class XusersController extends BaseController<User, XusersId> {
             return ResponseEntity.badRequest().body("New password and confirmation do not match.");
         }
 
-        XusersId id = new XusersId(updatedXusers.getZid(), updatedXusers.getZemail());
+        UsersId id = new UsersId(updatedXusers.getZid(), updatedXusers.getZemail());
 
         BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
         return service.findById(id)
@@ -168,7 +188,7 @@ public class XusersController extends BaseController<User, XusersId> {
     public ResponseEntity<Void> deleteXusers(
             @PathVariable int zid,
             @PathVariable String zemail) {
-        XusersId id = new XusersId(zid, zemail);
+        UsersId id = new UsersId(zid, zemail);
 
         return service.findById(id)
                 .map(existingXusers -> {
@@ -243,7 +263,7 @@ public class XusersController extends BaseController<User, XusersId> {
     }
 
     @Override
-    protected CommonService<User, XusersId> getService() {
+    protected CommonService<User, UsersId> getService() {
         return service;
     }
 

@@ -1,7 +1,7 @@
 package com.moshiur.tulydigital.model;
 
 
-import com.moshiur.tulydigital.id.XusersId;
+import com.moshiur.tulydigital.id.UsersId;
 import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Data;
@@ -11,13 +11,12 @@ import lombok.EqualsAndHashCode;
 @Data
 @Entity
 @Table(name="users")
-@IdClass(XusersId.class)
+@IdClass(UsersId.class)
 public class User extends BaseEntity {
 
     @Id
     @Column(name = "zid", insertable = true, updatable = false)
     private int zid;
-
 
 
     @Id
@@ -41,6 +40,8 @@ public class User extends BaseEntity {
     @Column(name="xwh")
     private String xwh;
 
+    @Column(name="xfile")
+    private String xfile;
 
 
 

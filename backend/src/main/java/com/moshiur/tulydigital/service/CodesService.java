@@ -1,8 +1,8 @@
 package com.moshiur.tulydigital.service;
 
-import com.moshiur.tulydigital.repository.XcodesRepository;
+import com.moshiur.tulydigital.repository.CodesRepository;
 import com.moshiur.tulydigital.model.Codes;
-import com.moshiur.tulydigital.id.XcodesId;
+import com.moshiur.tulydigital.id.CodesId;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -11,11 +11,11 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
-public class XcodesService {
+public class CodesService {
 
-    private final XcodesRepository repository;
+    private final CodesRepository repository;
 
-    public XcodesService(XcodesRepository repository) {
+    public CodesService(CodesRepository repository) {
         this.repository = repository;
     }
 
@@ -29,16 +29,16 @@ public class XcodesService {
 
     @Cacheable(value = "codes", key = "#p0")
     public List<Codes> findByXtype(String xtype){
-        System.out.println(" xtype=" + xtype);
+        
         return repository.findByXtype(xtype);
     }
 
 
-    public Optional<Codes> findById(XcodesId id) {
+    public Optional<Codes> findById(CodesId id) {
         return repository.findById(id);
     }
 
-    public void deleteById(XcodesId id) {
+    public void deleteById(CodesId id) {
         repository.deleteById(id);
     }
 

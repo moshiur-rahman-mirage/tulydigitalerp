@@ -2,21 +2,12 @@ package com.moshiur.tulydigital.jwt;
 
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
-import org.springframework.web.filter.OncePerRequestFilter;
-
 import javax.crypto.SecretKey;
-import java.io.IOException;
+import java.util.Base64;
 import java.util.Date;
-import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
@@ -25,8 +16,8 @@ public class JwtTokenUtil{
     @Value("${security.enabled:true}")
     private boolean securityEnabled;
 
-    private final SecretKey key = Keys.secretKeyFor(SignatureAlgorithm.HS256);
-
+    String base64Key = "r8FzL9v7J2t5B0YhN3kVqW1cP6sD4xMzQ7uAeT9yR1g=";
+    SecretKey key = Keys.hmacShaKeyFor(Base64.getDecoder().decode(base64Key));
 
 
     private String extractToken(HttpServletRequest request) {

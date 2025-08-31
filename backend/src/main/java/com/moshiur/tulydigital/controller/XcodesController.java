@@ -1,9 +1,9 @@
 package com.moshiur.tulydigital.controller;
 
 
-import com.moshiur.tulydigital.id.XcodesId;
+import com.moshiur.tulydigital.id.CodesId;
 import com.moshiur.tulydigital.service.ChangeLogService;
-import com.moshiur.tulydigital.service.XcodesService;
+import com.moshiur.tulydigital.service.CodesService;
 import com.moshiur.tulydigital.model.Codes;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.http.HttpStatus;
@@ -16,12 +16,12 @@ import java.util.List;
 @RequestMapping("/api/xcodes")
 public class XcodesController {
 
-    private final XcodesService service;
+    private final CodesService service;
 
 
     private final ChangeLogService changeLogService;
 
-    public XcodesController(XcodesService service, ChangeLogService changeLogService) {
+    public XcodesController(CodesService service, ChangeLogService changeLogService) {
         this.service = service;
         this.changeLogService = changeLogService;
     }
@@ -42,7 +42,7 @@ public class XcodesController {
 
         changeLogService.logChanges(
                 "current_user", // Replace with actual user ID
-                "xcodes",
+                "codes",
                 codes.getXtype(),
                 codes.getXcode(), // Row number for detail
                 null, // Old data is null for POST
@@ -60,7 +60,7 @@ public class XcodesController {
             @RequestParam String xcode,
             @RequestBody Codes updatedCodes) {
 
-        XcodesId id = new XcodesId(zid, xtype, xcode);
+        CodesId id = new CodesId(zid, xtype, xcode);
         return service.findById(id)
                 .map(existingCodes -> {
                     // Ensure zid, xtype, and xcode remain unchanged
@@ -93,7 +93,7 @@ public class XcodesController {
             String xtype= codes.getXtype();
             String xcode= codes.getXcode();
 
-        XcodesId id = new XcodesId(zid, xtype, xcode);
+        CodesId id = new CodesId(zid, xtype, xcode);
 
         if (service.findById(id).isPresent()) {
             service.deleteById(id);

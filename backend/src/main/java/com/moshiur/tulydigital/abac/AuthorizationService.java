@@ -1,13 +1,15 @@
 package com.moshiur.tulydigital.abac;//package com.moshiur.tulydigital.abac;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
-
+@Slf4j
 @Service
 public class AuthorizationService {
     @Autowired
@@ -15,10 +17,12 @@ public class AuthorizationService {
     @Autowired
     private UserPermitRepository userPermitRepository;
 
+    @Value("${security.enabled:true}") // Default to true if property is not set
+    private boolean securityEnabled;
+
 
 
     private boolean checkUserPermission(String zemail, String resource, String action) {
-        System.out.println("inside check user permission");
         Optional<UserPermits> userPermit = userPermitRepository.findByZemailAndResourceName(zemail, resource);
         if (userPermit.isPresent()) {
             UserPermits permit = userPermit.get();
@@ -38,28 +42,24 @@ public class AuthorizationService {
 
 
     public Long getCurrentUserRole() {
-        System.out.println("getCurrentUserRole() called!");
+        
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
         // Debugging: print the authentication object to check if it's available
-        System.out.println("Authentication: " + authentication);
 
         if (authentication != null && authentication.getPrincipal() != null) {
             // Debugging: print the authorities
-            System.out.println("Authorities: " + authentication.getAuthorities());
 
             return (Long) authentication.getAuthorities().stream()
                     .findFirst()
                     .map(authority -> {
                         // Debugging: print the authority before parsing
-                        System.out.println("Authority: " + authority.getAuthority());
                         return Long.parseLong(authority.getAuthority().replace("ROLE_", ""));
                     })
                     .orElse(null);
         }
 
         // Debugging: print when no role is found or user is not authenticated
-        System.out.println("No authentication or principal found.");
         return null; // Return null if not authenticated or no role found
     }
 
@@ -69,6 +69,9 @@ public class AuthorizationService {
         String zemail = getCurrentUserZemail(authentication);
 
         boolean hasUserPermit = checkUserPermission(zemail, resource, action);
+        if (securityEnabled){
+            return true;
+        }
         if (hasUserPermit) return true;
 
 
@@ -83,16 +86,9 @@ public class AuthorizationService {
 
 
     public boolean checkRolePermission(Long roleId, String resource, String action) {
-        System.out.println("inside check role permission");
         List<RolePermit> permissions = rolePermitRepository.findByRoleId(roleId);
-        System.out.println("Role id is "+roleId);
-        System.out.println("Permissions is "+permissions);
         for (RolePermit permit : permissions) {
             if (permit.getResourceName().equalsIgnoreCase(resource)) {
-                System.out.println(permit.getResourceName().equalsIgnoreCase(resource));
-                System.out.println("--------");
-                System.out.println(action);
-                System.out.println(permit.isCanUpdate());
                 switch (action.toLowerCase()) {
                     case "add":
                         return permit.isCanAdd();

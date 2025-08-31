@@ -6,6 +6,7 @@ import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -16,6 +17,8 @@ import java.time.LocalDateTime;
 @Component
 public class QueryLoggingAspect {
 
+    @Value("${save.audit.log:true}")
+    private boolean saveAuditLog;
 
     private final QueryLogRepository queryLogRepository;
 
@@ -56,7 +59,7 @@ public class QueryLoggingAspect {
             long executionTime = System.currentTimeMillis() - startTime;
 
             // Log only for non-GET requests (or modify this condition as needed)
-            if (!"GET".equals(httpMethod)) {
+            if (!"GET".equals(httpMethod) && saveAuditLog) {
                 String query = joinPoint.getSignature().toShortString();
                 String parameters = getParametersAsString(joinPoint.getArgs());
 

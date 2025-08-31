@@ -62,7 +62,7 @@ public class PaymentAndCollectionController extends BaseController<PaymentAndCol
 
         // Generate a unique transaction number
         String generatedKey = service.generateTransactionNumberWithYear("paymentandcollection", "xtrnnumber", prefix, 6, true);
-        System.out.println(generatedKey);
+        
 
         // Create and save the Payment/Collection record
         PaymentAndCollection collection = new PaymentAndCollection();

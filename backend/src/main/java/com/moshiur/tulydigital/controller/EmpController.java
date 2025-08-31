@@ -69,7 +69,7 @@ public class EmpController extends BaseController<Employee, EmpId> {
     public ResponseEntity<String> createEmp(@RequestBody EmployeeDTO employeeDTO) {
         // Generate a unique Employee ID
         String generatedKey = service.generateTransactionNumber("employee", "xstaff", "1", 3);
-        System.out.println(generatedKey);
+        
 
         // Create an Employee object from the DTO
         Employee employee = new Employee();

@@ -156,10 +156,8 @@ public abstract class BaseController<T, Id> {
     public String updateTable(@RequestBody Map<String, Object> payload) {
         try {
 
-            System.out.println("Payload received in Controller: " + payload);
 
             if (payload == null || !payload.containsKey("tableName") || !payload.containsKey("updates") || !payload.containsKey("whereConditions")) {
-                System.out.println("00");
                 return "Error: Missing required fields (tableName, updates, or whereConditions).";
             }
 
@@ -198,22 +196,13 @@ public abstract class BaseController<T, Id> {
         String wh = confirmTrnDto.getWh();
         String tornum = confirmTrnDto.getTornum();
         String request = confirmTrnDto.getRequest();
-
-        System.out.println("Details:");
-        System.out.println("ZID: " + zid);
-        System.out.println("User: " + user);
-        System.out.println("Position: " + position);
-        System.out.println("Warehouse (WH): " + wh);
-        System.out.println("TORNUM: " + tornum);
-        System.out.println("Request: " + request);
-
         return getService().confirmRequest(zid, user, position, wh, tornum, request);
     }
 
 
     @PostMapping("/approveRequest")
     public String approveRequest(@RequestBody ConfirmTrnDto confirmTrnDto) {
-        System.out.println("Received DTO: " + confirmTrnDto);
+        
         if (confirmTrnDto == null) {
             return "Error: Request body is null";
         }
@@ -231,7 +220,7 @@ public abstract class BaseController<T, Id> {
         }
 
         try {
-            System.out.println("in try");
+            
             return getService().approveRequest(zid, user, position, tornum, 0, status, aprcs);
         } catch (Exception e) {
             return "Error processing request: " + e.getMessage();
@@ -244,10 +233,10 @@ public abstract class BaseController<T, Id> {
             @RequestParam int zid,
             @RequestParam String trnnum
     ) {
-        System.out.println(column);
-        System.out.println(zid);
-        System.out.println(trnnum);
-        System.out.println(getService().isDataPresent(zid, column, trnnum));
+        
+        
+        
+        
         return getService().isDataPresent(zid, column, trnnum);
     }
 }

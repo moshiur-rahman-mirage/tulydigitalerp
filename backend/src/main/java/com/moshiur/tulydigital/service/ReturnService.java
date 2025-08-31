@@ -129,7 +129,7 @@ public class ReturnService extends CommonServiceImpl<Returnheader, ReturnHeaderI
                 "p.zauserid) " +
                 "FROM Returnheader p " +
                 "left JOIN Party s ON p.zid = s.zid AND p.xcus = s.xcus " +
-                "left JOIN Xcodes x ON p.zid = x.zid AND p.xwh = x.xcode AND x.xtype = 'Branch' " +
+                "left JOIN Codes x ON p.zid = x.zid AND p.xwh = x.xcode AND x.xtype = 'Branch' " +
                 "WHERE p.zid = :zid");
 
         // Add conditions dynamically based on parameters

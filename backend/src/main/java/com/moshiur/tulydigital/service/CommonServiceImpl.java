@@ -186,7 +186,7 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
 
         // Construct the final SQL query
         String sql = "SELECT * FROM " + getTableName() + " WHERE " + whereClause;
-        System.out.println("Generated SQL: " + sql);
+        
 
         // Use a mutable map to hold query parameters
         Map<String, Object> params = new HashMap<>();
@@ -201,7 +201,7 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
         // Execute query and handle results
         try {
             List<T> results = getNamedParameterJdbcTemplate().query(sql, params, getRowMapper());
-            System.out.println("Query Results: " + results);
+            
             return results.isEmpty() ? Collections.emptyList() : results;
         } catch (Exception e) {
             e.printStackTrace();
@@ -344,7 +344,7 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
 
 
     public String approveRequest(int zid, String user, String position, String tornum, int ypd, String status, String aprcs) {
-        System.out.println("here in service");
+        
 
         try {
             SimpleJdbcCall jdbcCall = new SimpleJdbcCall(jdbcTemplate)
@@ -372,7 +372,7 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
 
             return "Procedure executed successfully!";
         } catch (Exception e) {
-            System.out.println(e);
+            
             throw new RuntimeException("Error executing procedure: " + e.getMessage(), e);
         }
 
@@ -473,7 +473,7 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
     @Override
     public String generateTransactionNumber(String tableName, String columnName, String prefix, int length) {
         String transactionNumber = "";
-        System.out.println("Starting transaction number generation...");
+        
 
         try {
             String query = String.format("SELECT %s FROM %s WHERE %s LIKE ? ORDER BY %s DESC LIMIT 1", columnName, tableName, columnName, columnName);
@@ -482,7 +482,7 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
 
             // Execute the query
             String latestValue = jdbcTemplate.queryForObject(query, new Object[]{likePattern}, String.class);
-            System.out.println("Latest Value: " + latestValue);
+            
 
             int nextValue = 1; // Default value if no rows are found
 
@@ -499,18 +499,18 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
                 if (matcher.find()) {
                     String numericPart = matcher.group();
                     nextValue = Integer.parseInt(numericPart) + 1; // Increment the numeric part
-                    System.out.println("Extracted Numeric Part: " + numericPart);
-                    System.out.println("Next Value: " + nextValue);
+                    
+                    
                 }
             }
 
             // Format the transaction number
             String formattedNumber = String.format("%0" + length + "d", nextValue);
             transactionNumber = prefix.toUpperCase() + formattedNumber;
-            System.out.println("Generated Transaction Number: " + transactionNumber);
+            
 
         } catch (EmptyResultDataAccessException e) {
-            System.out.println("No rows found. Using default value.");
+            
             int nextValue = 1; // Default value
             String formattedNumber = String.format("%0" + length + "d", nextValue);
             transactionNumber = prefix.toUpperCase() + formattedNumber;
@@ -524,27 +524,27 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
     @Override
     public String generateTransactionNumberWithYear(String tableName, String columnName, String prefix, int length, boolean includeYear) {
         String transactionNumber = "";
-        System.out.println("Starting transaction number generation...");
+        
 
         String yearSuffix = null;
         try {
             // Get the last two digits of the current year (if includeYear is true)
             yearSuffix = includeYear ? String.valueOf(Year.now().getValue()).substring(2) : "";
-            System.out.println("Year Suffix: " + yearSuffix);
+            
 
             // Append the year suffix to the prefix (if includeYear is true)
             String fullPrefix = prefix.toUpperCase() + yearSuffix;
-            System.out.println("Full Prefix: " + fullPrefix);
+            
 
             // Query to find the latest transaction number with the given prefix and year suffix
             String query = String.format("SELECT %s FROM %s WHERE %s LIKE ? ORDER BY %s DESC LIMIT 1", columnName, tableName, columnName, columnName);
             String likePattern = fullPrefix + "%"; // Match values starting with the full prefix
-            System.out.println("Query: " + query);
-            System.out.println("Like Pattern: " + likePattern);
+            
+            
 
             // Execute the query
             String latestValue = jdbcTemplate.queryForObject(query, new Object[]{likePattern}, String.class);
-            System.out.println("Latest Value: " + latestValue);
+            
 
             int nextValue = 1; // Default value if no rows are found
 
@@ -561,18 +561,18 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
                 if (matcher.find()) {
                     String numericPart = matcher.group();
                     nextValue = Integer.parseInt(numericPart) + 1; // Increment the numeric part
-                    System.out.println("Extracted Numeric Part: " + numericPart);
-                    System.out.println("Next Value: " + nextValue);
+                    
+                    
                 }
             }
 
             // Format the transaction number
             String formattedNumber = String.format("%0" + length + "d", nextValue);
             transactionNumber = fullPrefix + formattedNumber;
-            System.out.println("Generated Transaction Number: " + transactionNumber);
+            
 
         } catch (EmptyResultDataAccessException e) {
-            System.out.println("No rows found. Using default value.");
+            
             int nextValue = 1; // Default value
             String formattedNumber = String.format("%0" + length + "d", nextValue);
             transactionNumber = prefix.toUpperCase() + (includeYear ? yearSuffix : "") + formattedNumber;

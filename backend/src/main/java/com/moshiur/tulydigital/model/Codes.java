@@ -1,6 +1,6 @@
 package com.moshiur.tulydigital.model;
 
-import com.moshiur.tulydigital.id.XcodesId;
+import com.moshiur.tulydigital.id.CodesId;
 import com.moshiur.tulydigital.util.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Data;
@@ -11,7 +11,7 @@ import lombok.EqualsAndHashCode;
 @Data
 @Entity
 @Table(name = "codes")
-@IdClass(XcodesId.class)
+@IdClass(CodesId.class)
 public class Codes extends BaseEntity {
 
     @Id

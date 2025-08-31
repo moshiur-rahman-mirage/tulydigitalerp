@@ -32,23 +32,23 @@ public class LicenseValidator {
             Claims claims = jws.getPayload();
             Date expiration = claims.getExpiration();
             if (expiration.before(new Date())) {
-                System.out.println("License expired!");
+                
                 return false;
             }
 
             // 3. Verify hardware fingerprint
             String licensedFingerprint = claims.get("hw", String.class);
             if (licensedFingerprint == null) {
-                System.out.println("Invalid license: No hardware fingerprint found");
+                
                 return false;
             }
 
             String currentFingerprint = HardwareFingerprint.generate();
             if (!currentFingerprint.equals(licensedFingerprint)) {
-                System.out.println("Hardware mismatch detected!");
+                
                 return false;
             }
-            System.out.println("License Validation Complete.");
+            
             return true;
         } catch (Exception e) {
             e.printStackTrace();

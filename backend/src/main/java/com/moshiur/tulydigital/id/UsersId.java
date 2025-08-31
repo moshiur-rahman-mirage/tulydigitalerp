@@ -14,7 +14,7 @@ import java.io.Serializable;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class XusersId implements Serializable {
+public class UsersId implements Serializable {
     private int zid;
     private String zemail;
 

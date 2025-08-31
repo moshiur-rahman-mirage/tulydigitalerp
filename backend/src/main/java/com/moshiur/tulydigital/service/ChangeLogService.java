@@ -5,6 +5,7 @@ import com.moshiur.tulydigital.repository.DatabaseLogRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
 
@@ -22,6 +23,10 @@ public class ChangeLogService {
 
 
     private final DatabaseLogRepository databaseLogRepository;
+
+    @Value("${save.audit.log:true}")
+    private boolean saveAuditLog;
+
 
 
     private final EntityManager entityManager;
@@ -53,16 +58,16 @@ public class ChangeLogService {
             Object newValue = entry.getValue();
             Object oldValue = oldData.get(columnName);
 
-            System.out.println(columnName);
-            System.out.println(newValue);
-            System.out.println(oldValue);
+            
+            
+            
 
             if (EXCLUDED_FIELDS.contains(columnName)) continue;
 
             String normalizedOldValue = normalizeValue(oldValue);
             String normalizedNewValue = normalizeValue(newValue);
 
-            if (!areValuesEqual(normalizedOldValue, normalizedNewValue)) {
+            if (!areValuesEqual(normalizedOldValue, normalizedNewValue) && saveAuditLog) {
                 saveLog(userId, tableName, primaryKeyTrn, primaryKeyRow,
                         columnName, normalizedOldValue, normalizedNewValue);
             }
