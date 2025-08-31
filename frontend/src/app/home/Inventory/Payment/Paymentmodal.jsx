@@ -318,8 +318,8 @@ console.log(formData)
           },
         }
       );
-
-      const createdTrnNumber = response.data.xtrnnumber;
+console.log("here" + response)
+          const createdTrnNumber = response.data.transactionKey;
 
       setFormData((prevFormData) => ({
         ...prevFormData,
@@ -431,7 +431,7 @@ console.log(response)
 
         <form onSubmit={handleSubmit} className=" bg-[#FCFCFC]">
           <Typography variant="h6" mb={2}>
-            Payment Entry
+            Payment Entry 22
           </Typography>
           <Grid container spacing={2} mb={4}>
             <Grid item xs={6}>

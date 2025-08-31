@@ -360,13 +360,13 @@ const modalRef = useRef(null);
         }
       );
 
-      const createdGrnNumber = response.data;
+      const createdTrnNumber = response.data.transactionKey;
 
       setFormData((prevFormData) => ({
         ...prevFormData,
         heading: {
           ...prevFormData.heading,
-          xinvoicenumber: createdGrnNumber,
+          xinvoicenumber: createdTrnNumber,
         },
       }));
 
@@ -482,7 +482,7 @@ const modalRef = useRef(null);
           <CloseIcon />
         </IconButton>
 
-        <form onSubmit={handleSubmit} className=" bg-[#FCFCFC]">
+        <form onSubmit={handleSubmit} className=" bg-[#FCFCFC]" autoComplete="off">
           <Typography variant="h6" mb={2}>
             Sales Return Entry
           </Typography>
@@ -494,6 +494,7 @@ const modalRef = useRef(null);
                 value={formData.heading.xinvoicenumber}
                 fullWidth
                 size="small"
+                 autoComplete="off"
                 onChange={(e) =>
                   handleInputChange(e, "heading", "xinvoicenumber")
                 }

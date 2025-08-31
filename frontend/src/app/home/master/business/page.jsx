@@ -148,7 +148,7 @@ const [formData, setFormData] = useState(() => ({
         overflowY: "auto",
       }}
     >
-      <form onSubmit={handleSubmit} className="bg-[#FCFCFC]">
+      <form onSubmit={handleSubmit} className="bg-[#FCFCFC]" autoComplete="off">
         <Typography variant="h6" mb={2}>
           Business Profile
         </Typography>

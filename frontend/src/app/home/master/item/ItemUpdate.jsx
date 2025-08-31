@@ -8,13 +8,6 @@ import {
   Typography,
   IconButton,
   Grid,
-  TableContainer,
-  Table,
-  TableHead,
-  TableBody,
-  TableRow,
-  TableCell,
-  Paper,
   Snackbar,
   Alert,
 } from "@mui/material";
@@ -120,17 +113,6 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
     setAlertInfo({ ...alertInfo, open: false });
   };
 
-  const handleResultClick = (result) => {
-    setFormData((prevData) => ({
-      ...prevData,
-      heading: {
-        ...prevData.heading,
-        xcus: result.xcus,
-        xcusdesc: result.xorg,
-      },
-    }));
-    setSupDropdownOpen(false);
-  };
 
   const handleDropdownSelect = (fieldName, value) => {
     setFormData((prevState) => ({
@@ -142,15 +124,7 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
     }));
   };
 
-  const handleProductChange = (index, e, field) => {
-    const { value } = e.target;
-    const updatedProducts = [...formData.details];
-    updatedProducts[index][field] = value;
-    setFormData((prevData) => ({
-      ...prevData,
-      details: updatedProducts,
-    }));
-  };
+
 
   useLayoutEffect(() => {
     const handlePositionUpdate = () => {
@@ -246,93 +220,72 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
     }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+const handleSubmit = async (e) => {
+  e.preventDefault();
 
-    if (!validateForm()) {
-      Swal.fire({
-        title: "Validation Error",
-        text: "Please check the form and fill out all required fields.",
-        icon: "error",
-        confirmButtonText: "OK",
-        customClass: {
-          popup: "my-swal-popup",
-        },
-      });
-      return;
-    }
+  if (!validateForm()) {
+    Swal.fire({
+      title: "Validation Error",
+      text: "Please check the form and fill out all required fields.",
+      icon: "error",
+    });
+    return;
+  }
 
-    const transformFormData = (formData) => ({
-      xitem: formData.heading.xitem,
-      zid: localStorage.getItem("zid"),
-      xdesc: formData.heading.xdesc,
-      xunit: formData.heading.xunit,
-      xunitpur: formData.heading.xunitpur,
-      xgitem: formData.heading.xgitem,
-      xcatitem: formData.heading.xcatitem,
-      xcfpur: formData.heading.xcfpur,
-      zauserid: localStorage.getItem("zemail"),
+  const requestBody = {
+    xitem: formData.heading.xitem,
+    zid: localStorage.getItem("zid"),
+    xdesc: formData.heading.xdesc,
+    xunit: formData.heading.xunit,
+    xunitpur: formData.heading.xunitpur,
+    xgitem: formData.heading.xgitem,
+    xcatitem: formData.heading.xcatitem,
+    xcfpur: formData.heading.xcfpur,
+    zauserid: localStorage.getItem("zemail"),
+  };
+
+  try {
+    console.log("Sending request...", requestBody);
+    const response = await axiosInstance.post("/api/items/createOrUpdate", requestBody, {
+      headers: { "Content-Type": "application/json" },
     });
 
-    const requestBody = transformFormData(formData);
+
+    console.log("Full response:", response);
+console.log("response.data:", response.data);
+console.log("response.data.data:", response.data.data);
+console.log("typeof response.data:", typeof response.data);
 
 
-    try {
-      const response = await axiosInstance.post(
-        "/api/items/createOrUpdate",
-        requestBody,
-        {
-          headers: {
-            "Content-Type": "application/json",
-          },
-        }
-      );
+    const createItem = response.data; // <-- must do this
+    console.log("Response from backend:", createItem);
 
-      const createItem = response.data;
+    setFormData((prevFormData) => ({
+      ...prevFormData,
+      heading: {
+        ...prevFormData.heading,
+        xitem: createItem.transactionKey, // extract the key
+      },
+    }));
 
-      setFormData((prevFormData) => ({
-        ...prevFormData,
-        heading: {
-          ...prevFormData.heading,
-          xitem: createItem,
-        },
-      }));
-
-      const alertTitle = itemNumber ? "Item Updated" : "Item Created";
-      const alertMessage = itemNumber
+    Swal.fire({
+      title: itemNumber ? "Item Updated" : "Item Created",
+      text: itemNumber
         ? "The item was updated successfully."
-        : `Product: ${response.data} Created.`;
+        : `Product: ${createItem.transactionKey} Created.`,
+      icon: "success",
+    });
 
-      Swal.fire({
-        title: alertTitle,
-        text: alertMessage,
-        icon: "success",
-        confirmButtonText: "OK",
-        customClass: {
-          popup: "my-swal-popup",
-        },
-      });
+  } catch (error) {
+    console.error("Error during form submission:", error);
+    Swal.fire({
+      title: "Submission Error",
+      text: error.response?.data?.message || "Failed to submit the form.",
+      icon: "error",
+    });
+  }
+};
 
-      setErrors({});
-    } catch (error) {
-      console.error("Error during form submission:", error);
-
-      const errorMessage =
-        error.response && error.response.data
-          ? error.response.data.message || "An error occurred."
-          : "Failed to submit the form. Please try again.";
-
-      Swal.fire({
-        title: "Submission Error",
-        text: errorMessage,
-        icon: "error",
-        confirmButtonText: "OK",
-        customClass: {
-          popup: "my-swal-popup",
-        },
-      });
-    }
-  };
 
   const validateForm = () => {
     const errors = {};
@@ -386,7 +339,7 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
           <CloseIcon />
         </IconButton>
 
-        <form onSubmit={handleSubmit} className=" bg-[#FCFCFC]">
+        <form onSubmit={handleSubmit} className=" bg-[#FCFCFC]" autoComplete="off">
           <Typography variant="h6" mb={2}>
             Item Information Entry
           </Typography>

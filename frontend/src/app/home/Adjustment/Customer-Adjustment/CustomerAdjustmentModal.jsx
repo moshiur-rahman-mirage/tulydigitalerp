@@ -328,7 +328,7 @@ console.log(formData)
         }
       );
 
-      const createdTrnNumber = response.data.xtrnnumber;
+       const createdTrnNumber = response.data.body.transactionKey;
 
       setFormData((prevFormData) => ({
         ...prevFormData,
@@ -408,7 +408,7 @@ console.log(formData)
           <CloseIcon />
         </IconButton>
 
-        <form onSubmit={handleSubmit} className=" bg-[#FCFCFC]">
+        <form onSubmit={handleSubmit} className=" bg-[#FCFCFC]" autoComplete="off">
           <Typography variant="h6" mb={2}>
             Customer Adjustment
           </Typography>

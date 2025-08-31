@@ -197,7 +197,7 @@ const modalRef = useRef(null);
           ...prevFormData,
           heading: {
             ...prevFormData.heading,
-            xstatusgrn: response.data.xstatusgrn,
+            xstatussales: response.data.xstatussales,
           },
         }));
       } else {
@@ -358,12 +358,12 @@ const modalRef = useRef(null);
         }
       );
 
-      const createdGrnNumber = response.data.xtrnnumber;
+     const createdTrnNumber = response.data.transactionKey;
       setFormData((prevFormData) => ({
         ...prevFormData,
         heading: {
           ...prevFormData.heading,
-          xinvoicenumber: createdGrnNumber,
+          xinvoicenumber: createdTrnNumber,
         },
       }));
 
@@ -415,6 +415,8 @@ const modalRef = useRef(null);
       ...prevData,
       details: updatedProducts,
     }));
+  
+    const isConfirmed = formData.heading.xstatussales?.toLowerCase() === "confirmed";
 
     const apiSearchUrl = `api/items/search?query=${query}`;
 
@@ -485,7 +487,7 @@ const modalRef = useRef(null);
           <CloseIcon />
         </IconButton>
 
-        <form onSubmit={handleSubmit} className=" bg-[#FCFCFC]">
+        <form onSubmit={handleSubmit} className=" bg-[#FCFCFC]" autoComplete="off">
           <Typography variant="h6" mb={2}>
             Invoice Entry
           </Typography>
@@ -699,6 +701,7 @@ const modalRef = useRef(null);
                           size="small"
                           value={formData.details[index].xitem || ""}
                           variant="outlined"
+                          autoComplete="off"
                           fullWidth
                           onChange={(e) => handleItemSearch(index, e)}
                           sx={{
@@ -856,7 +859,7 @@ const modalRef = useRef(null);
               type="submit"
               variant="contained"
               color="primary"
-              disabled={formData.heading.xstatusgrn === "confirmed"}
+              disabled={formData.heading.xstatussales === "confirmed"}
               style={{ backgroundColor: "#1976D2", width: "120px" }}
             >
               Save
@@ -865,7 +868,7 @@ const modalRef = useRef(null);
               onClick={handleConfirm}
               variant="contained"
               color="success"
-              disabled={formData.heading.xstatusgrn === "confirmed"}
+              disabled={formData.heading.xstatussales === "confirmed"}
               style={{ backgroundColor: "#388E3C", width: "120px" }}
             >
               Confirm

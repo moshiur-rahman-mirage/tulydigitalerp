@@ -251,7 +251,7 @@ export default function EmpUpdate({ onClose, itemData, itemNumber }) {
           <CloseIcon />
         </IconButton>
 
-        <form onSubmit={handleSubmit} className=" bg-[#FCFCFC]">
+        <form onSubmit={handleSubmit} className=" bg-[#FCFCFC]" autoComplete="off">
           <Typography variant="h6" mb={2}>
             Employee Information Entry
           </Typography>

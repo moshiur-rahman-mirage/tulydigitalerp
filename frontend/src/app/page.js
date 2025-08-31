@@ -38,7 +38,7 @@ export default function LoginForm() {
         localStorage.setItem('token', data.token);
         
         // If you need cookie-based authentication for SSR
-        document.cookie = `token=${data.token}; path=/; secure; samesite=strict`;
+        //document.cookie = `token=${data.token}; path=/; secure; samesite=strict`;
         
         router.push("/home");
       } else {

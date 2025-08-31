@@ -1,11 +1,5 @@
 "use client";
-import React, {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   TextField,
   Box,
@@ -14,20 +8,15 @@ import {
   Button,
   Grid,
   FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
 } from "@mui/material";
 import { useAuth } from "@/app/utils/authProvider";
-import LoadingPage from "@/app/ui/sharedcomponent/LoadingPage";
 import Caption from "@/app/utils/Caption";
 import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
 import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
-import { handleSearch } from "@/app/utils/handleSearch";
-import SortableList from "@/app/ui/components/SortableList";
-import GenericList from "@/app/ui/sharedcomponent/GenericList";
 import Swal from "sweetalert2";
 import axiosInstance from "@/app/utils/axiosInstance";
+import GenericList from "@/app/ui/sharedcomponent/GenericList";
+import { handleSearch } from "@/app/utils/handleSearch";
 
 const User = () => {
   const { authData } = useAuth();
@@ -35,14 +24,10 @@ const User = () => {
 
   const apiUrl = `api/users?zid=${zid}`;
   const [selectedItem, setSelectedItem] = useState(null);
-
   const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0 });
-  const [staffDropdownPosition, setStaffDropdownPosition] = useState({
-    top: 0,
-    left: 0,
-  });
+  const [staffDropdownPosition, setStaffDropdownPosition] = useState({ top: 0, left: 0 });
   const [formData, setFormData] = useState({
-    zid: zid,
+    zid,
     zemail: "",
     xpassword: "",
     xrole: "",
@@ -53,458 +38,212 @@ const User = () => {
   const [searchResults, setSearchResults] = useState([]);
   const [staffResult, setStaffResult] = useState([]);
   const [isDropdownOpen, setDropdownOpen] = useState(false);
-  const [errors, setErrors] = useState({});
   const [isStaffOpen, setStaffOpen] = useState(false);
   const [updateCount, setUpdateCount] = useState(0);
   const triggerRef = useRef(null);
   const staffRef = useRef(null);
 
-  const variant = "outlined";
-  const apiBaseUrl = `api/users/search?zid=${parseInt(
-    zid
-  )}&searchtext={query}`;
-  const apiStaffUrl = `api/employee/common/${parseInt(
-    zid
-  )}/search?searchText={query}&searchFields=xstaff,xname,xmobile`;
   const fieldConfig = [
     { header: "Login ID", field: "zemail" },
     { header: "Store", field: "xwh" },
-    { header: "Role", field: "xrole" },
+    // { header: "Role", field: "xrole" },
     { header: "Employee ID", field: "xstaff" },
   ];
+
   const staffConfig = [
     { header: "Employee ID", field: "xstaff" },
     { header: "Name", field: "xname" },
     { header: "Department", field: "xdeptname" },
   ];
 
-  useLayoutEffect(() => {
-    const handlePositionUpdate = () => {
-      if (triggerRef.current) {
-        const triggerRect = triggerRef.current.getBoundingClientRect();
-        const parentScrollTop =
-          document.documentElement.scrollTop || document.body.scrollTop;
-        const parentScrollLeft =
-          document.documentElement.scrollLeft || document.body.scrollLeft;
-
-        if (triggerRect) {
-          setDropdownPosition({
-            top: parentScrollTop + triggerRect.bottom,
-            left: parentScrollLeft + triggerRect.left,
-            width: triggerRect.width + 300,
-          });
-        }
-      }
-    };
-
-    handlePositionUpdate();
-
-    window.addEventListener("resize", handlePositionUpdate);
-    window.addEventListener("scroll", handlePositionUpdate);
-
-    return () => {
-      window.removeEventListener("resize", handlePositionUpdate);
-      window.removeEventListener("scroll", handlePositionUpdate);
-    };
-  }, [formData.zemail, isDropdownOpen, triggerRef]);
-
-  useLayoutEffect(() => {
-    const handlePositionUpdate = () => {
-      if (staffRef.current) {
-        const staffRect = staffRef.current.getBoundingClientRect();
-        const parentScrollTop =
-          document.documentElement.scrollTop || document.body.scrollTop;
-        const parentScrollLeft =
-          document.documentElement.scrollLeft || document.body.scrollLeft;
-
-        if (staffRect) {
-          setStaffDropdownPosition({
-            top: parentScrollTop + staffRect.bottom,
-            left: parentScrollLeft + staffRect.left,
-            width: staffRect.width + 300,
-          });
-        }
-      }
-    };
-
-    handlePositionUpdate();
-
-    window.addEventListener("resize", handlePositionUpdate);
-    window.addEventListener("scroll", handlePositionUpdate);
-
-    return () => {
-      window.removeEventListener("resize", handlePositionUpdate);
-      window.removeEventListener("scroll", handlePositionUpdate);
-    };
-  }, [formData.xstaff, isDropdownOpen, staffRef]);
-
-  const handleItemSelect = useCallback((item) => {
-    setSelectedItem(item);
-  }, []);
-
-  useEffect(() => {
-    if (selectedItem) {
-      setFormData({
-        ...selectedItem,
+  // Position updates for dropdowns
+  const updateDropdownPosition = (ref, setter) => {
+    if (ref.current) {
+      const rect = ref.current.getBoundingClientRect();
+      const scrollTop = document.documentElement.scrollTop || document.body.scrollTop;
+      const scrollLeft = document.documentElement.scrollLeft || document.body.scrollLeft;
+      setter({
+        top: scrollTop + rect.bottom,
+        left: scrollLeft + rect.left,
+        width: rect.width + 300,
       });
     }
-  }, [selectedItem]);
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => {
-      if (prev[name] !== value) {
-        return { ...prev, [name]: value };
-      }
-      return prev;
-    });
   };
-
-  const handleCheckboxChange = (event) => {
-    const isChecked = event.target.checked;
-    setFormData((prevState) => ({
-      ...prevState,
-      zid: zid,
-      zactive: isChecked ? 1 : 0,
-    }));
-  };
-
-  const handleResultClick = (result) => {
-    setFormData((prev) => ({
+useEffect(() => {
+  if (selectedItem) {
+    setFormData(prev => ({
       ...prev,
-      ...result,
+      ...selectedItem,
       zid,
-      zactive: parseInt(result.zactive) === 1,
+      zactive: parseInt(selectedItem.zactive) === 1,
     }));
+  }
+}, [selectedItem, zid]);
+
+  useLayoutEffect(() => {
+    updateDropdownPosition(triggerRef, setDropdownPosition);
+    const handler = () => updateDropdownPosition(triggerRef, setDropdownPosition);
+    window.addEventListener("resize", handler);
+    window.addEventListener("scroll", handler);
+    return () => {
+      window.removeEventListener("resize", handler);
+      window.removeEventListener("scroll", handler);
+    };
+  }, [formData.zemail, isDropdownOpen]);
+
+  useLayoutEffect(() => {
+    updateDropdownPosition(staffRef, setStaffDropdownPosition);
+    const handler = () => updateDropdownPosition(staffRef, setStaffDropdownPosition);
+    window.addEventListener("resize", handler);
+    window.addEventListener("scroll", handler);
+    return () => {
+      window.removeEventListener("resize", handler);
+      window.removeEventListener("scroll", handler);
+    };
+  }, [formData.xstaff, isDropdownOpen]);
+
+  const handleResultClick = useCallback((result) => {
+    setFormData((prev) => ({ ...prev, ...result, zid, zactive: parseInt(result.zactive) === 1 }));
     setDropdownOpen(false);
-  };
+  }, [zid]);
+
+  const handleStaffClick = useCallback((result) => {
+    setFormData((prev) => ({ ...prev, ...result, zid, zactive: parseInt(result.zactive) === 1 }));
+    setStaffOpen(false);
+  }, [zid]);
+
+  const handleChange = (e) => setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  const handleCheckboxChange = (e) => setFormData((prev) => ({ ...prev, zactive: e.target.checked ? 1 : 0 }));
+
+  const handleDropdownSelect = (fieldName, value) => setFormData((prev) => ({ ...prev, [fieldName]: value }));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log(formData);
     try {
-      const response = await axiosInstance.post("/api/users", formData, {
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-
-      setUpdateCount((prevCount) => prevCount + 1);
-
-      Swal.fire({
-        title: "Process Done",
-        text: "Done",
-        icon: "success",
-        confirmButtonText: "OK",
-        customClass: {
-          popup: "my-swal-popup",
-        },
-      });
-
-      setErrors({});
+      await axiosInstance.post("/api/users", formData, { headers: { "Content-Type": "application/json" } });
+      setUpdateCount((prev) => prev + 1);
+      Swal.fire({ title: "Success", text: "User saved successfully!", icon: "success" });
     } catch (error) {
-      console.error("Error during form submission:", error);
-
-      const errorMessage =
-        error.response && error.response.data
-          ? error.response.data.message || "An error occurred."
-          : "Failed to submit the form. Please try again.";
-
-      Swal.fire({
-        title: "Submission Error",
-        text: errorMessage,
-        icon: "error",
-        confirmButtonText: "OK",
-        customClass: {
-          popup: "my-swal-popup",
-        },
-      });
+      console.log(error)
+      Swal.fire({ title: "Error", text: error?.response?.data || "Submission failed", icon: "error" });
     }
-  };
-
-  const handleStaffClick = (result) => {
-    setFormData((prev) => ({
-      ...prev,
-      ...result,
-      zid,
-      zactive: parseInt(result.zactive) === 1,
-    }));
-    setStaffOpen(false);
   };
 
   const handleDelete = async () => {
+    if (!window.confirm("Are you sure you want to delete this user?")) return;
     try {
-      const response = await axiosInstance.delete(
-        `/api/users/${formData.zid}/${formData.zemail}`,
-        {
-          method: "DELETE",
-        }
-      );
-      setUpdateCount((prevCount) => prevCount + 1);
-
-      if (response.status === 204) {
-        alert("Deleted successfully!");
-      } else if (response.status === 404) {
-        alert("Record not found!");
-      } else {
-        alert("Failed to delete! Something went wrong.");
-      }
+      await axiosInstance.delete(`/api/users/${formData.zid}/${formData.zemail}`);
+      setUpdateCount((prev) => prev + 1);
+      Swal.fire({ title: "Deleted", text: "User deleted successfully", icon: "success" });
     } catch (error) {
-      console.error("Error while deleting:", error);
-      alert("Error occurred while deleting the record.");
+      Swal.fire({ title: "Error", text: "Deletion failed", icon: "error" });
     }
   };
 
-const handleClear = () => {
-  if (window.confirm("Are you sure you want to clear the form?")) {
-    setFormData(prev => ({
-      ...prev,
-     zid: zid,
-    zemail: "",
-    xpassword: "",
-    xrole: "",
-    xwh: "",
-    xstaff: "",
-    zactive: false,
-    }));
-  }
-};
-
-
-  const handleDropdownSelect = (fieldName, value) => {
-    setFormData((prevState) => ({
-      ...prevState,
-      [fieldName]: value,
-    }));
+  const handleClear = () => {
+    if (!window.confirm("Clear the form?")) return;
+    setFormData({ zid, zemail: "", xpassword: "", xwh: "", xstaff: "", zactive: false });
   };
 
   return (
-    <div className="grid grid-cols-12 gap-5">
+    <Box className="grid grid-cols-12 gap-6">
+      {/* Form Section */}
       <Box
         sx={{
           gridColumn: "span 6",
-          borderRadius: "8px",
+          borderRadius: 3,
+          boxShadow: 3,
+          p: 4,
+          bgcolor: "background.paper",
         }}
       >
-        <div className="shadow-lg rounded">
-          <div className="w-full  mx-auto">
-            <Caption title="User Entry" />
-            <Box
-              component="form"
-              sx={{
-                "& > :not(style)": { my: 2 },
-                mx: "auto",
-                gap: 3,
-                borderRadius: 2,
-                bgcolor: "background.paper", // Soft background color
-                boxShadow: 1, // Soft shadow for depth
-                padding: 3, // Added padding to the form container
-                maxWidth: "600px", // Limiting form width for better layout
+        <Caption title="User Entry" sx={{ mb: 2, fontWeight: 600, fontSize: "1.3rem" }} />
+        <Box component="form" onSubmit={handleSubmit} sx={{ display: "grid", gap: 3 }}>
+          {/* Email & Password */}
+          <Box display="grid" gridTemplateColumns="repeat(2, 1fr)" gap={3}>
+            <TextField
+              ref={triggerRef}
+              id="zemail"
+              name="zemail"
+              label="Login ID"
+              size="small"
+              value={formData.zemail}
+              variant="standard"
+              fullWidth
+              onChange={(e) => {
+                handleChange(e);
+                handleSearch(e.target.value, `api/users/search?zid=${parseInt(zid)}&searchtext={query}`, fieldConfig, setSearchResults, setDropdownOpen, triggerRef);
               }}
-              autoComplete="off"
-              onSubmit={handleSubmit}
-            >
-              <Box
-                display="grid"
-                gridTemplateColumns="repeat(2, 1fr)"
-                gap={3}
-                mb={3}
-              >
-                <DynamicDropdown
-                  isOpen={isDropdownOpen}
-                  onClose={() => setDropdownOpen(false)}
-                  triggerRef={triggerRef}
-                  data={searchResults}
-                  dropdownPosition={dropdownPosition}
-                  headers={fieldConfig.map((config) => config.header)}
-                  onSelect={handleResultClick}
-                  dropdownWidth={800}
-                  dropdownHeight={400}
-                />
-                <TextField
-                  ref={triggerRef}
-                  id="zemail"
-                  name="zemail"
-                  label="Login ID"
-                  size="small"
-                  value={formData.zemail || ""}
-                  variant="outlined" // A cleaner and more modern outline variant
-                  fullWidth
-                  onChange={(e) => {
-                    handleChange(e);
-                    handleSearch(
-                      e.target.value,
-                      apiBaseUrl,
-                      fieldConfig,
-                      setSearchResults,
-                      setDropdownOpen,
-                      triggerRef
-                    );
-                  }}
-                  sx={{ gridColumn: "span 1" }}
-                />
+            />
+            <TextField
+              id="xpassword"
+              name="xpassword"
+              label="Password"
+              type="password"
+              size="small"
+              value={formData.xpassword}
+              variant="standard"
+              fullWidth
+              onChange={handleChange}
+            />
+          </Box>
 
-                <TextField
-                  id="xpassword"
-                  name="xpassword"
-                  label="Password"
-                  type="password"
-                  size="small"
-                  value={formData.xpassword || ""}
-                  variant="outlined"
-                  fullWidth
-                  onChange={handleChange}
-                  sx={{ gridColumn: "span 1" }}
-                />
-              </Box>
+          {/* Staff & Store */}
+          <Box display="grid" gridTemplateColumns="repeat(2, 1fr)" gap={3}>
+            <TextField
+              ref={staffRef}
+              id="xstaff"
+              name="xstaff"
+              label="Employee ID"
+              size="small"
+              value={formData.xstaff}
+              variant="standard"
+              fullWidth
+              onChange={(e) => {
+                handleChange(e);
+                handleSearch(e.target.value, `api/employee/common/${parseInt(zid)}/search?searchText={query}&searchFields=xstaff,xname,xmobile`, staffConfig, setStaffResult, setStaffOpen, staffRef, setStaffDropdownPosition);
+              }}
+            />
+            <XcodesDropdown
+              id="xwh"
+              name="xwh"
+             variant="standard"
+              label="Store"
+              size="small"
+              type="Store"
+              apiUrl={`api/users/search?zid=${zid}`}
+              onSelect={(value) => handleDropdownSelect("xwh", value)}
+              value={formData.xwh}
+            />
+          </Box>
 
-              <Box
-                display="grid"
-                gridTemplateColumns="repeat(2, 1fr)"
-                gap={3}
-                mb={3}
-              >
-                <FormControl
-                  fullWidth
-                  size="small"
-                  variant="outlined"
-                  sx={{ gridColumn: "span 1" }}
-                >
-                  <InputLabel id="xrole-label">Role</InputLabel>
-                  <Select
-                    id="xrole"
-                    name="xrole"
-                    labelId="xrole-label"
-                    value={formData.xrole || ""}
-                    onChange={handleChange}
-                    label="Role"
-                  >
-                    <MenuItem value="ADMIN">Admin</MenuItem>
-                    <MenuItem value="USER">User</MenuItem>
-                    <MenuItem value="GUEST">Guest</MenuItem>
-                    
-                  </Select>
-                </FormControl>
-                
-                <XcodesDropdown
-                  id="xwh"
-                  name="xwh"
-                  variant="outlined"
-                  label="Store"
-                  size="small"
-                  type="Store"
-                  apiUrl={apiBaseUrl}
-                  onSelect={(value) => handleDropdownSelect("xwh", value)}
-                  value={formData.xwh || ""}
-                  defaultValue=""
-                />
-              </Box>
+          {/* Active Checkbox */}
+          <FormControlLabel
+            control={<Checkbox checked={!!formData.zactive} onChange={handleCheckboxChange} />}
+            label="Active?"
+          />
 
-              <Box
-                display="grid"
-                gridTemplateColumns="repeat(2, 1fr)"
-                gap={3}
-                mb={3}
-              >
-                <TextField
-                  id="xstaff"
-                  ref={staffRef}
-                  name="xstaff"
-                  label="Employee ID"
-                  size="small"
-                  value={formData.xstaff || ""}
-                  variant="outlined"
-                  fullWidth
-                  onChange={(e) => {
-                    handleChange(e);
-                    handleSearch(
-                      e.target.value,
-                      apiStaffUrl,
-                      staffConfig,
-                      setStaffResult,
-                      setStaffOpen,
-                      staffRef,
-                      setDropdownPosition
-                    );
-                  }}
-                  sx={{ gridColumn: "span 1" }}
-                />
-                <DynamicDropdown
-                  isOpen={isStaffOpen}
-                  onClose={() => setStaffOpen(false)}
-                  triggerRef={staffRef}
-                  dropdownPosition={staffDropdownPosition}
-                  data={staffResult}
-                  headers={staffConfig.map((config) => config.header)}
-                  onSelect={handleStaffClick}
-                  dropdownWidth={800}
-                  dropdownHeight={400}
-                />
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={formData.zactive || false}
-                      onChange={handleCheckboxChange}
-                      name="Activate?"
-                      disableRipple
-                      color="primary"
-                    />
-                  }
-                  label="Active?"
-                  sx={{ gridColumn: "span 1" }}
-                />
-              </Box>
+          {/* Buttons */}
+          <Box display="flex" justifyContent="space-between" mt={2}>
+            <Button type="submit" variant="contained" sx={{ borderRadius: 2, px: 4 }}>Save</Button>
+            <Button variant="contained" color="error" onClick={handleDelete} sx={{ borderRadius: 2, px: 4 }}>Delete</Button>
+            <Button variant="outlined" onClick={handleClear} sx={{ borderRadius: 2, px: 4 }}>Clear</Button>
+          </Box>
+        </Box>
 
-              <Box display="flex" justifyContent="space-between" mt={4}>
-                <Button
-                  type="submit"
-                  variant="contained"
-                  color="primary"
-                  sx={{
-                    borderRadius: "20px", // Rounded corners for a modern look
-                    "&:hover": {
-                      bgcolor: "primary.dark", // Darker shade on hover
-                    },
-                  }}
-                >
-                  Save
-                </Button>
-                <Button
-                  variant="contained"
-                  color="warning"
-                  onClick={handleDelete}
-                  sx={{
-                    borderRadius: "20px",
-                    "&:hover": {
-                      bgcolor: "warning.dark",
-                    },
-                  }}
-                >
-                  Delete
-                </Button>
-                <Button
-                  variant="outlined"
-                  color="secondary"
-                  onClick={handleClear}
-                  sx={{
-                    borderRadius: "20px",
-                    "&:hover": {
-                      bgcolor: "secondary.main",
-                      color: "white", // Change text color on hover
-                    },
-                  }}
-                >
-                  Clear
-                </Button>
-              </Box>
-            </Box>
-          </div>
-        </div>
+        {/* Dynamic Dropdowns */}
+        <DynamicDropdown isOpen={isDropdownOpen} onClose={() => setDropdownOpen(false)} triggerRef={triggerRef} data={searchResults} dropdownPosition={dropdownPosition} headers={fieldConfig.map(f => f.header)} onSelect={handleResultClick} dropdownWidth={800} dropdownHeight={400} />
+        <DynamicDropdown isOpen={isStaffOpen} onClose={() => setStaffOpen(false)} triggerRef={staffRef} data={staffResult} dropdownPosition={staffDropdownPosition} headers={staffConfig.map(f => f.header)} onSelect={handleStaffClick} dropdownWidth={800} dropdownHeight={400} />
       </Box>
+
+      {/* List Section */}
       <Box
         sx={{
           gridColumn: "span 6",
-          borderRadius: "8px",
+          borderRadius: 3,
+          boxShadow: 3,
+          p: 4,
+          bgcolor: "background.paper",
         }}
       >
         <GenericList
@@ -514,17 +253,16 @@ const handleClear = () => {
             { field: "zemail", title: "User ID" },
             { field: "xstaff", title: "Employee ID" },
             { field: "xwh", title: "Store" },
-            { field: "xrole", title: "Role" },
+            // { field: "xrole", title: "Role" },
           ]}
-          onItemSelect={handleItemSelect}
+          onItemSelect={(item) => setSelectedItem(item)}
           onRefresh={updateCount}
-          additionalParams={{ someParam: "value" }}
           captionFont="1rem"
           bodyFont="0.875rem"
           xclass="custom-class"
         />
       </Box>
-    </div>
+    </Box>
   );
 };
 

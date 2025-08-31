@@ -493,7 +493,7 @@ const modalRef = useRef(null);
           <CloseIcon />
         </IconButton>
 
-        <form onSubmit={handleSubmit} className=" bg-[#FCFCFC]">
+        <form onSubmit={handleSubmit} className=" bg-[#FCFCFC]" autoComplete="off">
           <Typography variant="h6" mb={2}>
             Product Return
           </Typography>
@@ -726,6 +726,7 @@ const modalRef = useRef(null);
                           size="small"
                           value={formData.details[index].xitem || ""}
                           variant="outlined"
+                           autoComplete="off"
                           fullWidth
                           onChange={(e) => handleItemSearch(index, e)}
                           sx={{

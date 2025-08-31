@@ -14,11 +14,11 @@ export const AuthProvider = ({ children }) => {
     xstaff: null,
     xname: null,
     xroles: null,
-    xmadd:null,
+    xmadd: null,
     zorg: null,
-    xcontactphone:null,
+    xcontactphone: null,
     zemail: null,
-    imageSrc: null, // Include imageSrc in authData
+    imageSrc: null,
   });
   const [isLoading, setIsLoading] = useState(true);
 
@@ -34,57 +34,30 @@ export const AuthProvider = ({ children }) => {
     const zorg = localStorage.getItem("zorg");
     const zemail = localStorage.getItem("zemail");
     const cachedLogo = localStorage.getItem("logoBase64");
-    const xcontactphone=localStorage.getItem("xcontactphone")
+    const xcontactphone = localStorage.getItem("xcontactphone");
 
-    setAuthData((prev) => ({
-      ...prev,
+    setAuthData({
       token,
       zid,
       xwh,
       xname,
       xstaff,
-      xcontactphone,
-      xroles,
       xmadd,
+      xroles,
       zorg,
       zemail,
+      xcontactphone,
       imageSrc: cachedLogo || null,
-    }));
+    });
     setIsLoading(false);
   }, []);
 
-
-  // Fetch and convert logo when zid changes
-  const fetchAndConvertLogo = useCallback(async (zid) => {
-    try {
-      const response = await axiosInstance.get(`/api/business/${zid}`);
-      const address=response.data.xmadd;
-      console.log("address is "+address)
-      const imageUrl = response.data.imageUrl;
-      const xcontactphone=response.data.xcontactphone;
-      localStorage.setItem("xmadd", address);
-      localStorage.setItem("xcontactphone",xcontactphone);
-      if (imageUrl) {
-        const base64Logo = await convertLogoToBase64(imageUrl, 100, 100);
-        localStorage.setItem("logoBase64", base64Logo); // Cache the logo
-        setAuthData((prev) => ({ ...prev, imageSrc: base64Logo,xmadd:address,xcontactphone:xcontactphone }));
-      }
-    } catch (error) {
-      console.error("Failed to load logo:", error);
-    }
-  }, []);
-
-
-
-  // Inside your authProvider.js or a helper file
-
-  const convertLogoToBase64 = async (url, maxWidth = 100, maxHeight = 100) => {
+  const convertLogoToBase64 = useCallback(async (url, maxWidth = 100, maxHeight = 100) => {
     try {
       const response = await fetch(url);
       const blob = await response.blob();
       const imageBitmap = await createImageBitmap(blob);
 
-      // Calculate the new dimensions while preserving aspect ratio
       let { width, height } = imageBitmap;
       const aspectRatio = width / height;
       if (width > maxWidth) {
@@ -96,46 +69,63 @@ export const AuthProvider = ({ children }) => {
         width = Math.round(height * aspectRatio);
       }
 
-      // Create a canvas to resize the image
       const canvas = document.createElement("canvas");
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext("2d");
       ctx.drawImage(imageBitmap, 0, 0, width, height);
 
-      // Convert the canvas to a Base64 string
       return canvas.toDataURL("image/png");
     } catch (error) {
       console.error("Error converting logo:", error);
       return null;
     }
-  };
+  }, []);
 
+  const fetchAndConvertLogo = useCallback(async (zid) => {
+    try {
+      const response = await axiosInstance.get(`/api/business/${zid}`);
+      const address = response.data.xmadd;
+      const xcontactphone = response.data.xcontactphone;
+      localStorage.setItem("xmadd", address);
+      localStorage.setItem("xcontactphone", xcontactphone);
 
-  // Fetch logo when zid changes
+      if (response.data.imageUrl) {
+        const base64Logo = await convertLogoToBase64(response.data.imageUrl, 100, 100);
+        localStorage.setItem("logoBase64", base64Logo);
+        setAuthData(prev => ({
+          ...prev,
+          imageSrc: base64Logo,
+          xmadd: address,
+          xcontactphone
+        }));
+      }
+    } catch (error) {
+      console.error("Failed to load logo:", error);
+    }
+  }, [convertLogoToBase64]);
+
   useEffect(() => {
     if (authData.zid && !authData.imageSrc) {
       fetchAndConvertLogo(authData.zid);
     }
   }, [authData.zid, authData.imageSrc, fetchAndConvertLogo]);
 
-  // Login function
   const login = useCallback((data) => {
-    const { token, zid, xwh, xstaff, xname, xroles, zorg, zemail,xmadd,xcontactphone } = data;
+    const { token, zid, xwh, xstaff, xname, xroles, zorg, zemail, xmadd, xcontactphone } = data;
     localStorage.setItem("token", token);
     localStorage.setItem("zid", zid);
     localStorage.setItem("xwh", xwh);
     localStorage.setItem("xname", xname);
-    localStorage.setItem("xmadd",xmadd);
+    localStorage.setItem("xmadd", xmadd);
     localStorage.setItem("xstaff", xstaff);
     localStorage.setItem("xroles", xroles);
     localStorage.setItem("zorg", zorg);
     localStorage.setItem("zemail", zemail);
-    localStorage.setItem("xcontactphone",xcontactphone)
-    setAuthData((prev) => ({ ...prev, token, zid, xwh, xstaff, xname, xroles, zorg, zemail,xmadd,xcontactphone }));
+    localStorage.setItem("xcontactphone", xcontactphone);
+    setAuthData({ token, zid, xwh, xstaff, xname, xroles, zorg, zemail, xmadd, xcontactphone });
   }, []);
 
-  // Logout function
   const logout = useCallback(() => {
     localStorage.clear();
     setAuthData({
@@ -147,9 +137,9 @@ export const AuthProvider = ({ children }) => {
       xroles: null,
       zorg: null,
       zemail: null,
-      xmadd:null,
-      imageSrc: null,
-      xcontactphone:null
+      xmadd: null,
+      xcontactphone: null,
+      imageSrc: null
     });
     window.location.href = "/";
   }, []);
@@ -167,23 +157,13 @@ export const AuthProvider = ({ children }) => {
       }
     };
     validateToken();
-    const interval = setInterval(validateToken, 5 * 60 * 1000); // Validate every 5 mins
+    const interval = setInterval(validateToken, 5 * 60 * 1000);
     return () => clearInterval(interval);
   }, [authData.token, logout]);
 
-  // Memoize context value
-  const contextValue = useMemo(
-    () => ({ authData, login, logout }),
-    [authData, login, logout]
-  );
+  const contextValue = useMemo(() => ({ authData, login, logout, isLoading }), [authData, login, logout, isLoading]);
 
-  if (isLoading) {
-    return <div>Loading...</div>;
-  }
+  if (isLoading) return <div>Loading on provider...</div>;
 
-  return (
-    <AuthContext.Provider value={contextValue}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
 };
