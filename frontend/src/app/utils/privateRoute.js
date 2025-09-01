@@ -6,23 +6,25 @@ import { useAuth } from "./authProvider";
 
 const withPrivateRoute = (WrappedComponent) => {
   const HOC = (props) => {
-    const [loading, setLoading] = useState(true);
     const router = useRouter();
-    const { authData } = useAuth();
-    const { token } = authData;
+    const { authData, isLoading } = useAuth();
+    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-      const storedToken = token || localStorage.getItem("token");
-
-      if (!storedToken) {
-        router.replace("/"); // use client-side router for redirect
-      } else {
-        setLoading(false);
+      // Wait until AuthProvider finishes restoring
+      if (!isLoading) {
+        if (!authData?.token) {
+          console.log("[PrivateRoute] No token, redirecting to login...");
+          router.replace("/"); 
+        } else {
+          console.log("[PrivateRoute] Token found, rendering component");
+          setLoading(false);
+        }
       }
-    }, [token, router]);
+    }, [authData, isLoading, router]);
 
-    if (loading) {
-      return <div>Loading...</div>; // fallback until token checked
+    if (loading || isLoading) {
+      return <div>Loading...</div>; // fallback UI until auth check completes
     }
 
     return <WrappedComponent {...props} />;

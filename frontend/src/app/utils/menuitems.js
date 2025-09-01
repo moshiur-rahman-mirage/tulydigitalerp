@@ -31,11 +31,11 @@ export const menuitems = [
   {
     title: "Home",
     icon: <DashboardOutlined />,
-    to: "home"
+    to: "/home"
   },
   {
     title: "Administration",
-    icon: <AdminPanelSettings />, // ✅ Fixed icon assignment
+    icon: <AdminPanelSettings />, 
     submenu: [
       {
         title: "Master Setup",
