@@ -14,6 +14,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
@@ -70,9 +71,11 @@ public class ReturnService extends CommonServiceImpl<Returnheader, ReturnHeaderI
 
     public Returnheader confirmReturn(int zid, String user, String trnnum, LocalDate date, String wh, int trnlength) {
         try {
+            // Call the stored procedure
             String callSql = "CALL return_confirm(?, ?, ?, ?, ?, ?)";
             jdbcTemplate.update(callSql, zid, user, trnnum, date, wh, trnlength);
 
+            // Fetch the updated return header
             String fetchSql = "SELECT xtrnxnum, xstatus FROM returnheader WHERE zid = ? AND xtrnxnum = ?";
             return jdbcTemplate.queryForObject(fetchSql, new Object[]{zid, trnnum}, (rs, rowNum) -> {
                 Returnheader response = new Returnheader();
@@ -81,17 +84,29 @@ public class ReturnService extends CommonServiceImpl<Returnheader, ReturnHeaderI
                 return response;
             });
 
-        } catch (Exception e) {
-            System.err.println("Error executing procedure: " + e.getMessage());
-            e.printStackTrace();
+        } catch (DataAccessException ex) {
+            // Handle database exceptions
+            Throwable root = ex.getRootCause();
+            String pgMessage = root != null ? root.getMessage() : ex.getMessage();
+            String cleanMessage;
+            if (pgMessage != null && pgMessage.contains("ERROR:")) {
+                cleanMessage = pgMessage.substring(pgMessage.indexOf("ERROR:") + 6).trim();
+                cleanMessage = cleanMessage.split("\n")[0]; // remove extra lines
+            } else {
+                cleanMessage = pgMessage;
+            }
+            throw new ReturnConfirmationException("Database error: " + cleanMessage, ex);
 
-            // Extract the error message from the exception
-            String errorMessage = e.getMessage();
+        } catch (IllegalArgumentException ex) {
+            // Handle invalid parameters
+            throw new ReturnConfirmationException("Invalid input: " + ex.getMessage(), ex);
 
-            // Throw a custom exception with the error message
-            throw new ReturnConfirmationException("Error confirming return: " + errorMessage, e);
+        } catch (Exception ex) {
+            // Catch-all for unexpected exceptions
+            throw new ReturnConfirmationException("Unexpected error: " + ex.getMessage(), ex);
         }
     }
+
 
 
 

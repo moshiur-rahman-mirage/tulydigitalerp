@@ -9,10 +9,12 @@ import com.moshiur.tulydigital.model.SalesDetail;
 import com.moshiur.tulydigital.model.SalesHeader;
 import com.moshiur.tulydigital.repository.SalesDetailRepository;
 import com.moshiur.tulydigital.repository.SalesRepository;
+import com.moshiur.tulydigital.util.ReturnConfirmationException;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -143,11 +145,26 @@ public class SalesService extends CommonServiceImpl<SalesHeader, SalesHeaderId> 
             });
 
 
-        } catch (Exception e) {
-            // Log the exception for debugging
-            System.err.println("Error executing procedure: " + e.getMessage());
-            e.printStackTrace();
-            throw new RuntimeException("Error executing procedure: " + e.getMessage(), e);
+        } catch (DataAccessException ex) {
+            // Handle database exceptions
+            Throwable root = ex.getRootCause();
+            String pgMessage = root != null ? root.getMessage() : ex.getMessage();
+            String cleanMessage;
+            if (pgMessage != null && pgMessage.contains("ERROR:")) {
+                cleanMessage = pgMessage.substring(pgMessage.indexOf("ERROR:") + 6).trim();
+                cleanMessage = cleanMessage.split("\n")[0]; // remove extra lines
+            } else {
+                cleanMessage = pgMessage;
+            }
+            throw new ReturnConfirmationException("Database error: " + cleanMessage, ex);
+
+        } catch (IllegalArgumentException ex) {
+            // Handle invalid parameters
+            throw new ReturnConfirmationException("Invalid input: " + ex.getMessage(), ex);
+
+        } catch (Exception ex) {
+            // Catch-all for unexpected exceptions
+            throw new ReturnConfirmationException("Unexpected error: " + ex.getMessage(), ex);
         }
     }
 

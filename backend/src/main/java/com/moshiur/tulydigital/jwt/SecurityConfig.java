@@ -68,27 +68,26 @@ public class SecurityConfig {
             http.csrf(csrf -> csrf.disable())
                     .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                     .authorizeHttpRequests(authz -> authz
-                            .anyRequest().permitAll()
-//                            .requestMatchers(
-//                                    "/",// root page (index)
-//                                    "/index.html",          // main html page
-//                                    "/favicon.ico",         // favicon
-//                                    "/static/**",           // static assets folder (often used in React apps)
-//                                    "/css/**",              // css files
-//                                    "/js/**",               // js files
-//                                    "/images/**",           // images
-//                                    "/_next/**",            // Next.js static chunks and assets
-//                                    "/public/**",           // any public folder you might use
-//                                    "/manifest.json",       // PWA manifest file if you have one
-//                                    "/robots.txt",          // robots file
-//                                    "/api/auth/**",         // your auth APIs, usually open for login/signup
-//                                    "/health/**",           // health checks, if public
-//                                    "/error",
-//                                    "/img/**"// error pages
-//                            ).permitAll()
-//                            .requestMatchers("/api/auth/**", "/public/**", "/status", "/error").permitAll()
-//                            .requestMatchers("/admin/**", "/health/**").hasRole("ADMIN")
-//                            .anyRequest().authenticated()
+                            .requestMatchers(
+                                    "/",// root page (index)
+                                    "/index.html",          // main html page
+                                    "/favicon.ico",         // favicon
+                                    "/static/**",           // static assets folder (often used in React apps)
+                                    "/css/**",              // css files
+                                    "/js/**",               // js files
+                                    "/images/**",           // images
+                                    "/_next/**",            // Next.js static chunks and assets
+                                    "/public/**",           // any public folder you might use
+                                    "/manifest.json",       // PWA manifest file if you have one
+                                    "/robots.txt",          // robots file
+                                    "/api/auth/**",         // your auth APIs, usually open for login/signup
+                                    "/health/**",           // health checks, if public
+                                    "/error",
+                                    "/img/**"
+                            ).permitAll()
+                            .requestMatchers("/api/auth/**", "/public/**", "/status", "/error").permitAll()
+                            .requestMatchers("/admin/**", "/health/**").hasRole("ADMIN")
+                            .anyRequest().authenticated()
                     )
                     .sessionManagement(session -> session
                             .sessionCreationPolicy(SessionCreationPolicy.STATELESS) // Stateless session
