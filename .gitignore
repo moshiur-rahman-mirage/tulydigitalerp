@@ -1,0 +1,59 @@
+# ==========================
+# Root-level / global ignores
+# ==========================
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# ==========================
+# Backend (Gradle + Spring Boot)
+# ==========================
+/backend/build/
+/backend/.gradle/
+/backend/.idea/
+/backend/logs/
+/backend/out/
+/backend/*.iml
+
+# Gradle wrapper caches
+/.gradle/
+/gradle-wrapper.jar
+
+# ==========================
+# Frontend (Next.js / Node)
+# ==========================
+/frontend/.next/
+/frontend/node_modules/
+/frontend/out/
+/frontend/.env
+/frontend/*.log
+/frontend/package-lock.json
+
+# ==========================
+# Nginx
+# ==========================
+/nginx/*.key
+/nginx/*.pem
+
+# ==========================
+# Postgres
+# ==========================
+/postgres/*.backup
+/postgres/*.dump
+
+# ==========================
+# Docker
+# ==========================
+/docker-compose.override.yml
+**/Dockerfile.dev
+
+# ==========================
+# IDEs
+# ==========================
+*.iml
+*.idea/
+*.vscode/
