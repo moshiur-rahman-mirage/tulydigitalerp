@@ -56,6 +56,7 @@ const modalRef = useRef(null);
       xcusdesc: "",
       xwh: "",
       xdate: today,
+      xstatussales:"",
       xref: "",
       xnote: "",
       xtype:"Sales Return"
@@ -83,6 +84,7 @@ const modalRef = useRef(null);
           xdate: salesData.xdate || "",
           xref: salesData.xref || "",
           xnote: salesData.xnote || "",
+          xstatussales:salesData.xstatussales || ""
         },
         details: salesData.details?.length
           ? salesData.details
@@ -205,6 +207,7 @@ const modalRef = useRef(null);
           heading: {
             ...prevFormData.heading,
             xstatusgrn: response.data.xstatusgrn,
+             xstatussales: response.data.xstatussales,
           },
         }));
       } else {
@@ -819,7 +822,7 @@ const modalRef = useRef(null);
               type="submit"
               variant="contained"
               color="primary"
-              disabled={formData.heading.xstatusgrn === "confirmed"}
+              disabled={formData.heading.xstatussales === "Confirmed"}
               style={{ backgroundColor: "#1976D2", width: "120px" }}
             >
               Save
@@ -828,7 +831,7 @@ const modalRef = useRef(null);
               onClick={handleConfirm}
               variant="contained"
               color="success"
-              disabled={formData.heading.xstatusgrn === "confirmed"}
+              disabled={formData.heading.xstatussales === "Confirmed"}
               style={{ backgroundColor: "#388E3C", width: "120px" }}
             >
               Confirm

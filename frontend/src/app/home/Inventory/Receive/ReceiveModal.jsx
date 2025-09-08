@@ -183,6 +183,9 @@ const modalRef = useRef(null);
       len: 8,
     };
 
+
+      
+
     try {
       const response = await axiosInstance.post(
         "/api/receive/confirmGRN",
@@ -210,6 +213,8 @@ const modalRef = useRef(null);
             xstatusgrn: response.data.xstatusgrn,
           },
         }));
+
+        console.log(formData.heading.xstatusgrn)
       } else {
         const error = await response.data.message; // Read error message
         Swal.fire({
@@ -840,7 +845,7 @@ const modalRef = useRef(null);
               type="submit"
               variant="contained"
               color="primary"
-              disabled={formData.heading.xstatusgrn === "confirmed"}
+              disabled={formData.heading.xstatusgrn === "Confirmed"}
               // style={{ backgroundColor: "#1976D2", width: "120px" }}
               sx={{
                 px: 3,
@@ -855,7 +860,7 @@ const modalRef = useRef(null);
               onClick={handleConfirm}
               variant="contained"
               color="success"
-              disabled={formData.heading.xstatusgrn === "confirmed"}
+              disabled={formData.heading.xstatusgrn === "Confirmed"}
               // style={{ backgroundColor: "#388E3C", width: "120px" }}
               sx={{
                 px: 3,
