@@ -1,0 +1,131 @@
+Structure
+
+Volume serial number is A8CB-3688
+D:.
+├───backend
+│   ├───.gradle
+│   │   ├───8.13
+│   │   │   ├───checksums
+│   │   │   ├───executionHistory
+│   │   │   ├───expanded
+│   │   │   ├───fileChanges
+│   │   │   ├───fileHashes
+│   │   │   └───vcsMetadata
+│   │   ├───buildOutputCleanup
+│   │   └───vcs-1
+│   ├───.idea
+│   ├───build
+│   │   ├───classes
+│   │   │   └───java
+│   │   │       └───main
+│   │   │           └───com
+│   │   │               └───moshiur
+│   │   │                   └───tulydigital
+│   │   │                       ├───abac
+│   │   │                       ├───aspect
+│   │   │                       ├───controller
+│   │   │                       ├───dto
+│   │   │                       ├───id
+│   │   │                       ├───jwt
+│   │   │                       ├───license
+│   │   │                       ├───model
+│   │   │                       ├───QueryLog
+│   │   │                       ├───repository
+│   │   │                       │   └───custom
+│   │   │                       ├───service
+│   │   │                       ├───ssenotification
+│   │   │                       └───util
+│   │   ├───generated
+│   │   │   └───sources
+│   │   │       ├───annotationProcessor
+│   │   │       │   └───java
+│   │   │       │       └───main
+│   │   │       └───headers
+│   │   │           └───java
+│   │   │               └───main
+│   │   ├───libs
+│   │   ├───reports
+│   │   │   └───problems
+│   │   ├───resources
+│   │   │   └───main
+│   │   └───tmp
+│   │       ├───bootJar
+│   │       └───compileJava
+│   ├───gradle
+│   │   └───wrapper
+│   ├───logs
+│   └───src
+│       └───main
+│           ├───java
+│           │   └───com
+│           │       └───moshiur
+│           │           └───tulydigital
+│           │               ├───abac
+│           │               ├───aspect
+│           │               ├───controller
+│           │               ├───dto
+│           │               ├───id
+│           │               ├───jwt
+│           │               ├───license
+│           │               ├───model
+│           │               ├───QueryLog
+│           │               ├───repository
+│           │               │   └───custom
+│           │               ├───service
+│           │               ├───ssenotification
+│           │               └───util
+│           └───resources
+├───config
+│   └───pgadmin-servers.json
+├───frontend
+│   ├───.next
+│   │   ├───cache
+│   │   │   └───swc
+│   │   │       └───plugins
+│   │   │           └───v7_windows_x86_64_4.0.0
+│   │   └───diagnostics
+│   ├───public
+│   │   ├───icons
+│   │   └───img
+│   └───src
+│       └───app
+│           ├───home
+│           │   ├───Adjustment
+│           │   │   ├───Customer-Adjustment
+│           │   │   └───Supplier-Adjustment
+│           │   ├───Inventory
+│           │   │   ├───Payment
+│           │   │   ├───Receive
+│           │   │   └───Return
+│           │   ├───master
+│           │   │   ├───business
+│           │   │   ├───codes
+│           │   │   ├───customer
+│           │   │   ├───employee
+│           │   │   ├───item
+│           │   │   ├───supplier
+│           │   │   └───user
+│           │   ├───report
+│           │   │   ├───customerAdjustment
+│           │   │   ├───customerLedger
+│           │   │   ├───dateWisePayment
+│           │   │   ├───dateWisePurchaseReport
+│           │   │   ├───dateWisePurchaseReturn
+│           │   │   ├───dateWiseSales
+│           │   │   ├───dateWiseSalesReturn
+│           │   │   ├───Sales
+│           │   │   ├───supplierAdjustment
+│           │   │   └───supplierLedger
+│           │   └───Sales
+│           │       ├───Collection
+│           │       ├───Invoice-Entry
+│           │       └───Sales-Return
+│           ├───ui
+│           │   ├───breadcrumb
+│           │   ├───components
+│           │   ├───dashboard
+│           │   ├───navbar
+│           │   └───sharedcomponent
+│           └───utils
+├───nginx
+└───postgres
