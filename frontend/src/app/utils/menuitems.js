@@ -50,14 +50,14 @@ export const menuitems = [
           { title: "User", to: "/home/master/user", icon: <Person /> },
         ],
       },
-      {
-        title: "Excel Upload",
-        icon: <UploadFile />,
-        submenu: [
-          { title: "Supplier Balance", to: "/home/excel/supplier", icon: <AccountBalance /> },
-          { title: "Customer Balance", to: "/home/excel/customer", icon: <AccountBalanceWallet /> },
-        ],
-      },
+      // {
+      //   title: "Excel Upload",
+      //   icon: <UploadFile />,
+      //   submenu: [
+      //     { title: "Supplier Balance", to: "/home/excel/supplier", icon: <AccountBalance /> },
+      //     { title: "Customer Balance", to: "/home/excel/customer", icon: <AccountBalanceWallet /> },
+      //   ],
+      // },
     ],
   },
   {

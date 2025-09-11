@@ -197,8 +197,8 @@ const modalRef = useRef(null);
         }
       );
 
-      console.log(response);
-      if (response.status == "200") {
+      console.log(response.data);
+      if (response.status == 200) {
         Swal.fire({
           icon: "success",
           title: "Success!",
@@ -210,7 +210,7 @@ const modalRef = useRef(null);
           ...prevFormData,
           heading: {
             ...prevFormData.heading,
-            xstatusgrn: response.data.xstatusgrn,
+              xstatusgrn: response.data.xstatusgrn?.trim().toLowerCase(),
           },
         }));
 
@@ -235,6 +235,11 @@ const modalRef = useRef(null);
       });
     }
   };
+
+  useEffect(() => {
+  console.log("Updated status:", formData.heading.xstatusgrn);
+}, [formData.heading.xstatusgrn]);
+
 
   useLayoutEffect(() => {
     const updateDropdownPosition = () => {
@@ -490,7 +495,7 @@ const modalRef = useRef(null);
 
         <form onSubmit={handleSubmit} className=" bg-[#FCFCFC]" autoComplete="off">
           <Typography variant="h6" mb={2}>
-            Product Receive
+            Product Receive 66
           </Typography>
           <Grid container spacing={2} mb={4}>
             <Grid item xs={6}>
@@ -845,7 +850,7 @@ const modalRef = useRef(null);
               type="submit"
               variant="contained"
               color="primary"
-              disabled={formData.heading.xstatusgrn === "Confirmed"}
+              disabled={formData.heading.xstatusgrn?.trim().toLowerCase() === "confirmed"}
               // style={{ backgroundColor: "#1976D2", width: "120px" }}
               sx={{
                 px: 3,
@@ -860,7 +865,7 @@ const modalRef = useRef(null);
               onClick={handleConfirm}
               variant="contained"
               color="success"
-              disabled={formData.heading.xstatusgrn === "Confirmed"}
+               disabled={formData.heading.xstatusgrn?.trim().toLowerCase() === "confirmed"}
               // style={{ backgroundColor: "#388E3C", width: "120px" }}
               sx={{
                 px: 3,

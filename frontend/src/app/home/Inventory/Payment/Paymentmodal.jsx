@@ -431,7 +431,7 @@ console.log(response)
 
         <form onSubmit={handleSubmit} className=" bg-[#FCFCFC]">
           <Typography variant="h6" mb={2}>
-            Payment Entry 22
+            Payment Entry
           </Typography>
           <Grid container spacing={2} mb={4}>
             <Grid item xs={6}>

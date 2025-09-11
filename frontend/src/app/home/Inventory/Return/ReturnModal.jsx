@@ -860,6 +860,7 @@ const modalRef = useRef(null);
               variant="contained"
               color="primary"
               style={{ backgroundColor: "#1976D2", width: "120px" }}
+               disabled={formData.heading.xstatus?.trim().toLowerCase() === "confirmed"}
             >
               Save
             </Button>
@@ -868,6 +869,7 @@ const modalRef = useRef(null);
               variant="contained"
               color="success"
               style={{ backgroundColor: "#388E3C", width: "120px" }}
+               disabled={formData.heading.xstatus?.trim().toLowerCase() === "confirmed"}
             >
               Confirm
             </Button>
