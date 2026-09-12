@@ -1,5 +1,5 @@
 import '@/app/ui/global.css';
-import { inter } from '@/app/ui/fonts';
+import { ibmPlexSans, ibmPlexMono } from '@/app/ui/fonts';
 import Breadcrumbs from './ui/breadcrumb/breadcrumb';
 import { AuthProvider } from './utils/authProvider';
   // Import your AuthProvider
@@ -7,7 +7,7 @@ import { AuthProvider } from './utils/authProvider';
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body className={`${inter.className} antialised`}>
+      <body className={`${ibmPlexSans.className} ${ibmPlexMono.variable} antialised`}>
         {/* Wrap the children with AuthProvider */}
         <AuthProvider>
           {children}

@@ -5,10 +5,10 @@ WORKDIR /workspace/backend
 
 COPY backend/gradlew backend/settings.gradle backend/build.gradle ./
 COPY backend/gradle ./gradle
-RUN sed -i 's/\r$//' gradlew && chmod +x gradlew && ./gradlew dependencies --no-daemon
+RUN gradle dependencies --no-daemon
 
 COPY backend ./
-RUN sed -i 's/\r$//' gradlew && chmod +x gradlew && ./gradlew bootJar --no-daemon -x test
+RUN gradle bootJar --no-daemon -x test
 
 FROM eclipse-temurin:17-jre-alpine AS backend
 WORKDIR /app

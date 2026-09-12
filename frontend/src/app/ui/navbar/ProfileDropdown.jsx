@@ -148,9 +148,7 @@ const ProfileDropdown = () => {
       await axiosInstance.patch(
         "/api/employee/update-profile",
         formDataToSend,
-        {
-          headers: { "Content-Type": "multipart/form-data" },
-        }
+        { headers: { Accept: "application/json" } }
       );
       Swal.fire({
         title: "Success!",

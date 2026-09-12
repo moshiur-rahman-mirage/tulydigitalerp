@@ -3,7 +3,6 @@ import React, { useState, useRef, useEffect, useLayoutEffect } from "react";
 import {
   Box,
   Button,
-  Modal,
   TextField,
   Typography,
   IconButton,
@@ -21,6 +20,7 @@ import {
 
 import { Close as CloseIcon } from "@mui/icons-material";
 import { MdAddCircleOutline, MdDeleteForever } from "react-icons/md";
+import { FiArrowLeft, FiSave, FiCheck, FiX } from "react-icons/fi";
 import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
 import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
 import { handleSearch } from "@/app/utils/handleSearch";
@@ -464,40 +464,45 @@ const modalRef = useRef(null);
   };
 
   return (
-    <Modal open={true} onClose={onClose}>
       <Box
         ref={modalRef}
         sx={{
-          position: "absolute",
-          top: "50%",
-          left: "50%",
-          transform: "translate(-50%, -50%)",
-          width: 1000,
-          bgcolor: "background.paper",
-          boxShadow: 24,
-          maxHeight: "90vh",
-          p: 4,
-          borderRadius: 2,
+          width: "100%",
+          maxWidth: 1280,
+          margin: "0 auto",
+          bgcolor: "#F5F6F3",
+          border: 0,
+          boxShadow: "none",
+          p: { xs: 1, sm: 1 },
+          borderRadius: 0,
           overflowY: "auto",
           scrollbarGutter: "stable",
           outline: "none",
         }}
       >
-        <IconButton
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1 }}>
+          <IconButton
           onClick={() => {
             onClose();
-            // handleSubmit();
           }}
-          sx={{ position: "absolute", top: 8, right: 8 }}
-        >
-          <CloseIcon />
-        </IconButton>
+          aria-label="Back to receive entries"
+          sx={{ color: "#66707D", p: 0.5 }}
+          >
+            <FiArrowLeft />
+          </IconButton>
+          <Typography sx={{ color: "#66707D", fontSize: 13 }}>Back to purchase entries</Typography>
+        </Box>
 
-        <form onSubmit={handleSubmit} className=" bg-[#FCFCFC]" autoComplete="off">
-          <Typography variant="h6" mb={2}>
-            Product Receive 66
+        <form onSubmit={handleSubmit} autoComplete="off">
+          <Typography sx={{ color: "#12213A", fontSize: 19, fontWeight: 600, mb: 2 }}>
+            {grnData ? "Edit purchase entry" : "New purchase entry"}
           </Typography>
-          <Grid container spacing={2} mb={4}>
+          <Box sx={{ bgcolor: "#FFFFFF", border: "1px solid #DFE2DA", borderRadius: "6px", mb: 2 }}>
+          <Box sx={{ px: 2.25, py: 1.75, borderBottom: "1px solid #DFE2DA" }}>
+            <Typography sx={{ color: "#12213A", fontSize: 14, fontWeight: 600 }}>Header</Typography>
+            <Typography sx={{ color: "#66707D", fontSize: 12 }}>Supplier and order-level details</Typography>
+          </Box>
+          <Grid container spacing={2} sx={{ p: 2.25 }}>
             <Grid item xs={6}>
               <TextField
                 label="Receive No"
@@ -606,20 +611,24 @@ const modalRef = useRef(null);
               />
             </Grid>
           </Grid>
-          <Typography variant="h6" mb={2}>
-            Details
-          </Typography>
+          </Box>
 
+          <Box sx={{ bgcolor: "#FFFFFF", border: "1px solid #DFE2DA", borderRadius: "6px", mb: 2 }}>
+          <Box sx={{ px: 2.25, py: 1.75, borderBottom: "1px solid #DFE2DA" }}>
+            <Typography sx={{ color: "#12213A", fontSize: 14, fontWeight: 600 }}>Line items</Typography>
+            <Typography sx={{ color: "#66707D", fontSize: 12 }}>Items included in this purchase</Typography>
+          </Box>
           <TableContainer
             component={Paper}
             container="true"
             alignitems="center"
+            sx={{ boxShadow: "none", borderRadius: 0, p: 2.25 }}
           >
-            <Table sx={{ minWidth: 650, border: "1px solid #e0e0e0" }}>
+            <Table sx={{ minWidth: 650, border: "1px solid #DFE2DA" }}>
               <TableHead sx={{ paddingBottom: 0 }}>
                 <TableRow
                   sx={{
-                    backgroundColor: "#f5f5f5",
+                    backgroundColor: "#EEF0EA",
                     paddingY: 0, // Remove vertical padding from TableRow
                     "& .MuiTableCell-root": {
                       paddingTop: 0, // Remove top padding from cells
@@ -630,7 +639,7 @@ const modalRef = useRef(null);
                   <TableCell
                     sx={{
                       fontWeight: "bold",
-                      color: "#424242",
+                      color: "#66707D",
                       borderRight: "1px solid #e0e0e0",
                       width: "15%",
                     }}
@@ -640,7 +649,7 @@ const modalRef = useRef(null);
                   <TableCell
                     sx={{
                       fontWeight: "bold",
-                      color: "#424242",
+                          color: "#66707D",
                       borderRight: "1px solid #e0e0e0",
                       width: "35%",
                     }}
@@ -650,7 +659,7 @@ const modalRef = useRef(null);
                   <TableCell
                     sx={{
                       fontWeight: "bold",
-                      color: "#424242",
+                          color: "#66707D",
                       borderRight: "1px solid #e0e0e0",
                       width: "18%",
                     }}
@@ -660,7 +669,7 @@ const modalRef = useRef(null);
                   <TableCell
                     sx={{
                       fontWeight: "bold",
-                      color: "#424242",
+                          color: "#66707D",
                       borderRight: "1px solid #e0e0e0",
                       width: "18%",
                     }}
@@ -668,7 +677,7 @@ const modalRef = useRef(null);
                     Rate
                   </TableCell>
                   <TableCell
-                    sx={{ fontWeight: "bold", color: "#424242", width: "10%" }}
+                    sx={{ fontWeight: 600, color: "#66707D", width: "10%" }}
                   >
                     Action
                   </TableCell>
@@ -819,6 +828,7 @@ const modalRef = useRef(null);
               <MdAddCircleOutline color="green" />
             </IconButton>
           </TableContainer>
+          </Box>
 
           <Grid container mb={4}></Grid>
           <Box
@@ -833,11 +843,12 @@ const modalRef = useRef(null);
               onClick={handleClearForm}
               variant="outlined"
               color="default"
+              startIcon={<FiX />}
               sx={{
                 px: 3,
-                borderRadius: 2,
-                borderColor: "#bdbdbd",
-                color: "#616161",
+                borderRadius: "4px",
+                borderColor: "#C7CBC0",
+                color: "#66707D",
                 "&:hover": {
                   borderColor: "#9e9e9e",
                   backgroundColor: "rgba(158,158,158,0.1)",
@@ -850,13 +861,12 @@ const modalRef = useRef(null);
               type="submit"
               variant="contained"
               color="primary"
+              startIcon={<FiSave />}
               disabled={formData.heading.xstatusgrn?.trim().toLowerCase() === "confirmed"}
               // style={{ backgroundColor: "#1976D2", width: "120px" }}
               sx={{
                 px: 3,
-                borderRadius: 2,
-                bgcolor: "#1976d2",
-                "&:hover": { bgcolor: "#1565c0" },
+                borderRadius: "4px",
               }}
             >
               Save
@@ -865,6 +875,7 @@ const modalRef = useRef(null);
               onClick={handleConfirm}
               variant="contained"
               color="success"
+              startIcon={<FiCheck />}
                disabled={formData.heading.xstatusgrn?.trim().toLowerCase() === "confirmed"}
               // style={{ backgroundColor: "#388E3C", width: "120px" }}
               sx={{
@@ -893,6 +904,5 @@ const modalRef = useRef(null);
           </Alert>
         </Snackbar>
       </Box>
-    </Modal>
   );
 }
