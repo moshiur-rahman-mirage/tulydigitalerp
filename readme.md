@@ -63,7 +63,7 @@ docker compose --env-file docker.env down -v
 
 ## Configuration
 
-Copy `docker.env` or create a local variant with the same variables before starting the stack. At minimum, configure:
+Copy `docker.env.example` to `docker.env`, or create a local variant with the same variables, before starting the stack. At minimum, configure:
 
 ```env
 POSTGRES_DB=tulydb
