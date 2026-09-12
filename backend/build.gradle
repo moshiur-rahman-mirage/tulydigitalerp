@@ -5,6 +5,10 @@ plugins {
     id 'com.gorylenko.gradle-git-properties' version '2.4.1'
 }
 
+gitProperties {
+    failOnNoGitDirectory = false
+}
+
 group = 'com.moshiur.tulydigital'
 version = '0.0.1-SNAPSHOT'
 sourceCompatibility = '17'

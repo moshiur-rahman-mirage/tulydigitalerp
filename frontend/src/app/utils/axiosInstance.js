@@ -1,7 +1,7 @@
 import axios from "axios";
 
-// Base URL from environment variable or fallback to localhost
-const defaultBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
+// Use the reverse proxy in Docker; local development can override this value.
+const defaultBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "/";
 
 // Create the Axios instance immediately with the base URL
 const axiosInstance = axios.create({

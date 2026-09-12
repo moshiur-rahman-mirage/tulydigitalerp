@@ -2,58 +2,75 @@
 # Root-level / global ignores
 # ==========================
 
-# OS files
+# Operating system files
 .DS_Store
 Thumbs.db
+Desktop.ini
 
-# Logs
-*.log
-
-# ==========================
-# Backend (Gradle + Spring Boot)
-# ==========================
-/backend/build/
-/backend/.gradle/
-/backend/.idea/
-/backend/logs/
-/backend/out/
-/backend/*.iml
-
-# Gradle wrapper caches
-/.gradle/
-/gradle-wrapper.jar
-
-# ==========================
-# Frontend (Next.js / Node)
-# ==========================
-/frontend/.next/
-/frontend/node_modules/
-/frontend/out/
-/frontend/.env
-/frontend/*.log
-/frontend/package-lock.json
-
-# ==========================
-# Nginx
-# ==========================
-/nginx/*.key
-/nginx/*.pem
-
-# ==========================
-# Postgres
-# ==========================
-/postgres/*.backup
-/postgres/*.dump
-
-# ==========================
-# Docker
-# ==========================
-/docker-compose.override.yml
-**/Dockerfile.dev
-
-# ==========================
-# IDEs
-# ==========================
+# Editors and IDEs
+.idea/
+.vscode/
 *.iml
-*.idea/
-*.vscode/
+*.iws
+*.ipr
+
+# Logs and runtime output
+*.log
+logs/
+**/logs/
+hs_err_pid*
+
+# Java and Gradle generated files
+*.class
+.gradle/
+**/.gradle/
+build/
+**/build/
+out/
+**/out/
+bin/
+**/bin/
+
+# Keep the Gradle wrapper itself, but never its downloaded distribution
+gradle/wrapper/gradle-wrapper.jar
+
+# Node and Next.js generated files
+node_modules/
+**/node_modules/
+.next/
+**/.next/
+dist/
+**/dist/
+frontend/out/
+coverage/
+**/coverage/
+
+# Local environment and secret files
+.env
+.env.*
+!.env.example
+docker.env
+docker.env.*
+!docker.env.example
+*.key
+*.pem
+*.p12
+*.jks
+*private_key*
+*secret*
+
+# Local Docker overrides and generated volumes
+docker-compose.override.yml
+docker-compose.*.local.yml
+
+# Database exports and local data
+*.backup
+*.dump
+*.sql.gz
+postgres/data/
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
+*~
