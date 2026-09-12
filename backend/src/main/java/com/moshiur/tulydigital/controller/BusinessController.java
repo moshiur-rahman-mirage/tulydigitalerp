@@ -42,8 +42,8 @@ public class BusinessController {
     public ResponseEntity<BusinessRequestDto> getBusinessById(@PathVariable Integer zid) {
         return businessService.getBusinessById(zid)
                 .map(business -> {
-                    String imageUrl = business.getXimage() != null
-                            ? "http://localhost:8080/api/images/" + Paths.get(business.getXimage()).getFileName().toString()
+                        String imageUrl = business.getXimage() != null
+                            ? "/api/images/" + Paths.get(business.getXimage()).getFileName().toString()
                             : null;
                     return ResponseEntity.ok(new BusinessRequestDto(business, imageUrl));
                 })
@@ -96,7 +96,9 @@ public class BusinessController {
 
     private String saveImageToFileServer(MultipartFile logo) {
         try {
-            String fileName = UUID.randomUUID() + "_" + logo.getOriginalFilename();
+                String originalName = Paths.get(logo.getOriginalFilename() == null ? "upload" : logo.getOriginalFilename())
+                    .getFileName().toString();
+                String fileName = UUID.randomUUID() + "_" + originalName;
             Path filePath = Path.of(fileServerPath, fileName);
             Files.createDirectories(filePath.getParent());
             logo.transferTo(filePath);

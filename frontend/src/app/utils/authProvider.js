@@ -153,7 +153,11 @@ export const AuthProvider = ({ children }) => {
           headers: { Authorization: `Bearer ${authData.token}` },
         });
       } catch (error) {
-        logout();
+        if (error.response?.status === 401) {
+          logout();
+        } else {
+          console.error("Token validation request failed:", error);
+        }
       }
     };
     validateToken();

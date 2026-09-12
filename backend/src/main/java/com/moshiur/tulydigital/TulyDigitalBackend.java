@@ -18,7 +18,7 @@ import org.springframework.data.web.config.EnableSpringDataWebSupport;
 @EnableCaching
 public class TulyDigitalBackend implements CommandLineRunner {
 
-	@Value("${spring.profiles.active}")
+	@Value("${spring.profiles.active:dev}")
 	private String profile;
 
 	@Value("${license.validity}")

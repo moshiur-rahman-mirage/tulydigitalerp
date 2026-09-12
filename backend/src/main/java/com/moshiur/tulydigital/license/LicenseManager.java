@@ -30,7 +30,7 @@ public class LicenseManager {
 
         if ("prod".equalsIgnoreCase(profile)) {
             handleProductionLicense(licenseKeyPath,licensePath,validity);
-        } else if ("dev".equalsIgnoreCase(profile)) {
+        } else if ("dev".equalsIgnoreCase(profile) || "test".equalsIgnoreCase(profile)) {
             handleDevelopmentLicense(licenseKeyPath,licensePath, validity);
         } else {
             

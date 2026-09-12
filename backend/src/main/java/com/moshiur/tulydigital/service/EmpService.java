@@ -20,6 +20,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -108,7 +109,9 @@ public class EmpService extends CommonServiceImpl<Employee, EmpId> {
 
     private String saveImageToFileServer(MultipartFile empImage) {
         try {
-            String fileName = UUID.randomUUID() + "_" + empImage.getOriginalFilename();
+                String originalName = Paths.get(empImage.getOriginalFilename() == null ? "upload" : empImage.getOriginalFilename())
+                    .getFileName().toString();
+                String fileName = UUID.randomUUID() + "_" + originalName;
             Path filePath = Path.of(fileServerPath, fileName);
             Files.createDirectories(filePath.getParent());
             empImage.transferTo(filePath);

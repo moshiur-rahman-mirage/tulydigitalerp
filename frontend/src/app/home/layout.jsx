@@ -1,7 +1,6 @@
 "use client";
 import React, { memo } from "react";
 import SideNav from "@/app/ui/dashboard/sidenav";
-import Breadcrumbs from "../ui/breadcrumb/breadcrumb";
 import withPrivateRoute from "../utils/privateRoute";
 import { ThemeProvider } from "@mui/material/styles";
 import CssBaseline from "@mui/material/CssBaseline";
@@ -21,9 +20,6 @@ function Layout({ children }) {
             <SideNav />
           </div>
           <div className="flex flex-col w-full">
-            <div className="flex flex-row justify-between p-5 w-full border-b">
-              <Breadcrumbs />
-            </div>
             <div className="flex-grow md:overflow-y-auto md:p-5">{children}</div>
           </div>
         </div>

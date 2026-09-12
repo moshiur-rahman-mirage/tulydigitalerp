@@ -16,6 +16,7 @@ import {
   ExpandMore,
   KeyboardArrowRight,
 } from "@mui/icons-material";
+import { FiCommand } from "react-icons/fi";
 
 // Filter function to handle search
 const filterMenu = (items, searchTerm) => {
@@ -100,13 +101,18 @@ export default function SideNav() {
               onClick={() => hasSubmenu && toggleSubmenu(uniqueKey)}
               sx={{
                 px: 2,
-                pl: 2 + level * (-0.8), // Indent based on nesting level
+                pl: 2 + level * 1.2,
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
-                transition: "all 0.3s ease",
+                transition: "background .12s ease, color .12s ease",
+                borderLeft: "2px solid transparent",
+                borderRadius: "4px",
+                mx: 1,
+                color: "#45645b",
                 "&:hover": {
-                  backgroundColor: "#f5f5f5",
+                  backgroundColor: "#e8f3ee",
+                  color: "#173b36",
                 },
                 cursor: "pointer",
               }}
@@ -119,9 +125,10 @@ export default function SideNav() {
                   component="span"
                   sx={{
                     fontWeight: 500,
-                    color: isExpanded ? "#6376f5" : "#374151",
+                    color: isExpanded ? "#173b36" : "#45645b",
+                    fontSize: "13.5px",
                     "&:hover": {
-                      color: "#2563EB",
+                      color: "#173b36",
                     },
                   }}
                 >
@@ -161,44 +168,57 @@ export default function SideNav() {
         position: "fixed",
         left: 0,
         height: "calc(100vh - 64px)",
-        width: 250,
-        backgroundColor: "#fff",
-        boxShadow: 1,
+        width: 232,
+        backgroundColor: "#ffffff",
+        color: "#45645b",
         overflowY: "auto",
+        borderRight: "1px solid #dfe9e3",
       }}
     >
       {/* Search Box */}
       <Box
         sx={{
-          height: 64,
+          height: 76,
           display: "flex",
           alignItems: "center",
           px: 2,
-          borderBottom: 1,
-          borderColor: "divider",
+          borderBottom: "1px solid rgba(255,255,255,0.08)",
           position: "sticky",
           top: 0,
-          backgroundColor: "background.paper",
+          backgroundColor: "#ffffff",
           zIndex: 1,
         }}
       >
         <TextField
           fullWidth
           size="small"
-          placeholder="Search..."
+          placeholder="Find a screen"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
+          inputProps={{ "aria-label": "Find a screen" }}
           InputProps={{
             startAdornment: (
               <InputAdornment position="start">
-                <SearchIcon fontSize="small" />
+                <SearchIcon sx={{ fontSize: 16, color: "#8592A8" }} />
+              </InputAdornment>
+            ),
+            endAdornment: (
+              <InputAdornment position="end">
+                <FiCommand size={13} color="#66748E" />
               </InputAdornment>
             ),
             sx: {
-              borderRadius: 1,
+              height: 38,
+              borderRadius: "5px",
+              backgroundColor: "#f5f8f5",
+              "& fieldset": { borderColor: "#dfe9e3" },
+              "&:hover fieldset": { borderColor: "#9dc8b6" },
+              "&.Mui-focused fieldset": { borderColor: "#238a78", borderWidth: 1 },
               "& input": {
-                py: 1.2,
-                fontSize: "0.875rem",
+                py: 0,
+                fontSize: "0.78rem",
+                color: "#173b36",
+                "&::placeholder": { color: "#849792", opacity: 1 },
               },
             },
           }}
