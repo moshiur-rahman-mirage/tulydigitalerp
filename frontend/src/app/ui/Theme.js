@@ -1,28 +1,35 @@
 import { createTheme } from "@mui/material";
 
 const theme = createTheme({
+  palette: {
+    primary: { main: '#0E7C6B', dark: '#0A5F52', contrastText: '#FFFFFF' },
+    success: { main: '#1E7A46' },
+    background: { default: '#F5F6F3', paper: '#FFFFFF' },
+    text: { primary: '#1B2230', secondary: '#66707D' },
+  },
   typography: {
-    fontSize: 13, // Set the default font size globally
+    fontFamily: "var(--font-erp-ui), 'Segoe UI', sans-serif",
+    fontSize: 13,
   },
   components: {
     MuiInputBase: {
       styleOverrides: {
         root: {
-          fontSize: '13px', // For all input components
+          fontSize: '13px',
         },
       },
     },
     MuiTextField: {
       styleOverrides: {
         root: {
-          fontSize: '13px', // For all TextField components
+          fontSize: '13px',
         },
       },
     },
       MuiTableCell: {
         styleOverrides: {
           root: {
-            border: "1px solid #e0e0e0", // Applies border globally to all TableCells
+            borderColor: '#DFE2DA',
           },
         },
       },
