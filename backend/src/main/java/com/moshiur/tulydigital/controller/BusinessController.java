@@ -35,22 +35,18 @@ public class BusinessController {
         this.changeLogService = changeLogService;
     }
 
-    // GET endpoint remains the same
-
 
     @GetMapping("/{zid}")
     public ResponseEntity<BusinessRequestDto> getBusinessById(@PathVariable Integer zid) {
         return businessService.getBusinessById(zid)
                 .map(business -> {
                     String imageUrl = business.getXimage() != null
-                            ? "http://localhost:8080/api/images/" + Paths.get(business.getXimage()).getFileName().toString()
+                            ? "/api/images/" + Paths.get(business.getXimage()).getFileName().toString()
                             : null;
                     return ResponseEntity.ok(new BusinessRequestDto(business, imageUrl));
                 })
                 .orElse(ResponseEntity.notFound().build());
     }
-
-
 
 
     @PatchMapping(value = "/{zid}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
