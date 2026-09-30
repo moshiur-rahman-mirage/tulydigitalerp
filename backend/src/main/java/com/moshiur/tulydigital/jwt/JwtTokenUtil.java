@@ -1,11 +1,11 @@
 package com.moshiur.tulydigital.jwt;
 
+import com.moshiur.tulydigital.config.properties.SecurityProperties;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
@@ -23,13 +23,10 @@ public class JwtTokenUtil {
     private final SecretKey key;
     private final Duration tokenLifetime;
 
-    public JwtTokenUtil(
-            @Value("${security.enabled:true}") boolean securityEnabled,
-            @Value("${security.jwt.secret:}") String base64Key,
-            @Value("${security.jwt.expiration:PT10H}") Duration tokenLifetime) {
-        this.securityEnabled = securityEnabled;
-        this.key = decodeSigningKey(base64Key, securityEnabled);
-        this.tokenLifetime = tokenLifetime;
+    public JwtTokenUtil(SecurityProperties securityProperties) {
+        this.securityEnabled = securityProperties.isEnabled();
+        this.key = decodeSigningKey(securityProperties.getJwt().getSecret(), securityEnabled);
+        this.tokenLifetime = securityProperties.getJwt().getExpiration();
     }
 
     private static SecretKey decodeSigningKey(String base64Key, boolean securityEnabled) {

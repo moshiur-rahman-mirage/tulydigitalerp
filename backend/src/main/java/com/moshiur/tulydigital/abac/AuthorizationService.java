@@ -1,8 +1,7 @@
 package com.moshiur.tulydigital.abac;
 
+import com.moshiur.tulydigital.config.properties.SecurityProperties;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -14,20 +13,23 @@ import java.util.Optional;
 @Service
 public class AuthorizationService {
 
-    @Autowired
-    private RolePermitRepository rolePermitRepository;
+    private final RolePermitRepository rolePermitRepository;
+    private final UserPermitRepository userPermitRepository;
+    private final SecurityProperties securityProperties;
 
-    @Autowired
-    private UserPermitRepository userPermitRepository;
-
-    @Value("${security.enabled:true}") // Default to true
-    private boolean securityEnabled;
+    public AuthorizationService(RolePermitRepository rolePermitRepository,
+                                UserPermitRepository userPermitRepository,
+                                SecurityProperties securityProperties) {
+        this.rolePermitRepository = rolePermitRepository;
+        this.userPermitRepository = userPermitRepository;
+        this.securityProperties = securityProperties;
+    }
 
     /**
      * Check user-specific permission
      */
     private boolean checkUserPermission(String zemail, String resource, String action) {
-        if (!securityEnabled) return true; // Allow all when security disabled
+        if (!securityProperties.isEnabled()) return true; // Allow all when security disabled
 
         Optional<UserPermits> userPermit = userPermitRepository.findByZemailAndResourceName(zemail, resource);
         if (userPermit.isPresent()) {
@@ -48,7 +50,7 @@ public class AuthorizationService {
      * Get role ID of the current user
      */
     public Long getCurrentUserRole() {
-        if (!securityEnabled) return null; // Skip authentication
+        if (!securityProperties.isEnabled()) return null; // Skip authentication
 
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null && authentication.getAuthorities() != null) {
@@ -71,7 +73,7 @@ public class AuthorizationService {
      * Check if current user has permission
      */
     public boolean hasPermission(Authentication authentication, String resource, String action) {
-        if (!securityEnabled) return true; // Bypass all security
+        if (!securityProperties.isEnabled()) return true; // Bypass all security
 
         String zemail = getCurrentUserZemail(authentication);
         Long roleId = getCurrentUserRole();
@@ -84,7 +86,7 @@ public class AuthorizationService {
      * Extract user email/username from Authentication
      */
     private String getCurrentUserZemail(Authentication authentication) {
-        if (!securityEnabled || authentication == null || authentication.getPrincipal() == null) {
+        if (!securityProperties.isEnabled() || authentication == null || authentication.getPrincipal() == null) {
             return "ANONYMOUS"; // Default fallback
         }
         return authentication.getPrincipal().toString();
@@ -94,7 +96,7 @@ public class AuthorizationService {
      * Check role-specific permission
      */
     public boolean checkRolePermission(Long roleId, String resource, String action) {
-        if (!securityEnabled || roleId == null) return true; // Bypass
+        if (!securityProperties.isEnabled() || roleId == null) return true; // Bypass
 
         List<RolePermit> permissions = rolePermitRepository.findByRoleId(roleId);
         for (RolePermit permit : permissions) {

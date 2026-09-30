@@ -1,6 +1,6 @@
 package com.moshiur.tulydigital.util;
 
-import org.springframework.beans.factory.annotation.Value;
+import com.moshiur.tulydigital.config.properties.FileProperties;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
@@ -13,8 +13,8 @@ public class WebConfig implements WebMvcConfigurer {
 
     private final String uploadDir;
 
-    public WebConfig(@Value("${file.upload-dir}") String uploadDir) {
-        this.uploadDir = uploadDir;
+    public WebConfig(FileProperties fileProperties) {
+        this.uploadDir = fileProperties.getUploadDir();
     }
 
     @Override

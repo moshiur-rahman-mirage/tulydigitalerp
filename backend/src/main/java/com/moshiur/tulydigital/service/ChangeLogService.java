@@ -1,11 +1,10 @@
 package com.moshiur.tulydigital.service;
 
+import com.moshiur.tulydigital.config.properties.AuditProperties;
 import com.moshiur.tulydigital.model.DatabaseLog;
 import com.moshiur.tulydigital.repository.DatabaseLogRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
 
@@ -24,12 +23,8 @@ public class ChangeLogService {
 
     private final DatabaseLogRepository databaseLogRepository;
 
-    @Value("${save.audit.log:true}")
-    private boolean saveAuditLog;
-
-
-
     private final EntityManager entityManager;
+    private final AuditProperties auditProperties;
 
     // List of fields to exclude from comparison and logging
     private static final Set<String> EXCLUDED_FIELDS = new HashSet<>(Arrays.asList(
@@ -40,9 +35,11 @@ public class ChangeLogService {
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
-    public ChangeLogService(DatabaseLogRepository databaseLogRepository, EntityManager entityManager) {
+    public ChangeLogService(DatabaseLogRepository databaseLogRepository, EntityManager entityManager,
+                            AuditProperties auditProperties) {
         this.databaseLogRepository = databaseLogRepository;
         this.entityManager = entityManager;
+        this.auditProperties = auditProperties;
     }
 
     /**
@@ -67,7 +64,7 @@ public class ChangeLogService {
             String normalizedOldValue = normalizeValue(oldValue);
             String normalizedNewValue = normalizeValue(newValue);
 
-            if (!areValuesEqual(normalizedOldValue, normalizedNewValue) && saveAuditLog) {
+            if (!areValuesEqual(normalizedOldValue, normalizedNewValue) && auditProperties.isLog()) {
                 saveLog(userId, tableName, primaryKeyTrn, primaryKeyRow,
                         columnName, normalizedOldValue, normalizedNewValue);
             }
