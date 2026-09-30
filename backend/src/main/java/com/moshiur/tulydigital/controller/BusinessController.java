@@ -4,35 +4,31 @@ import com.moshiur.tulydigital.dto.BusinessRequestDto;
 import com.moshiur.tulydigital.model.Business;
 import com.moshiur.tulydigital.service.BusinessService;
 import com.moshiur.tulydigital.service.ChangeLogService;
+import com.moshiur.tulydigital.storage.FileStorage;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/business")
 public class BusinessController {
 
-    @Value("${file.server.path}")
-    private String fileServerPath;
-
-
     private final BusinessService businessService;
 
 
     private final ChangeLogService changeLogService;
+    private final FileStorage fileStorage;
 
-    public BusinessController(BusinessService businessService, ChangeLogService changeLogService) {
+    public BusinessController(BusinessService businessService, ChangeLogService changeLogService,
+                              FileStorage fileStorage) {
         this.businessService = businessService;
         this.changeLogService = changeLogService;
+        this.fileStorage = fileStorage;
     }
 
 
@@ -71,7 +67,7 @@ public class BusinessController {
                     if (xcontactphone != null) existingBusiness.setXcontactphone(xcontactphone);
 
                     if (logo != null && !logo.isEmpty()) {
-                        String imagePath = saveImageToFileServer(logo);
+                        String imagePath = saveImage(logo);
                         existingBusiness.setXimage(imagePath);
                     }
 
@@ -90,13 +86,9 @@ public class BusinessController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    private String saveImageToFileServer(MultipartFile logo) {
+    private String saveImage(MultipartFile logo) {
         try {
-            String fileName = UUID.randomUUID() + "_" + logo.getOriginalFilename();
-            Path filePath = Path.of(fileServerPath, fileName);
-            Files.createDirectories(filePath.getParent());
-            logo.transferTo(filePath);
-            return filePath.toString();
+            return fileStorage.upload(logo).key();
         } catch (IOException e) {
             throw new RuntimeException("Failed to save image", e);
         }

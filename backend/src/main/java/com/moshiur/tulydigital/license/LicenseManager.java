@@ -18,6 +18,8 @@ public class LicenseManager {
     private String licenseFilePath;
     @Value("${license.generated.file}")
     private String generatedLicensePath;
+    @Value("${license.signing.private-key:}")
+    private String signingPrivateKey;
 
     private static final String LICENSE_KEY_FILENAME = "LicenseKey.txt";
 
@@ -66,7 +68,7 @@ public class LicenseManager {
             
             String baseKey = Files.readString(licenseKeyPath, StandardCharsets.UTF_8).trim();
             
-            String license = LicenseGenerator.generateLicense(baseKey, validity);
+            String license = LicenseGenerator.generateLicense(baseKey, validity, signingPrivateKey);
             Files.write(licensePath, license.getBytes(StandardCharsets.UTF_8));
 
             

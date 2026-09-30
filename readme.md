@@ -7,7 +7,7 @@ TulyDigital ERP is a full-stack ERP application with a Spring Boot API, a Next.j
 - `backend/`: Spring Boot application and Gradle build
 - `frontend/`: Next.js application exported as static files
 - `postgres/init.sql`: database initialization script
-- `config/`: runtime application and pgAdmin configuration
+- `config/`: pgAdmin server configuration
 - `Dockerfile`: centralized multi-stage Docker build
 - `docker-compose.yml`: local development stack
 - `docker.env`: local Compose environment values
@@ -89,6 +89,20 @@ docker compose --env-file docker.env down -v
 docker compose --env-file docker.env up --build -d
 ```
 
+## Runtime profiles
+
+The backend keeps shared settings in `application.properties` and selects environment-specific settings with Spring profiles:
+
+- `local`: local PostgreSQL and disk uploads; the default for `bootRun`
+- `docker`: the Compose PostgreSQL service and disk uploads; selected by Compose
+- `awscloud`: S3 storage settings; configured by `awscloud.properties` and combined with `prod` for EC2
+
+For AWS deployment, set `SPRING_PROFILES_ACTIVE=prod,awscloud`, `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `CORS_ALLOWED_ORIGINS`, `S3_BUCKET`, and `AWS_REGION`. The AWS SDK uses its default credential chain, so prefer an EC2 instance profile; environment credentials are also supported outside EC2. `S3_PREFIX`, `S3_ENDPOINT`, and `S3_PATH_STYLE_ACCESS` are optional.
+
+Production on EC2 should activate `prod,awscloud`, provide the datasource and `CORS_ALLOWED_ORIGINS` environment variables, and attach an IAM instance profile with least-privilege access to the configured bucket. Do not set static AWS access keys on EC2.
+
+Set `JWT_SECRET` to a Base64-encoded random key of at least 32 bytes in each environment. Local `bootRun` also requires `SPRING_DATASOURCE_PASSWORD`; Docker gets its datasource password from `docker.env`. Set `LICENSE_SIGNING_PRIVATE_KEY` (Base64-encoded PKCS#8 RSA key) only in the environment that generates licenses; keep it in a secret manager or protected environment variable, never in source control. The matching license verification public key must remain available to deployed application instances.
+
 ## Local development without Docker
 
 Backend:
@@ -97,6 +111,8 @@ Backend:
 cd backend
 ./gradlew bootRun
 ```
+
+`bootRun` defaults to the `local` profile. To run production settings with S3, use `./gradlew bootRun -Pprofile='prod,awscloud'` or set `SPRING_PROFILES_ACTIVE=prod,awscloud`.
 
 Frontend:
 

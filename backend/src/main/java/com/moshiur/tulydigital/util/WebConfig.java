@@ -12,12 +12,9 @@ import java.io.File;
 public class WebConfig implements WebMvcConfigurer {
 
     private final String uploadDir;
-    private final String configDir;
 
-    public WebConfig(@Value("${file.upload-dir}") String uploadDir,
-                     @Value("${file.config-dir}") String configDir) {
+    public WebConfig(@Value("${file.upload-dir}") String uploadDir) {
         this.uploadDir = uploadDir;
-        this.configDir = configDir;
     }
 
     @Override
@@ -25,9 +22,6 @@ public class WebConfig implements WebMvcConfigurer {
         // Serve uploaded files from an external directory
         registry.addResourceHandler("/uploads/**")
                 .addResourceLocations("file:" + uploadDir + "/");
-
-        registry.addResourceHandler("/external-config/**")
-                .addResourceLocations("file:" + configDir + "/");
 
         // Get the JAR's execution directory (safer than getProtectionDomain)
         String jarDir = System.getProperty("user.dir");
