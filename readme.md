@@ -123,3 +123,140 @@ npm run dev
 ```
 
 When running the frontend outside Docker, set `NEXT_PUBLIC_API_BASE_URL` to the backend URL, for example `http://localhost:8080`.
+
+## Preparing the project for the AWS labs
+
+[AWS-LABS.md](AWS-LABS.md) is a 32-lab guide to learning AWS with this project. Section 0 of that file lists what is AWS-ready and what is not. Complete the steps below **once** before starting Lab 1. Steps 3–7 fix the blockers the readiness check found.
+
+### 1. Install tools
+
+| Tool | Why | Check |
+|---|---|---|
+| AWS CLI v2 | Every lab | `aws --version` |
+| Docker Desktop | Build and push images | `docker version` |
+| Git Bash | Lab commands are bash | `bash --version` |
+| OpenSSL | Generate secrets | `openssl version` |
+| PostgreSQL client (`psql`) | Load `init.sql` into RDS | `psql --version` |
+| JDK 17 + Node 22 (optional) | Run the backend or frontend outside Docker (Labs 3–4) | `java -version`, `node -v` |
+| Later: Terraform or AWS CDK, `eksctl`, `kubectl`, Session Manager plugin | Labs 16, 30, 31 | — |
+
+In Git Bash, prefix AWS commands that take a parameter starting with `/` (SSM parameter names) with `MSYS_NO_PATHCONV=1`. Otherwise Git Bash rewrites the name into a Windows path.
+
+### 2. Confirm the local stack works
+
+```bash
+cp docker.env.example docker.env      # then set JWT_SECRET=$(openssl rand -base64 32)
+docker compose --env-file docker.env up --build -d
+```
+
+Log in at http://localhost:3000 and upload an item image before touching AWS. Debugging locally is free.
+
+### 3. Remove the committed private key (critical)
+
+`backend/src/main/resources/private_key.pem` is tracked by git, so `.gitignore` does not apply to it. Untrack it and rotate the key pair:
+
+```bash
+git rm --cached backend/src/main/resources/private_key.pem
+git commit -m "Stop tracking license private key"
+
+# New RSA key pair (PKCS#8) for license signing
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out private_key.pem
+openssl rsa -in private_key.pem -pubout -out backend/src/main/resources/public_key.pem
+openssl pkcs8 -topk8 -nocrypt -in private_key.pem -outform DER -out new_private_key_pkcs8.der
+```
+
+- Keep `private_key.pem` and the `.der` file **outside the repo**. Lab 8 moves the key into Secrets Manager as `LICENSE_SIGNING_PRIVATE_KEY`.
+- Check how `LicenseValidator` loads the public key (`public_key.pem` / `public_key.txt`) and update both if needed.
+- If the repository was ever public, the old key is still in git history. Treat it as leaked.
+
+### 4. Add a health endpoint (ALB, ECS and ASG need one)
+
+`backend/build.gradle`:
+
+```groovy
+implementation 'org.springframework.boot:spring-boot-starter-actuator'
+```
+
+`backend/src/main/resources/application.properties`:
+
+```properties
+management.endpoints.web.exposure.include=health,info
+management.endpoint.health.probes.enabled=true
+server.shutdown=graceful
+server.forward-headers-strategy=framework
+```
+
+`SecurityConfig.java`: add `"/actuator/health", "/actuator/health/**"` to the first `permitAll()` list.
+
+Check it: `curl http://localhost:8080/actuator/health` → `{"status":"UP"}`.
+
+### 5. Make the nginx backend address configurable
+
+nginx exits at startup if `backend` does not resolve, which is the case on ECS. Switch to the official image's template mechanism:
+
+- In `frontend/nginx/default.conf`, change `proxy_pass http://backend:8080;` to `proxy_pass ${BACKEND_URL};`
+- In the `frontend` stage of `Dockerfile`, replace the `COPY .../default.conf` line with:
+
+  ```dockerfile
+  ENV BACKEND_URL=http://backend:8080
+  COPY frontend/nginx/default.conf /etc/nginx/templates/default.conf.template
+  ```
+
+The image substitutes only defined environment variables, so nginx's own variables such as `$uri` are left alone. Compose keeps working with the default value; on ECS, set `BACKEND_URL` to the ALB address.
+
+### 6. Let Compose run the secure profile on AWS
+
+The `docker` profile disables security. In `docker-compose.yml`, make the backend profile overridable and pass the AWS variables through:
+
+```yaml
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-docker}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      LICENSE_PROFILE: ${LICENSE_PROFILE:-dev}
+      S3_BUCKET: ${S3_BUCKET:-}
+      AWS_REGION: ${AWS_REGION:-}
+```
+
+Locally nothing changes. On EC2 (Lab 6), set `SPRING_PROFILES_ACTIVE=prod,awscloud` in `docker.env`.
+
+### 7. Keep the hardware license from shutting the app down
+
+With `license.profile=prod` and no `License.key`, the backend writes a hardware fingerprint and exits. Container hardware changes on every start, so for all cloud labs set:
+
+```env
+LICENSE_PROFILE=dev
+```
+
+Leave `LicenseKey.txt` absent so the dev path skips license generation. Redesigning licensing for the cloud, for example as an account-bound signed token, is a good follow-up project.
+
+### 8. Create the lab variables file
+
+Create `.env.aws` in the repo root. It is git-ignored by the `.env.*` rule.
+
+```bash
+export AWS_PROFILE=tulydigital-dev
+export AWS_REGION=ap-south-1
+export APP=tulydigital
+export ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+export BUCKET=$APP-uploads-$ACCOUNT_ID
+```
+
+Run `source .env.aws` at the start of every lab session (after `aws sso login`, which Lab 1 sets up).
+
+### 9. Prepare the repo layout for lab files
+
+```bash
+mkdir -p iam ecs infra .github/workflows
+git checkout -b aws-labs
+```
+
+Commit lab artifacts such as IAM policies, task definitions, workflows and IaC as you go. Never commit account IDs together with secrets, and never commit `.env.aws` or `docker.env`.
+
+### Prep checklist
+
+- [ ] Tools installed, local stack runs
+- [ ] Private key untracked and rotated
+- [ ] `/actuator/health` returns `UP` without a token
+- [ ] nginx uses `${BACKEND_URL}`
+- [ ] Compose profile overridable; `LICENSE_PROFILE=dev` for cloud
+- [ ] `.env.aws` created
+- [ ] Ready for [Lab 1](AWS-LABS.md#lab-1--secure-account-budget-alarm-cli)
