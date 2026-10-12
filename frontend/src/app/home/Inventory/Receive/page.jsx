@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, useEffect, useRef, useLayoutEffect } from "react";
+import ReactDOMServer from "react-dom/server";
 import {
   Button,
   TextField,
   Box,
   Typography,
-  Modal,
   FormControl,
   InputLabel,
   Select,
@@ -21,6 +21,8 @@ import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
 import { handleSearch } from "@/app/utils/handleSearch";
 import ReceiveModal from "./ReceiveModal";
 import { useAuth } from "@/app/utils/authProvider";
+import { FiPlus, FiSearch } from "react-icons/fi";
+import ReportTemplate from "@/app/utils/Report";
 
 export default function Receive() {
   // const zid = localStorage.getItem("zid");
@@ -29,9 +31,7 @@ export default function Receive() {
   const zid=authData.zid;
   const supplierRef = useRef(null);
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isReceiveUpdateModalOpen, setIsReceiveUpdateModalOpen] =
-    useState(false);
+  const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedGrnNumber, setSelectedGrnNumber] = useState(null);
   const [grnData, setGrnData] = useState(null);
   const [filters, setFilters] = useState({
@@ -48,7 +48,7 @@ export default function Receive() {
   const [searchClicked, setSearchClicked] = useState(0);
   const [count,setCount]=useState(0);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = `api/receive/by-filter/${parseInt(zid)}`;
+  const apiUrl = zid ? `/api/receive/by-filter/${parseInt(zid)}` : null;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 
@@ -88,23 +88,74 @@ export default function Receive() {
         `/api/receive/${zid}/${row.xgrnnum}`
       );
       setGrnData(response.data);
-      setIsReceiveUpdateModalOpen(true);
+      setIsFormOpen(true);
     } catch (error) {
       console.error("Failed to fetch GRN data:", error);
     }
   };
 
-  const handleOpenModal = () => setIsModalOpen(true);
-  const handleCloseModal = () => {
+  const handleOpenForm = () => {
+    setGrnData(null);
+    setSelectedGrnNumber(null);
+    setIsFormOpen(true);
+  };
+  const handleCloseForm = () => {
     setSearchClicked((prev) => prev + 1);
-    setIsModalOpen(false);
+    setIsFormOpen(false);
+    setGrnData(null);
+    setSelectedGrnNumber(null);
   };
 
-  const handlePrintPdf = (row) => {};
-
-  const handleReceiveUpdateCloseModal = () => {
-    setIsReceiveUpdateModalOpen(false);
-    setSearchClicked((prev) => prev + 1);
+  const handlePrintPdf = async (row) => {
+    try {
+      const response = await axiosInstance.get(`/api/receive/${zid}/${row.xgrnnum}`);
+      const apiData = response.data;
+      const data = {
+        heading: {
+          xgrnnum: apiData.xgrnnum || row.xgrnnum,
+          xdate: apiData.xdate || row.xdate,
+          xcus: apiData.xcus || row.xcus || "N/A",
+          xorg: apiData.xorg || row.xorg || "N/A",
+          xwh: apiData.xwh || row.xwh || "N/A",
+          xstatusgrn: apiData.xstatusgrn || row.xstatusgrn || "Open",
+        },
+        details: (apiData.details || []).map((detail) => ({
+          xdesc: detail.xdesc || detail.xitem || "N/A",
+          xqty: detail.xqtygrn || detail.xqty || 0,
+          xrate: detail.xrategrn || detail.xrate || 0,
+          xlineamt: detail.xlineamt || 0,
+        })),
+      };
+      const reportHtml = ReactDOMServer.renderToStaticMarkup(
+        <ReportTemplate
+          data={data}
+          leftHeadingColumns={[{ field: "xorg", title: "Supplier" }, { field: "xwh", title: "Store" }]}
+          rightHeadingColumns={[{ field: "xgrnnum", title: "GRN No" }, { field: "xdate", title: "Date" }, { field: "xstatusgrn", title: "Status" }]}
+          detailColumns={[{ field: "xdesc", header: "Item", width: "50%" }, { field: "xqty", header: "Quantity", width: "20%" }, { field: "xrate", header: "Rate", width: "15%" }, { field: "xlineamt", header: "Amount", width: "15%" }]}
+          reportName="Purchase Receipt"
+          organizationName={authData.xname || "Tuly Digital Studio"}
+          footerInfo={{ preparer: authData.xstaff || "Unknown" }}
+          logo={authData.imageSrc}
+          address={authData.xmadd || ""}
+          phone={authData.xcontactphone || ""}
+        />
+      );
+      let iframe = document.getElementById("printIframe");
+      if (!iframe) {
+        iframe = document.createElement("iframe");
+        iframe.id = "printIframe";
+        iframe.style.cssText = "position:absolute;width:0;height:0;border:0";
+        document.body.appendChild(iframe);
+      }
+      const doc = iframe.contentWindow.document;
+      doc.open();
+      doc.write(`<html><head><title>Purchase - ${data.heading.xgrnnum}</title></head><body>${reportHtml}</body></html>`);
+      doc.close();
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+    } catch (error) {
+      console.error("Failed to print purchase entry:", error);
+    }
   };
 
   const handleFilterChange = (field, value) => {
@@ -198,13 +249,21 @@ export default function Receive() {
   }, [filters.xcus]);
 
   return (
-    <Box sx={{ p: 3, bgcolor: "#fff", minHeight: "100vh" }}>
-      <Box sx={{ display: "flex", justifyContent: "space-between", mb: 3 }}>
-        <Typography variant="h5" fontWeight="bold" color="textPrimary">
-          Receive List
-        </Typography>
-        <Button variant="contained" color="primary" onClick={handleOpenModal}>
-          + Add New
+    <Box sx={{ p: isFormOpen ? { xs: 0, sm: 0 } : { xs: 1, sm: 3 }, minHeight: "100%", color: "#1B2230" }}>
+      {isFormOpen ? (
+        <ReceiveModal
+          onClose={handleCloseForm}
+          grnData={grnData}
+          grnNumber={selectedGrnNumber}
+        />
+      ) : <>
+      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 3, pb: 2, borderBottom: "1px solid #DFE2DA" }}>
+        <Box>
+          <Typography sx={{ color: "#66707D", fontSize: 12 }}>Purchase</Typography>
+          <Typography sx={{ color: "#12213A", fontSize: 19, fontWeight: 600 }}>Purchase entries</Typography>
+        </Box>
+        <Button variant="contained" color="primary" startIcon={<FiPlus />} onClick={handleOpenForm} sx={{ borderRadius: "4px", textTransform: "none", fontWeight: 500 }}>
+          New purchase entry
         </Button>
       </Box>
 
@@ -213,7 +272,8 @@ export default function Receive() {
           display: "grid",
           gridTemplateColumns: "repeat(6, 1fr)",
           gap: 2,
-          mb: 3,
+          mb: 2,
+          alignItems: "center",
         }}
       >
         <XcodesDropdown
@@ -300,7 +360,9 @@ export default function Receive() {
         <Button
           variant="contained"
           color="success"
+          startIcon={<FiSearch />}
           onClick={handleFilterSearch}
+          sx={{ borderRadius: "4px", textTransform: "none", fontWeight: 500 }}
         >
           Search
         </Button>
@@ -336,63 +398,26 @@ export default function Receive() {
           label="Search in results"
           variant="outlined"
           size="small"
-          sx={{ width: "300px" }}
+          sx={{ width: "300px", "& .MuiOutlinedInput-root": { borderRadius: "4px" } }}
           value={localSearch}
           onChange={handleLocalSearchChange}
         />
       </Box>
 
-      <SortableList
-        apiUrl={apiUrl}
-        columns={columns}
-        onUpdate={handleUpdate}
-        additionalParams={additionalParams}
-        searchClicked={searchClicked}
-        searchInput={localSearch}
-        pageSize={pageSize}
-        printPdf={handlePrintPdf}
-        conditionColumn="xstatusgrn"
-        conditionStatus="Open"
-      />
+      {apiUrl && <SortableList
+          apiUrl={apiUrl}
+          columns={columns}
+          onUpdate={handleUpdate}
+          additionalParams={additionalParams}
+          searchClicked={searchClicked}
+          searchInput={localSearch}
+          pageSize={pageSize}
+          printPdf={handlePrintPdf}
+          conditionColumn="xstatusgrn"
+          conditionStatus="Open"
+        />}
 
-      <Modal open={isModalOpen} onClose={handleCloseModal}>
-        <Box
-          sx={{
-            position: "absolute",
-            top: "50%",
-            left: "50%",
-            transform: "translate(-50%, -50%)",
-            bgcolor: "background.paper",
-            p: 4,
-            borderRadius: 2,
-          }}
-        >
-          <ReceiveModal onClose={handleCloseModal} />
-        </Box>
-      </Modal>
-
-      <Modal
-        open={isReceiveUpdateModalOpen}
-        onClose={handleReceiveUpdateCloseModal}
-      >
-        <Box
-          sx={{
-            position: "absolute",
-            top: "50%",
-            left: "50%",
-            transform: "translate(-50%, -50%)",
-            bgcolor: "background.paper",
-            p: 4,
-            borderRadius: 2,
-          }}
-        >
-          <ReceiveModal
-            onClose={handleReceiveUpdateCloseModal}
-            grnData={grnData}
-            grnNumber={selectedGrnNumber}
-          />
-        </Box>
-      </Modal>
+      </>}
     </Box>
   );
 }

@@ -137,7 +137,12 @@ const ReportTemplate = ({
             {rightHeadingColumns.map((col, index) => (
               <p key={index} style={styles.text}>
                 <strong>{col.title}: </strong>
-                {formatFieldValue(heading[col.field])}
+                <span style={col.field.toLowerCase().includes("status") ? {
+                  color: /confirmed|approved/i.test(String(heading[col.field])) ? "#16805c" : "#b96829",
+                  fontWeight: 700,
+                } : undefined}>
+                  {formatFieldValue(heading[col.field])}
+                </span>
                
               </p>
             ))}

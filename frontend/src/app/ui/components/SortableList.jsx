@@ -116,12 +116,12 @@ const SortableList = ({
 
   return (
     <Box>
-      <TableContainer component={Paper}>
-        <Table sx={{ minWidth: 650, border: "1px solid #e0e0e0" }}>
+      <TableContainer component={Paper} sx={{ border: "1px solid #DFE2DA", borderRadius: "6px", boxShadow: "none", overflow: "hidden" }}>
+        <Table sx={{ minWidth: 650 }}>
           <TableHead sx={{ paddingBottom: 0 }}>
             <TableRow
               sx={{
-                "&:nth-of-type(odd)": { backgroundColor: "#fafafa" },
+                backgroundColor: "#EEF0EA",
                 "& .MuiTableCell-root": {
                   paddingTop: 0,
                   paddingBottom: 0,
@@ -132,9 +132,13 @@ const SortableList = ({
                 <TableCell
                   key={col.field}
                   sx={{
-                    fontWeight: "bold",
+                    fontWeight: 600,
+                    fontSize: "0.72rem",
+                    color: "#66707D",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.02em",
                     cursor: "pointer",
-                    borderRight: "1px solid #e0e0e0",
+                    borderRight: "1px solid #DFE2DA",
                   }}
                   onClick={() => handleSort(col.field)}
                 >
@@ -157,21 +161,21 @@ const SortableList = ({
                 <TableRow
                   key={index}
                   sx={{
-                    backgroundColor: index % 2 === 0 ? "#f9f9f9" : "#ffffff",
+                    backgroundColor: "#FFFFFF",
                     "&:hover": {
-                      backgroundColor: "#f1f1f1",
+                      backgroundColor: "#FAFAF8",
                     },
                     "& .MuiTableCell-root": {
                       paddingTop: 0,
                       paddingBottom: 0,
-                      borderBottom: "1px solid rgba(224, 224, 224, 1)",
+                      borderBottom: "1px solid #DFE2DA",
                     },
                   }}
                 >
                   {columns.map((col) => (
                     <TableCell
                       key={col.field}
-                      sx={{ padding: "8px", fontSize: "0.875rem" }}
+                      sx={{ padding: "13px 16px", fontSize: "0.84rem" }}
                     >
                       {formatFieldValue(row[col.field])}
                     </TableCell>

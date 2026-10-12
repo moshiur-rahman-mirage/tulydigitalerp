@@ -12,6 +12,27 @@ TulyDigital ERP is a full-stack ERP application with a Spring Boot API, a Next.j
 - `docker-compose.yml`: local development stack
 - `docker.env`: local Compose environment values
 
+## Database migrations
+
+Flyway is enabled in the backend. The existing `postgres/init.sql` is a legacy
+PostgreSQL dump used only to create a new local database; it contains psql-only
+`COPY ... FROM stdin` sections and is not a JDBC Flyway migration. Flyway uses
+`baseline-on-migrate` at version `0` to adopt that existing schema.
+
+Add all future schema changes as files under
+`backend/src/main/resources/db/migration`, using names such as
+`V1__add_example_column.sql`. Do not edit old migrations after they have run.
+
+For a production database, provision the schema once, allow Flyway to create
+`flyway_schema_history`, and deploy only versioned migrations from that point
+forward. The Docker `postgres` volume must be recreated when changing the
+initial dump:
+
+```bash
+docker compose --env-file docker.env down -v
+docker compose --env-file docker.env up --build -d
+```
+
 ## Requirements
 
 - Docker Engine 24 or newer
