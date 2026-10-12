@@ -1,34 +1,30 @@
 package com.moshiur.tulydigital;
 
 import com.moshiur.tulydigital.license.LicenseManager;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
+import com.moshiur.tulydigital.config.properties.LicenseProperties;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.context.annotation.EnableAspectJAutoProxy;
 import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
 import org.springframework.data.web.config.EnableSpringDataWebSupport;
 
 @SpringBootApplication(scanBasePackages = "com.moshiur.tulydigital")
+@ConfigurationPropertiesScan("com.moshiur.tulydigital.config.properties")
 @EnableSpringDataWebSupport(pageSerializationMode = EnableSpringDataWebSupport.PageSerializationMode.VIA_DTO)
 @EnableAspectJAutoProxy
 @EnableJpaAuditing
 @EnableCaching
 public class TulyDigitalBackend implements CommandLineRunner {
 
-	@Value("${spring.profiles.active:dev}")
-	private String profile;
-
-	@Value("${license.validity}")
-	private int validity;
-
-
 	private final LicenseManager licenseManager;
+    private final LicenseProperties licenseProperties;
 
-    public TulyDigitalBackend(LicenseManager licenseManager) {
+    public TulyDigitalBackend(LicenseManager licenseManager, LicenseProperties licenseProperties) {
         this.licenseManager = licenseManager;
+        this.licenseProperties = licenseProperties;
     }
 
     public static void main(String[] args) {
@@ -38,7 +34,7 @@ public class TulyDigitalBackend implements CommandLineRunner {
 
 	@Override
 	public void run(String... args) throws Exception {
-		licenseManager.checkLicense(profile,validity);
+		licenseManager.checkLicense(licenseProperties.getProfile(), licenseProperties.getValidity());
 
 	}
 

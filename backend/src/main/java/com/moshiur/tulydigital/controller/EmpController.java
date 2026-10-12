@@ -49,7 +49,7 @@ public class EmpController extends BaseController<Employee, EmpId> {
         return repository.findById(empId)
                 .map(employee -> {
                     // Adjust the following line if your Employee entity has a different method or field name for the image.
-                        String imageUrl = employee.getXfile() != null
+                    String imageUrl = employee.getXfile() != null
                             ? "/api/images/" + Paths.get(employee.getXfile()).getFileName().toString()
                             : null;
                     return ResponseEntity.ok(new EmployeeResponseDto(employee, imageUrl));

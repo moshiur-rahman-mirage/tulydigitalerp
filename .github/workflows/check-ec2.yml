@@ -1,0 +1,47 @@
+name: Check EC2 State
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  check-ec2:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Configure AWS credentials using OIDC
+        uses: aws-actions/configure-aws-credentials@v6.3.0
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Verify AWS identity
+        run: aws sts get-caller-identity
+
+      - name: Check EC2 state
+        env:
+          INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+        run: |
+          if [ -z "$INSTANCE_ID" ]; then
+            echo "EC2_INSTANCE_ID repository variable is missing."
+            exit 1
+          fi
+
+          STATE=$(aws ec2 describe-instances \
+            --instance-ids "$INSTANCE_ID" \
+            --query 'Reservations[0].Instances[0].State.Name' \
+            --output text)
+
+          echo "EC2 instance state: $STATE"
+
+          if [ "$STATE" != "running" ]; then
+            echo "EC2 is not running. No deployment will occur."
+          else
+            echo "EC2 is running. Authentication and state check succeeded."
+          fi

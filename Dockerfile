@@ -13,9 +13,8 @@ RUN gradle bootJar --no-daemon -x test
 FROM eclipse-temurin:17-jre-alpine AS backend
 WORKDIR /app
 COPY --from=backend-build /workspace/backend/build/libs/TuliDigital.jar app.jar
-COPY config /app/config
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar", "--spring.config.location=file:/app/config/application.properties"]
+ENTRYPOINT ["java", "-jar", "app.jar"]
 
 FROM node:22-alpine AS frontend-build
 WORKDIR /workspace/frontend

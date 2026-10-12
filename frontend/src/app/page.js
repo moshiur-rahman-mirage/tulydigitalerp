@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { AtSymbolIcon, KeyIcon } from "@heroicons/react/24/outline";
 import { ArrowRightIcon } from "@heroicons/react/20/solid";
 import { Button } from "./ui/button";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "./utils/authProvider";
 import axiosInstance from "./utils/axiosInstance";
 
@@ -13,7 +13,13 @@ export default function LoginForm() {
   const [xpassword, setXpassword] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const { login } = useAuth();
+  const { login, authData, isLoading: authLoading } = useAuth();
+
+  useEffect(() => {
+    if (!authLoading && authData?.token) {
+      router.replace("/home");
+    }
+  }, [authData?.token, authLoading, router]);
 
   const handleLogin = async (event) => {
     localStorage.clear();

@@ -13,12 +13,6 @@ group = 'com.moshiur.tulydigital'
 version = '0.0.1-SNAPSHOT'
 sourceCompatibility = '17'
 
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(17)
-    }
-}
-
 configurations {
     compileOnly {
         extendsFrom annotationProcessor
@@ -30,6 +24,10 @@ repositories {
     mavenCentral()
 }
 
+// bootRun defaults to local; deployments select their profile through the environment.
+def activeProfile = project.findProperty('profile') ?: System.getenv('SPRING_PROFILES_ACTIVE') ?: 'local'
+println "bootRun profile: ${activeProfile}"
+
 dependencies {
     // Spring Boot dependencies
     implementation 'org.springframework.boot:spring-boot-starter-web'
@@ -39,8 +37,7 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-cache'
     implementation 'org.springframework:spring-websocket'
     implementation 'org.postgresql:postgresql:42.6.0'
-    implementation 'org.flywaydb:flyway-core'
-    implementation 'org.flywaydb:flyway-database-postgresql'
+    implementation 'software.amazon.awssdk:s3:2.29.26'
 
     // License
     implementation 'com.github.oshi:oshi-core:6.4.9'
@@ -72,6 +69,13 @@ bootJar {
     archiveClassifier.set('')
 }
 
+bootRun {
+    // For local development using bootRun, use the same active profile as determined above.
+    systemProperties = [
+            'spring.profiles.active': activeProfile
+    ]
+}
+
 tasks.named('test') {
     useJUnitPlatform()
     systemProperty 'spring.profiles.active', 'test'
@@ -79,5 +83,9 @@ tasks.named('test') {
 
 tasks.withType(JavaCompile) {
     options.compilerArgs << "-parameters"
+}
+
+tasks.named('processResources') {
+    exclude '**/private_key*'
 }
 

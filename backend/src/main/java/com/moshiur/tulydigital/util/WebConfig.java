@@ -1,6 +1,6 @@
 package com.moshiur.tulydigital.util;
 
-import org.springframework.beans.factory.annotation.Value;
+import com.moshiur.tulydigital.config.properties.FileProperties;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
@@ -12,12 +12,9 @@ import java.io.File;
 public class WebConfig implements WebMvcConfigurer {
 
     private final String uploadDir;
-    private final String configDir;
 
-    public WebConfig(@Value("${file.upload-dir}") String uploadDir,
-                     @Value("${file.config-dir}") String configDir) {
-        this.uploadDir = uploadDir;
-        this.configDir = configDir;
+    public WebConfig(FileProperties fileProperties) {
+        this.uploadDir = fileProperties.getUploadDir();
     }
 
     @Override
@@ -25,9 +22,6 @@ public class WebConfig implements WebMvcConfigurer {
         // Serve uploaded files from an external directory
         registry.addResourceHandler("/uploads/**")
                 .addResourceLocations("file:" + uploadDir + "/");
-
-        registry.addResourceHandler("/external-config/**")
-                .addResourceLocations("file:" + configDir + "/");
 
         // Get the JAR's execution directory (safer than getProtectionDomain)
         String jarDir = System.getProperty("user.dir");

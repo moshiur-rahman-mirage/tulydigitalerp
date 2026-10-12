@@ -1,6 +1,6 @@
 package com.moshiur.tulydigital.license;
 
-import org.springframework.beans.factory.annotation.Value;
+import com.moshiur.tulydigital.config.properties.LicenseProperties;
 import org.springframework.stereotype.Component;
 
 import java.io.File;
@@ -14,10 +14,11 @@ import java.nio.file.Paths;
 @Component
 public class LicenseManager {
 
-    @Value("${license.key.file}")
-    private String licenseFilePath;
-    @Value("${license.generated.file}")
-    private String generatedLicensePath;
+    private final LicenseProperties licenseProperties;
+
+    public LicenseManager(LicenseProperties licenseProperties) {
+        this.licenseProperties = licenseProperties;
+    }
 
     private static final String LICENSE_KEY_FILENAME = "LicenseKey.txt";
 
@@ -25,8 +26,8 @@ public class LicenseManager {
         
         
 
-        Path licenseKeyPath = Paths.get(licenseFilePath);
-        Path licensePath = Paths.get(generatedLicensePath);
+        Path licenseKeyPath = Paths.get(licenseProperties.getKey().getFile());
+        Path licensePath = Paths.get(licenseProperties.getGenerated().getFile());
 
         if ("prod".equalsIgnoreCase(profile)) {
             handleProductionLicense(licenseKeyPath,licensePath,validity);
@@ -66,7 +67,8 @@ public class LicenseManager {
             
             String baseKey = Files.readString(licenseKeyPath, StandardCharsets.UTF_8).trim();
             
-            String license = LicenseGenerator.generateLicense(baseKey, validity);
+                String license = LicenseGenerator.generateLicense(
+                    baseKey, validity, licenseProperties.getSigning().getPrivateKey());
             Files.write(licensePath, license.getBytes(StandardCharsets.UTF_8));
 
             

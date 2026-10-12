@@ -4,10 +4,10 @@ import com.moshiur.tulydigital.dto.EmployeeDTO;
 import com.moshiur.tulydigital.id.EmpId;
 import com.moshiur.tulydigital.model.Employee;
 import com.moshiur.tulydigital.repository.EmployeeRepository;
+import com.moshiur.tulydigital.storage.FileStorage;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -18,26 +18,23 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 
 @Service
 public class EmpService extends CommonServiceImpl<Employee, EmpId> {
 
-    @Value("${file.server.path}")
-    private String fileServerPath;
     private final EmployeeRepository repository;
+    private final FileStorage fileStorage;
 
     @PersistenceContext
     private EntityManager entityManager;
 
-    public EmpService(EmployeeRepository repository) {
-        this.repository = repository;}
+    public EmpService(EmployeeRepository repository, FileStorage fileStorage) {
+        this.repository = repository;
+        this.fileStorage = fileStorage;
+    }
 
     @Override
     protected NamedParameterJdbcTemplate getNamedParameterJdbcTemplate() {
@@ -99,30 +96,11 @@ public class EmpService extends CommonServiceImpl<Employee, EmpId> {
             employee.setXpadd(profileData.get("xpadd"));
         }
         if (profileImage != null && !profileImage.isEmpty()) {
-            String imagePath = saveImageToFileServer(profileImage);
+            String imagePath = fileStorage.upload(profileImage).key();
             employee.setXfile(imagePath);
         }
         return repository.save(employee);
     }
-
-
-
-    private String saveImageToFileServer(MultipartFile empImage) {
-        try {
-                String originalName = Paths.get(empImage.getOriginalFilename() == null ? "upload" : empImage.getOriginalFilename())
-                    .getFileName().toString();
-                String fileName = UUID.randomUUID() + "_" + originalName;
-            Path filePath = Path.of(fileServerPath, fileName);
-            Files.createDirectories(filePath.getParent());
-            empImage.transferTo(filePath);
-            return filePath.toString();
-        } catch (IOException e) {
-            throw new RuntimeException("Failed to save image", e);
-        }
-    }
-
-
-
     public Employee findByZidAndXstaff(int zid, String xstaff) {
         return repository.findByZidAndXstaff(zid, xstaff);
     }
