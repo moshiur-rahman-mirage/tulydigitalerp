@@ -46,31 +46,5 @@ coverage/
 **/coverage/
 
 # Local environment and secret files
-.env
-.env.*
-!.env.example
-docker.env
-docker.env.*
-!docker.env.example
-*.key
-*.pem
-*.p12
-*.jks
-*private_key*
-*secret*
 
-# Local Docker overrides and generated volumes
-docker-compose.override.yml
-docker-compose.*.local.yml
 
-# Database exports and local data
-*.backup
-*.dump
-*.sql.gz
-postgres/data/
-
-# Temporary files
-*.tmp
-*.temp
-*.swp
-*~
