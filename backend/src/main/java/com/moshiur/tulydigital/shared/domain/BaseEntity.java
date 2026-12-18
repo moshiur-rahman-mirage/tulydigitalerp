@@ -1,5 +1,8 @@
 package com.moshiur.tulydigital.shared.domain;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import jakarta.persistence.*;
 
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -10,6 +13,8 @@ import java.time.LocalDateTime;
 
 @MappedSuperclass
 public abstract class BaseEntity implements Serializable {
+
+    private static final Logger log = LoggerFactory.getLogger(BaseEntity.class);
 
     @Column(name = "zauserid", updatable = false)
     private String zauserid;
@@ -84,8 +89,7 @@ public abstract class BaseEntity implements Serializable {
                     }
                 }
             } catch (IllegalAccessException e) {
-                System.err.println("Error initializing field: " + field.getName());
-                e.printStackTrace();
+                log.warn("Could not initialise field {} of {}", field.getName(), getClass().getSimpleName(), e);
             }
         }
     }

@@ -1,5 +1,8 @@
 package com.moshiur.tulydigital.masterdata.config;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.moshiur.tulydigital.masterdata.service.PartyService;
 import com.moshiur.tulydigital.masterdata.service.ProductService;
 
@@ -41,6 +44,8 @@ public class CacheConfig {
     @Component
     public static class CacheWarmup implements ApplicationRunner {
 
+    private static final Logger log = LoggerFactory.getLogger(CacheWarmup.class);
+
         private final CacheManager cacheManager;
         @Autowired
         private PartyService partyService;
@@ -51,11 +56,16 @@ public class CacheConfig {
         }
 
         @Override
-        public void run(ApplicationArguments args) throws Exception {
-            // Warm up the "party" cache
-            warmupCache("party", "Customer", partyService.getAllCustomer("Customer"));
-            warmupCache("party", "Supplier", partyService.getAllSupplier("Supplier"));
-            warmupCache("items", "all", productService.getAllItems());
+        public void run(ApplicationArguments args) {
+            // Warm-up is an optimisation: if the database is not ready, start anyway and fill the caches on first use.
+            try {
+                warmupCache("party", "Customer", partyService.getAllCustomer("Customer"));
+                warmupCache("party", "Supplier", partyService.getAllSupplier("Supplier"));
+                warmupCache("items", "all", productService.getAllItems());
+                log.info("Caches warmed up");
+            } catch (RuntimeException e) {
+                log.warn("Cache warm-up skipped, caches will load on first use: {}", e.toString());
+            }
         }
 
         private <T> void warmupCache(String cacheName, String key, T data) {

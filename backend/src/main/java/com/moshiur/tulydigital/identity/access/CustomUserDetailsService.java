@@ -1,5 +1,8 @@
 package com.moshiur.tulydigital.identity.access;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.moshiur.tulydigital.identity.domain.User;
 import com.moshiur.tulydigital.identity.repository.UserRepository;
 
@@ -15,6 +18,8 @@ import java.util.Set;
 
 @Service
 public class CustomUserDetailsService implements UserDetailsService {
+
+    private static final Logger log = LoggerFactory.getLogger(CustomUserDetailsService.class);
 
     private final UserRepository repository; // Repository to fetch user details
 
@@ -42,7 +47,7 @@ public class CustomUserDetailsService implements UserDetailsService {
         // Add each role as a GrantedAuthority
 
         // Step 4: Log the authorities for debugging purposes
-        authorities.forEach(authority -> System.out.println("Authority: " + authority.getAuthority()));
+        log.debug("Loaded authorities for {}: {}", zemail, authorities);
 
         // Step 5: Create and return a UserDetails object
         // UserDetails is an interface that represents the core user information

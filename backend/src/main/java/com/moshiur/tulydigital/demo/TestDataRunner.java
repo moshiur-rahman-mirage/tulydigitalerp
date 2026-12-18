@@ -16,6 +16,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import jakarta.annotation.PreDestroy;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
@@ -31,6 +33,8 @@ import org.springframework.stereotype.Component;
 @Component
 @Profile("test")
 public class TestDataRunner implements CommandLineRunner {
+
+    private static final Logger log = LoggerFactory.getLogger(TestDataRunner.class);
 
     private static final int DEMO_ZID = 9001;
     private static final String ADMIN_EMAIL = "admin";
@@ -82,13 +86,13 @@ public class TestDataRunner implements CommandLineRunner {
                     LocalDateTime scheduledAt = LocalDateTime.now();
                     seedScheduledTransactions(scheduledAt.toLocalDate(), scheduledAt);
                 } catch (RuntimeException exception) {
-                    System.err.println("Unable to insert scheduled test data: " + exception.getMessage());
+                    log.warn("Unable to insert scheduled test data: {}", exception.toString());
                 }
             }, intervalMs, intervalMs, TimeUnit.MILLISECONDS);
         }
 
-        System.out.println("Test demo data ready for business " + DEMO_ZID + " on " + today);
-        System.out.println("Demo users: admin/admin and user/user");
+        log.info("Test demo data ready for business {} on {}", DEMO_ZID, today);
+        log.info("Demo users: admin/admin and user/user");
     }
 
     private void verifyTestDatabase() {

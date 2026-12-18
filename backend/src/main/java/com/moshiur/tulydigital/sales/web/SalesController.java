@@ -164,8 +164,7 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
         } catch (IllegalArgumentException ex) {
             throw ex;
         } catch (Exception ex) {
-            ex.printStackTrace();
-            throw new RuntimeException("An error occurred while updating the sales invoice.");
+            throw new IllegalStateException("An error occurred while updating the sales invoice.", ex);
         }
     }
 

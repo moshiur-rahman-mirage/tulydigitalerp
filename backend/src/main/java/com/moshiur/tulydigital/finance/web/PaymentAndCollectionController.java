@@ -1,5 +1,8 @@
 package com.moshiur.tulydigital.finance.web;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.moshiur.tulydigital.shared.web.ApiResponse;
 import com.moshiur.tulydigital.shared.web.BaseController;
 import com.moshiur.tulydigital.audit.service.ChangeLogService;
@@ -30,6 +33,8 @@ import java.util.*;
 @RequestMapping("/api/paymentandcollection")
 @RequiredArgsConstructor
 public class PaymentAndCollectionController extends BaseController<PaymentAndCollection, PaymentAndCollectionId> {
+
+    private static final Logger log = LoggerFactory.getLogger(PaymentAndCollectionController.class);
 
 
     private final PaymentAndCollectionService service;
@@ -159,7 +164,7 @@ public class PaymentAndCollectionController extends BaseController<PaymentAndCol
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(e.getMessage());
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Failed to save payment/collection {}", xtrnnumber, e);
             return ResponseEntity.internalServerError().body(new ApiResponse(xtrnnumber,"An error occurred while updating PaymentAndCollection."));
         }
     }

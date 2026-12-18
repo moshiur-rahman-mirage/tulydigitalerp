@@ -1,5 +1,7 @@
 package com.moshiur.tulydigital.masterdata.service;
 
+import com.moshiur.tulydigital.shared.exception.NotFoundException;
+
 import com.moshiur.tulydigital.shared.service.CommonServiceImpl;
 import com.moshiur.tulydigital.masterdata.domain.EmpId;
 import com.moshiur.tulydigital.masterdata.domain.Employee;
@@ -70,7 +72,7 @@ public class EmpService extends CommonServiceImpl<Employee, EmpId> {
         EmpId empId = new EmpId(zid, staff);
         Optional<Employee> optionalEmp = repository.findById(empId);
         if (optionalEmp.isEmpty()) {
-            throw new RuntimeException("Employee not found");
+            throw new NotFoundException("Employee not found");
         }
 
         Employee employee = optionalEmp.get();

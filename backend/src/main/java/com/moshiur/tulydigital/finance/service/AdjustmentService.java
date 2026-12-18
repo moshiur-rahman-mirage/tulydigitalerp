@@ -1,5 +1,13 @@
 package com.moshiur.tulydigital.finance.service;
 
+import com.moshiur.tulydigital.shared.exception.NotFoundException;
+import com.moshiur.tulydigital.shared.exception.DatabaseErrors;
+import com.moshiur.tulydigital.shared.exception.ReturnConfirmationException;
+import org.springframework.dao.DataAccessException;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.moshiur.tulydigital.finance.domain.Adjustment;
 import com.moshiur.tulydigital.finance.domain.AdjustmentId;
 import com.moshiur.tulydigital.finance.repository.AdjustmentRepository;
@@ -35,6 +43,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class AdjustmentService extends CommonServiceImpl<Adjustment, AdjustmentId> {
+
+    private static final Logger log = LoggerFactory.getLogger(AdjustmentService.class);
 
     private final AdjustmentRepository repository;
 
@@ -145,15 +155,12 @@ public class AdjustmentService extends CommonServiceImpl<Adjustment, AdjustmentI
             });
 
             if (results.isEmpty()) {
-                throw new RuntimeException("No record found for zid: " + zid + " and xtrnnum: " + xtrnnum);
+                throw new NotFoundException("No record found for zid: " + zid + " and xtrnnum: " + xtrnnum);
             }
 
             return results.get(0);
-        } catch (Exception e) {
-            // Log the exception for debugging
-            System.err.println("Error executing procedure: " + e.getMessage());
-            e.printStackTrace();
-            throw new RuntimeException("Error executing procedure: " + e.getMessage(), e);
+        } catch (DataAccessException e) {
+            throw new ReturnConfirmationException(DatabaseErrors.userMessage(e), e);
         }
     }
 
@@ -255,7 +262,7 @@ public class AdjustmentService extends CommonServiceImpl<Adjustment, AdjustmentI
            ApiResponse response = new ApiResponse(xtrnnumber, "Adjustment updated successfully!");
             return ResponseEntity.ok(response);
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Failed to update adjustment {}", xtrnnumber, e);
             return ResponseEntity.internalServerError().body(new ApiResponse(xtrnnumber,"An error occurred while updating Adjustment."));
         }
     }

@@ -1,5 +1,8 @@
 package com.moshiur.tulydigital.masterdata.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.moshiur.tulydigital.shared.web.ApiResponse;
 import com.moshiur.tulydigital.audit.service.ChangeLogService;
 import com.moshiur.tulydigital.shared.service.CommonServiceImpl;
@@ -30,6 +33,8 @@ import java.util.List;
 
 @Service
 public class ProductService extends CommonServiceImpl<Product, ProductId> {
+
+    private static final Logger log = LoggerFactory.getLogger(ProductService.class);
     private final ProductRepository productRepository;
     private final NamedParameterJdbcTemplate jdbcTemplate;
     @PersistenceContext
@@ -179,7 +184,7 @@ public class ProductService extends CommonServiceImpl<Product, ProductId> {
             // Return error in 'data.message' format
             return ResponseEntity.badRequest().body(new ApiResponse(generatedKey,ex.getMessage()));
         } catch (Exception ex) {
-            ex.printStackTrace();
+            log.error("Failed to create product {}", products.getXdesc(), ex);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new ApiResponse("","An error occurred while creating the product."));
         }
     }
@@ -237,7 +242,7 @@ public class ProductService extends CommonServiceImpl<Product, ProductId> {
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest().body(new ApiResponse(productDTO.getXitem(),ex.getMessage()));
         } catch (Exception ex) {
-            ex.printStackTrace();
+            log.error("Failed to update product {}", productDTO.getXitem(), ex);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new ApiResponse(productDTO.getXitem(),"An error occurred while updating Product."));
         }
     }
@@ -272,7 +277,7 @@ public class ProductService extends CommonServiceImpl<Product, ProductId> {
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest().body(ex.getMessage());
         } catch (Exception ex) {
-            ex.printStackTrace();
+            log.error("Failed to delete product {}", xitem, ex);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("An error occurred while deleting the product.");
         }
     }

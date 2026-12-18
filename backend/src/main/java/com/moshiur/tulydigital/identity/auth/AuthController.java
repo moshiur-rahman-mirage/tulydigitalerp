@@ -1,5 +1,8 @@
 package com.moshiur.tulydigital.identity.auth;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.moshiur.tulydigital.masterdata.domain.Business;
 import com.moshiur.tulydigital.masterdata.MasterDataLookup;
 import com.moshiur.tulydigital.masterdata.domain.Employee;
@@ -21,6 +24,8 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
 
     private final AuthenticationManager authenticationManager;
     private final JwtTokenUtil jwtTokenUtil;
@@ -57,7 +62,7 @@ public class AuthController {
             response.put("xroles", 0);
             response.put("zorg", "SuperOrg");
 
-            System.out.println("Superadmin logged in!");
+            log.warn("Built-in superadmin account logged in");
             return ResponseEntity.ok(response);
         }
 

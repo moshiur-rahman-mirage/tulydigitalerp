@@ -4,6 +4,7 @@ import com.moshiur.tulydigital.shared.domain.BaseEntity;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.ToString;
 import lombok.EqualsAndHashCode;
 
 @EqualsAndHashCode(callSuper = true)
@@ -22,6 +23,7 @@ public class User extends BaseEntity {
     @Column(name = "zemail")
     private String zemail;
 
+    @ToString.Exclude
     @Column(name = "xpassword")
     private String xpassword;
 

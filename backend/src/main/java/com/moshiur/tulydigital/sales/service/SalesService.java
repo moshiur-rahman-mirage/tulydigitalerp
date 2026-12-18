@@ -1,5 +1,7 @@
 package com.moshiur.tulydigital.sales.service;
 
+import com.moshiur.tulydigital.shared.exception.DatabaseErrors;
+
 import com.moshiur.tulydigital.shared.service.CommonServiceImpl;
 import com.moshiur.tulydigital.shared.dto.DetailResponse;
 import com.moshiur.tulydigital.shared.dto.HeaderRequest;
@@ -148,25 +150,10 @@ public class SalesService extends CommonServiceImpl<SalesHeader, SalesHeaderId> 
 
 
         } catch (DataAccessException ex) {
-            // Handle database exceptions
-            Throwable root = ex.getRootCause();
-            String pgMessage = root != null ? root.getMessage() : ex.getMessage();
-            String cleanMessage;
-            if (pgMessage != null && pgMessage.contains("ERROR:")) {
-                cleanMessage = pgMessage.substring(pgMessage.indexOf("ERROR:") + 6).trim();
-                cleanMessage = cleanMessage.split("\n")[0]; // remove extra lines
-            } else {
-                cleanMessage = pgMessage;
-            }
-            throw new ReturnConfirmationException("Database error: " + cleanMessage, ex);
-
+            // Business-rule failures raised by the procedure keep their message; other database errors stay internal.
+            throw new ReturnConfirmationException(DatabaseErrors.userMessage(ex), ex);
         } catch (IllegalArgumentException ex) {
-            // Handle invalid parameters
             throw new ReturnConfirmationException("Invalid input: " + ex.getMessage(), ex);
-
-        } catch (Exception ex) {
-            // Catch-all for unexpected exceptions
-            throw new ReturnConfirmationException("Unexpected error: " + ex.getMessage(), ex);
         }
     }
 

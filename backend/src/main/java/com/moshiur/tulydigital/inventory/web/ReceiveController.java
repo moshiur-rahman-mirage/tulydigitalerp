@@ -1,5 +1,8 @@
 package com.moshiur.tulydigital.inventory.web;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.moshiur.tulydigital.shared.web.ApiResponse;
 import com.moshiur.tulydigital.shared.web.BaseController;
 import com.moshiur.tulydigital.audit.service.ChangeLogService;
@@ -36,6 +39,8 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/api/receive")
 public class ReceiveController extends BaseController<Receiveheader, ReceiveHeaderId> {
+
+    private static final Logger log = LoggerFactory.getLogger(ReceiveController.class);
 
 
     private final ReceiveRepository pogrnheaderRepository;
@@ -205,7 +210,7 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
 
             return ResponseEntity.ok(grnNumber);
         } catch (Exception ex) {
-            ex.printStackTrace();
+            log.error("Failed to update GRN {}", grnNumber, ex);
             return ResponseEntity.badRequest().body(new ApiResponse(grnNumber,"An error occurred while updating GRN."));
         }
     }
@@ -474,13 +479,8 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
         LocalDate xdate = confirmGrn.getXdate();
         String xwh = confirmGrn.getXwh();
         int len = confirmGrn.getLen();
-        try {
-            HeaderRequest result = service.confirmGRN(zid, zemail, xgrnnum, xdate, xwh, len);
-            return ResponseEntity.ok(result);
-        } catch (Exception ex) {
-            ex.printStackTrace();
-            return ResponseEntity.badRequest().body(new ApiResponse(xgrnnum,"An error occurred while confirming GRN."));
-        }
+        HeaderRequest result = service.confirmGRN(zid, zemail, xgrnnum, xdate, xwh, len);
+        return ResponseEntity.ok(result);
     }
 
     @Override

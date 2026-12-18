@@ -1,5 +1,8 @@
 package com.moshiur.tulydigital.inventory.web;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.moshiur.tulydigital.shared.web.ApiResponse;
 import com.moshiur.tulydigital.shared.web.BaseController;
 import com.moshiur.tulydigital.audit.service.ChangeLogService;
@@ -35,6 +38,8 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/api/return")
 public class ReturnController extends BaseController<Returnheader, ReturnHeaderId> {
+
+    private static final Logger log = LoggerFactory.getLogger(ReturnController.class);
 
 
     private final ReturnHeaderRepository returnHeaderRepository;
@@ -251,8 +256,7 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
         } catch (IllegalArgumentException ex) {
             throw ex;
         } catch (Exception ex) {
-            ex.printStackTrace();
-            throw new RuntimeException("An error occurred while updating Return.");
+            throw new IllegalStateException("An error occurred while updating Return " + headerRequest.getXtrnxnum() + ".", ex);
         }
     }
 
@@ -415,8 +419,7 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
 
             return ResponseEntity.ok(returnHeader);
         } catch (Exception e) {
-            System.err.println("Error confirming return: " + e.getMessage());
-            e.printStackTrace();
+            log.warn("Failed to confirm return {}: {}", trnnum, e.toString());
 
             String fullErrorMessage = e.getMessage();
             String specificErrorMessage = extractErrorMessageUpToDelimiter(fullErrorMessage, "END_ERROR");

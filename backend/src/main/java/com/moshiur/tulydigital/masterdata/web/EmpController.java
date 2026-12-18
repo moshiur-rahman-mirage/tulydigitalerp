@@ -1,5 +1,8 @@
 package com.moshiur.tulydigital.masterdata.web;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import com.moshiur.tulydigital.shared.web.ApiResponse;
 import com.moshiur.tulydigital.shared.web.BaseController;
 import com.moshiur.tulydigital.audit.service.ChangeLogService;
@@ -25,6 +28,8 @@ import java.util.Optional;
 @RestController
 @RequestMapping("/api/employee")
 public class EmpController extends BaseController<Employee, EmpId> {
+
+    private static final Logger log = LoggerFactory.getLogger(EmpController.class);
 
 
     private final EmployeeRepository repository;
@@ -189,7 +194,7 @@ public class EmpController extends BaseController<Employee, EmpId> {
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest().body(ex.getMessage());
         } catch (Exception ex) {
-            ex.printStackTrace();
+            log.error("Failed to save employee {}", xstaff, ex);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new ApiResponse(xstaff,"An error occurred while updating Employee."));
         }
     }

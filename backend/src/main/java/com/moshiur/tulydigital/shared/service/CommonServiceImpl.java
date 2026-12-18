@@ -199,14 +199,7 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
         }
 
         // Execute query and handle results
-        try {
-            List<T> results = getNamedParameterJdbcTemplate().query(sql, params, getRowMapper());
-            
-            return results.isEmpty() ? Collections.emptyList() : results;
-        } catch (Exception e) {
-            e.printStackTrace();
-            return Collections.emptyList();
-        }
+        return getNamedParameterJdbcTemplate().query(sql, params, getRowMapper());
     }
 
 
@@ -264,35 +257,16 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
 
         for (Map.Entry<String, Object> entry : updates.entrySet()) {
 
-            try {
-                setParameter(query, entry.getKey(), entry.getValue());
-            } catch (Exception e) {
-
-                e.printStackTrace();
-            }
+            setParameter(query, entry.getKey(), entry.getValue());
         }
 
 
         for (Map.Entry<String, Object> entry : whereConditions.entrySet()) {
 
-            try {
-                setParameter(query, entry.getKey(), entry.getValue());
-            } catch (Exception e) {
-
-                e.printStackTrace();
-            }
+            setParameter(query, entry.getKey(), entry.getValue());
         }
 
-        try {
-
-            int result = query.executeUpdate();
-
-            return result;
-        } catch (Exception e) {
-
-            e.printStackTrace();
-            throw e;
-        }
+        return query.executeUpdate();
     }
 
     private void setParameter(Query query, String paramName, Object value) {
@@ -319,9 +293,8 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
 
             // Default case for other data types
             query.setParameter(paramName, value);
-        } catch (Exception e) {
-            e.printStackTrace();
-            throw new RuntimeException("Error setting parameter: " + paramName, e);
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException("Invalid value for parameter: " + paramName, e);
         }
     }
 
@@ -419,12 +392,7 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
             }
         }
 
-        try {
-            return query.getResultList();
-        } catch (Exception e) {
-            e.printStackTrace();
-            throw new RuntimeException("Error executing dynamic query.", e);
-        }
+        return query.getResultList();
     }
 
 
@@ -514,8 +482,8 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
             int nextValue = 1; // Default value
             String formattedNumber = String.format("%0" + length + "d", nextValue);
             transactionNumber = prefix.toUpperCase() + formattedNumber;
-        } catch (Exception e) {
-            e.printStackTrace();
+        } catch (RuntimeException e) {
+            throw new IllegalStateException("Could not generate a transaction number for " + tableName + "." + columnName, e);
         }
 
         return transactionNumber;
@@ -576,8 +544,8 @@ public abstract class CommonServiceImpl<T, ID> implements CommonService<T, ID> {
             int nextValue = 1; // Default value
             String formattedNumber = String.format("%0" + length + "d", nextValue);
             transactionNumber = prefix.toUpperCase() + (includeYear ? yearSuffix : "") + formattedNumber;
-        } catch (Exception e) {
-            e.printStackTrace();
+        } catch (RuntimeException e) {
+            throw new IllegalStateException("Could not generate a transaction number for " + tableName + "." + columnName, e);
         }
 
         return transactionNumber;

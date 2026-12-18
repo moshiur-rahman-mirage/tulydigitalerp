@@ -1,5 +1,8 @@
 package com.moshiur.tulydigital.finance.service;
 
+import com.moshiur.tulydigital.shared.exception.NotFoundException;
+import com.moshiur.tulydigital.shared.exception.DatabaseErrors;
+
 import com.moshiur.tulydigital.shared.service.CommonServiceImpl;
 import com.moshiur.tulydigital.shared.dto.HeaderRequest;
 import com.moshiur.tulydigital.shared.dto.HeaderResponse;
@@ -148,11 +151,8 @@ public class PaymentAndCollectionService extends CommonServiceImpl<PaymentAndCol
             });
 
 
-        } catch (Exception e) {
-            // Log the exception for debugging
-            System.err.println("Error executing procedure: " + e.getMessage());
-            e.printStackTrace();
-            throw new RuntimeException("Error executing procedure: " + e.getMessage(), e);
+        } catch (DataAccessException e) {
+            throw new ReturnConfirmationException(DatabaseErrors.userMessage(e), e);
         }
     }
 
@@ -172,30 +172,15 @@ public class PaymentAndCollectionService extends CommonServiceImpl<PaymentAndCol
             });
 
             if (results.isEmpty()) {
-                throw new RuntimeException("No record found for zid: " + zid + " and xtrnnum: " + xtrnnum);
+                throw new NotFoundException("No record found for zid: " + zid + " and xtrnnum: " + xtrnnum);
             }
 
             return results.get(0); // Return the first result
         } catch (DataAccessException ex) {
-            // Handle database exceptions
-            Throwable root = ex.getRootCause();
-            String pgMessage = root != null ? root.getMessage() : ex.getMessage();
-            String cleanMessage;
-            if (pgMessage != null && pgMessage.contains("ERROR:")) {
-                cleanMessage = pgMessage.substring(pgMessage.indexOf("ERROR:") + 6).trim();
-                cleanMessage = cleanMessage.split("\n")[0]; // remove extra lines
-            } else {
-                cleanMessage = pgMessage;
-            }
-            throw new ReturnConfirmationException("Database error: " + cleanMessage, ex);
-
+            // Business-rule failures raised by the procedure keep their message; other database errors stay internal.
+            throw new ReturnConfirmationException(DatabaseErrors.userMessage(ex), ex);
         } catch (IllegalArgumentException ex) {
-            // Handle invalid parameters
             throw new ReturnConfirmationException("Invalid input: " + ex.getMessage(), ex);
-
-        } catch (Exception ex) {
-            // Catch-all for unexpected exceptions
-            throw new ReturnConfirmationException("Unexpected error: " + ex.getMessage(), ex);
         }
     }
 
