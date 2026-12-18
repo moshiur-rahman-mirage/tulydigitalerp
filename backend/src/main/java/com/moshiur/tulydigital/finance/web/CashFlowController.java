@@ -1,5 +1,7 @@
 package com.moshiur.tulydigital.finance.web;
 
+import com.moshiur.tulydigital.shared.security.CurrentUser;
+
 import com.moshiur.tulydigital.finance.service.CashFlowsService;
 import com.moshiur.tulydigital.shared.dto.HeaderResponse;
 
@@ -35,7 +37,7 @@ public class CashFlowController {
             @RequestParam String type,
             Pageable pageable
     ) {
-        Page<HeaderResponse> reportPage = service.generateReport(startDate, endDate, partyId, store, type, pageable);
+        Page<HeaderResponse> reportPage = service.generateReport(CurrentUser.zid(), startDate, endDate, partyId, store, type, pageable);
         return ResponseEntity.ok(reportPage);
     }
 }

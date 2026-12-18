@@ -19,12 +19,11 @@ top-level package under `com.moshiur.tulydigital` is a module:
 Inside a module, code is grouped as `web` (controllers), `service`,
 `repository`, `domain` (entities and IDs), `dto` and `config`.
 
-Rules:
+Conventions (not checked by the build; keep them in code review):
 
-- A module's sub-packages are internal. Another module may only use the
-  types in its base package or in a package marked `@NamedInterface`.
-  `masterdata` exposes `MasterDataLookup` and its `domain` entities;
-  `audit` exposes `ChangeLogService`. `shared` is an open module.
+- Other modules use only a module's public API: `masterdata` exposes
+  `MasterDataLookup` and its `domain` entities; `audit` exposes
+  `ChangeLogService`. Everything in `shared` may be used by any module.
 - Modules must not form dependency cycles, and `shared` depends on no other module.
 - Use constructor injection, so dependencies between modules are visible.
 - Controllers (`web`) only translate HTTP: read parameters, call one service
@@ -33,16 +32,42 @@ Rules:
   (HTTP 400). `LayeringTests` enforces that `web` code never touches
   repositories, `JdbcTemplate`/`EntityManager` or `ChangeLogService.logChanges`.
 
-`ModularityTests` checks these rules with Spring Modulith and fails the build
-on a violation. It also writes module diagrams to `build/spring-modulith-docs`:
-
-```bash
-./gradlew test --tests com.moshiur.tulydigital.ModularityTests
-```
-
 Package names matter to two aspects: `SearchValidationAspect` applies to every
 `..web` package, and `QueryLoggingAspect` to every `..repository` and
 `..service` package.
+
+# Database migrations (Flyway)
+
+`src/main/resources/db/migration` holds the schema. `V1__baseline_schema.sql` is
+`postgres/init.sql`. Flyway is off by default (`application.properties`) and on
+in the `dev` and `demo` profiles. A database that already has the schema but no
+Flyway history is baselined at V1 instead of running it again. Put schema
+changes in new `V2__...`, `V3__...` files.
+
+# Demo data (`demo` profile)
+
+`src/main/resources/db/demo/R__demo_data.sql` loads two complete demo businesses
+into their own database:
+
+| Business | Contents |
+| --- | --- |
+| 20001 Tuly Demo Traders Ltd. | 5 stores (1 closed), 12 employees, 11 users, 8 suppliers, 14 customers, 30 products, ~4 months of purchases, sales, returns, payments, collections and adjustments |
+| 20002 Jamuna Hardware & Electric | a small second business, for checking tenant isolation |
+
+```bash
+createdb -U postgres tulydemo        # once; Flyway builds the schema and the data
+./gradlew bootRun -Pprofile=demo     # or "Backend - demo" in VS Code; needs JWT_SECRET
+```
+
+Every demo user's password is `Demo@123`. For example, `admin@tulydemo.test`
+(ADMIN), `gulshan@tulydemo.test` (USER, one store), `store@tulydemo.test`
+(INVENTORY) and `owner@jamunademo.test` (business 20002). The full list is at
+the top of the script. Each business's newest documents are left Open so the
+confirm flow can be tried.
+
+The script is a repeatable migration. Whenever the file changes, Flyway deletes
+everything in businesses 20001 and 20002 and loads it again. Dates are relative
+to the day it ran. To reload with today's dates, drop and recreate `tulydemo`.
 
 # Test/demo environment
 

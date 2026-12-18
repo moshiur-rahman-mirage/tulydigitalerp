@@ -203,12 +203,12 @@ public class ReturnService extends CommonServiceImpl<Returnheader, ReturnHeaderI
 
 
 
-    public Page<HeaderResponse> generateReport(LocalDate startDate, LocalDate endDate,
+    public Page<HeaderResponse> generateReport(int zid, LocalDate startDate, LocalDate endDate,
                                                String supplierId, String store, String status,
                                                Pageable pageable) {
         // Assuming your repository now supports pagination by accepting a Pageable parameter.
         Page<Object[]> headersWithSupplier = returnHeaderRepository.findHeadersByDateAndSupplier(
-                startDate, endDate, supplierId, store, status, pageable
+                zid, startDate, endDate, supplierId, store, status, pageable
         );
 
         List<HeaderResponse> headerResponses = headersWithSupplier.stream()

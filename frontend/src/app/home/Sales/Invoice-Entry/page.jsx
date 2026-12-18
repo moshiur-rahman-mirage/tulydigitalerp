@@ -24,7 +24,7 @@ import ReactDOMServer from "react-dom/server";
 
 export default function SalesEntry() {
   const { authData } = useAuth();
-  const { zid, zorg, xname, imageSrc, xmadd,xcontactphone } = authData;
+  const { zorg, xname, imageSrc, xmadd,xcontactphone } = authData;
   console.log(authData);
   const customerRef = useRef(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -46,7 +46,7 @@ export default function SalesEntry() {
   const [searchClicked, setSearchClicked] = useState(0);
   const [count, setCount] = useState(0);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = `api/sales/by-filter/${parseInt(zid)}/Sales`;
+  const apiUrl = `api/sales/by-filter/Sales`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
   // Removed pdfData state since we now open PDF in a new tab
@@ -83,7 +83,7 @@ export default function SalesEntry() {
     setSelectedGrnNumber(row.xinvoicenumber);
     try {
       const response = await axiosInstance.get(
-        `/api/sales/${zid}/${row.xinvoicenumber}`
+        `/api/sales/${row.xinvoicenumber}`
       );
       console.log(response);
       setSalesData(response.data);
@@ -104,7 +104,7 @@ export default function SalesEntry() {
   const handlePrintPdf = async (row) => {
     try {
       const response = await axiosInstance.get(
-        `/api/sales/${zid}/${row.xinvoicenumber}`
+        `/api/sales/${row.xinvoicenumber}`
       );
       const apiData = response.data;
   
@@ -338,7 +338,6 @@ export default function SalesEntry() {
               setSearchResults,
               setCusDropdownOpen,
               customerRef,
-              { zid }
             );
           }}
         />

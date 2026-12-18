@@ -1,5 +1,7 @@
 package com.moshiur.tulydigital.inventory.web;
 
+import com.moshiur.tulydigital.shared.security.CurrentUser;
+
 import com.moshiur.tulydigital.inventory.domain.ReceiveHeaderId;
 import com.moshiur.tulydigital.inventory.domain.Receiveheader;
 import com.moshiur.tulydigital.inventory.service.ReceiveService;
@@ -41,14 +43,13 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
         return ResponseEntity.ok(service.createOrUpdateGrn(headerRequest));
     }
 
-    @GetMapping("/{zid}/{grnNumber}")
-    public ResponseEntity<HeaderResponse> getGrnData(@PathVariable int zid, @PathVariable String grnNumber) {
-        return ResponseEntity.ok(service.getGrn(zid, grnNumber));
+    @GetMapping("/{grnNumber}")
+    public ResponseEntity<HeaderResponse> getGrnData(@PathVariable String grnNumber) {
+        return ResponseEntity.ok(service.getGrn(CurrentUser.zid(), grnNumber));
     }
 
-    @GetMapping("/by-filter/{zid}")
+    @GetMapping("/by-filter")
     public Page<HeaderXcusDto> getFilteredGrn(
-            @PathVariable int zid,
             @RequestParam Optional<String> user,
             @RequestParam Optional<String> superior,
             @RequestParam Optional<String> status,
@@ -60,14 +61,14 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "xgrnnum") String sortBy,
             @RequestParam(defaultValue = "true") boolean ascending) {
-        return service.getGrnByFilter(zid, user.orElse(""), superior.orElse(""), status.orElse(""), xwh.orElse(""),
+        return service.getGrnByFilter(CurrentUser.zid(), user.orElse(""), superior.orElse(""), status.orElse(""), xwh.orElse(""),
                 DateParams.optional(fromDate, "fromDate"), DateParams.optional(toDate, "toDate"), xcus.orElse(""),
                 page, size, sortBy, ascending);
     }
 
     @PostMapping("/confirmGRN")
     public ResponseEntity<HeaderRequest> confirmGRN(@RequestBody ConfirmTrnDto confirmGrn) {
-        return ResponseEntity.ok(service.confirmGRN(confirmGrn.getZid(), confirmGrn.getZemail(), confirmGrn.getXgrnnum(),
+        return ResponseEntity.ok(service.confirmGRN(CurrentUser.zid(), confirmGrn.getZemail(), confirmGrn.getXgrnnum(),
                 confirmGrn.getXdate(), confirmGrn.getXwh(), confirmGrn.getLen()));
     }
 
@@ -79,6 +80,6 @@ public class ReceiveController extends BaseController<Receiveheader, ReceiveHead
             @RequestParam(required = false) String store,
             @RequestParam(required = false) String status,
             Pageable pageable) {
-        return ResponseEntity.ok(service.generateReport(startDate, endDate, partyId, store, status, pageable));
+        return ResponseEntity.ok(service.generateReport(CurrentUser.zid(), startDate, endDate, partyId, store, status, pageable));
     }
 }

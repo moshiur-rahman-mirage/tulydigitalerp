@@ -4,7 +4,6 @@ import { Grid, TextField, Paper, List, ListItem, ListItemText } from '@mui/mater
 import { fetchSearchResults } from '@/app/utils/fetchSearchResults';
 
 const SupWithDropdown = ({
-    zid,
     handleChange,
     touched,
     errors,
@@ -19,7 +18,7 @@ const SupWithDropdown = ({
     const dropdownRef = useRef(null);
 
     const handleSearch = async (query) => {
-        const apiSupUrl = `api/cacus/common/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xmobile`;
+        const apiSupUrl = `api/cacus/common/search?searchText=${query}&searchFields=xcus,xorg,xmobile`;
 
         try {
             const results = await fetchSearchResults(query, apiSupUrl, supConfig);

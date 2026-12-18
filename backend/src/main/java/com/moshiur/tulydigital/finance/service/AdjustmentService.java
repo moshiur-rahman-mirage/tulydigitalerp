@@ -236,11 +236,11 @@ public class AdjustmentService extends CommonServiceImpl<Adjustment, AdjustmentI
         adjustment.setXlineamt(dto.getXlineamt());
     }
 
-    public Page<HeaderResponse> generateReport(LocalDate startDate, LocalDate endDate,
+    public Page<HeaderResponse> generateReport(int zid, LocalDate startDate, LocalDate endDate,
                                                String partyId, String store, String status, String type,
                                                Pageable pageable) {
         Page<Object[]> headersWithSupplier = repository.findHeadersByDateAndSupplier(
-                startDate, endDate, partyId, store, status,type, pageable
+                zid, startDate, endDate, partyId, store, status,type, pageable
         );
 
         // Map the header results to HeaderResponse DTOs and fetch the details for each header.

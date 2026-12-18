@@ -24,12 +24,12 @@ public class CashFlowsService {
         this.repository = repository;
     }
 
-    public Page<HeaderResponse> generateReport(LocalDate startDate, LocalDate endDate,
+    public Page<HeaderResponse> generateReport(int zid, LocalDate startDate, LocalDate endDate,
                                                String partyId, String store,  String type,
                                                Pageable pageable) {
         // Assuming your repository now supports pagination by accepting a Pageable parameter.
         Page<Object[]> headersWithSupplier = repository.findHeadersByDateAndParty(
-                startDate, endDate, partyId, store, type, pageable
+                zid, startDate, endDate, partyId, store, type, pageable
         );
 
         // Map the header results to HeaderResponse DTOs and fetch the details for each header.

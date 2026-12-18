@@ -30,7 +30,6 @@ import Swal from "sweetalert2";
 export default function ReturnModal({ onClose, returnData, returnNumber }) {
   const [supDropdownOpen, setSupDropdownOpen] = useState("");
   const [grnDropdownOpen, setGrnDropdownOpen] = useState("");
-  const id = localStorage.getItem("zid");
   const [dropdownState, setDropdownState] = useState([]); // Track dropdown state per row
 const modalRef = useRef(null);
   const [errors, setErrors] = useState({});
@@ -40,7 +39,6 @@ const modalRef = useRef(null);
     severity: "success", // 'success', 'error', 'warning', 'info'
     message: "",
   });
-  const zid = localStorage.getItem("zid");
   const supplierRef = useRef(null);
   const itemRefs = useRef([]);
   const grnRef = useRef([]);
@@ -50,7 +48,6 @@ const modalRef = useRef(null);
 
   const [formData, setFormData] = useState({
     heading: {
-      zid: id,
       zauserid: "",
       ztime: "",
       xtrnxnum: returnNumber,
@@ -76,7 +73,6 @@ const modalRef = useRef(null);
       console.log(returnData);
       setFormData({
         heading: {
-          zid: localStorage.getItem("zid"),
           zauserid: returnData.zauserid || "",
           ztime: returnData.ztime || "",
           xtrnxnum: returnData.xtrnxnum || returnNumber,
@@ -187,7 +183,6 @@ const modalRef = useRef(null);
 
   const handleConfirm = async () => {
     const requestBody = {
-      zid: localStorage.getItem("zid"),
       zemail: localStorage.getItem("zemail"),
       xtrnxnum: formData.heading.xtrnxnum,
       xdate: formData.heading.xdate,
@@ -322,7 +317,6 @@ const modalRef = useRef(null);
     if (window.confirm("Are you sure you want to clear the form?")) {
       setFormData({
         heading: {
-          zid: id,
           zauserid: "",
           ztime: "",
           xtrnxnum: "",
@@ -345,7 +339,6 @@ const modalRef = useRef(null);
     const transformFormData = (formData) => ({
       xtrnxnum: formData.heading.xtrnxnum,
       xgrnnum: formData.heading.xgrnnum,
-      zid: localStorage.getItem("zid"),
       xref: formData.heading.xref,
       xnote: formData.heading.xnote,
       xwh: formData.heading.xwh,
@@ -437,7 +430,6 @@ const modalRef = useRef(null);
         setDropdownState(newState);
       },
       itemRefs.current[index],
-      { zid }
     );
   };
 
@@ -567,7 +559,6 @@ const modalRef = useRef(null);
                     setSupDropdownOpen,
                     supplierRef,
                     setDropdownPosition,
-                    { zid }
                   );
                 }}
               />
@@ -609,7 +600,7 @@ const modalRef = useRef(null);
                 onChange={(e) => {
                   handleChange(e, "heading", "xref");
                   const query = e.target.value;
-                  const apiSearchUrl = `api/receive/${zid}/search?searchText=${query}&searchFields=xgrnnum,xcus,xwh`;
+                  const apiSearchUrl = `api/receive/common/search?searchText=${query}&searchFields=xgrnnum,xcus,xwh`;
                   handleSearch(
                     e.target.value,
                     apiSearchUrl,
@@ -618,7 +609,6 @@ const modalRef = useRef(null);
                     setGrnDropdownOpen,
                     grnRef,
                     setDropdownPosition,
-                    { zid }
                   );
                 }}
 

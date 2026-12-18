@@ -21,7 +21,6 @@ import { handleSearch } from "@/app/utils/handleSearch";
 import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
 
 export default function Item() {
-  const zid = localStorage.getItem("zid");
   const itemRef = useRef(null);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -40,7 +39,7 @@ export default function Item() {
   const [additionalParams, setAdditionalParams] = useState({});
   const [searchClicked, setSearchClicked] = useState(0);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = `api/items/filteredItem/${zid}`;
+  const apiUrl = `api/items/filteredItem`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 
@@ -79,7 +78,7 @@ export default function Item() {
 
     try {
       const response = await axiosInstance.get(
-        `/api/items/${zid}/transaction?column=xitem&transactionNumber=${row.xitem}`
+        `/api/items/transaction?column=xitem&transactionNumber=${row.xitem}`
       );
 
       setTrnData(response.data);
@@ -232,7 +231,7 @@ export default function Item() {
           onChange={(e) => {
             handleFilterChange("xitem", e.target.value);
             const query = e.target.value;
-            const apiSearchUrl = `api/products/common/${zid}/search?searchText=${query}&searchFields=xitem,xdesc,xgitem`;
+            const apiSearchUrl = `api/products/common/search?searchText=${query}&searchFields=xitem,xdesc,xgitem`;
             handleSearch(
               e.target.value,
               apiSearchUrl,
@@ -241,7 +240,6 @@ export default function Item() {
               setItemDropDownOpen,
               itemRef,
               // setDropdownPosition,
-              { zid }
             );
           }}
         />

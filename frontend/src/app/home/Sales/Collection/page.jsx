@@ -22,7 +22,6 @@ import { handleSearch } from "@/app/utils/handleSearch";
 import CollectionModal from "./CollectionModal";
 
 export default function Collection() {
-  const zid = localStorage.getItem("zid");
   const customerRef = useRef(null);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -45,7 +44,7 @@ export default function Collection() {
   const [searchClicked, setSearchClicked] = useState(0);
   const [count,setCount]=useState(0);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = `api/paymentandcollection/by-filter/${parseInt(zid)}/Collection`;
+  const apiUrl = `api/paymentandcollection/by-filter/Collection`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 
@@ -82,7 +81,7 @@ export default function Collection() {
     setSelectedGrnNumber(row.xtrnnumber);
     try {
       const response = await axiosInstance.get(
-        `/api/paymentandcollection/${zid}/${row.xtrnnumber}`
+        `/api/paymentandcollection/${row.xtrnnumber}`
       );
       console.log(response)
 
@@ -247,7 +246,6 @@ export default function Collection() {
               setCusDropdownOpen,
               customerRef,
               // setDropdownPosition,
-              { zid }
             );
           }}
         />

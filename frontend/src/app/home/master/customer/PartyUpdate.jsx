@@ -18,7 +18,6 @@ import Swal from "sweetalert2";
 
 export default function PartyUpdate({ onClose, itemData, itemNumber }) {
   const [supDropdownOpen, setSupDropdownOpen] = useState("");
-  const id = localStorage.getItem("zid");
 
   const [errors, setErrors] = useState({});
 
@@ -27,14 +26,12 @@ export default function PartyUpdate({ onClose, itemData, itemNumber }) {
     severity: "success", // 'success', 'error', 'warning', 'info'
     message: "",
   });
-  const zid = localStorage.getItem("zid");
   const supplierRef = useRef(null);
   const supRef = useRef([]);
   const today = new Date().toISOString().split("T")[0];
 
   const [formData, setFormData] = useState({
     heading: {
-      zid: id,
       zauserid: "",
       ztime: "",
       xcus: itemNumber,
@@ -59,7 +56,6 @@ export default function PartyUpdate({ onClose, itemData, itemNumber }) {
     if (itemData) {
       setFormData({
         heading: {
-          zid: id,
           xcus: itemData.xcus || itemNumber,
           xorg: itemData.xorg,
           xgtype: itemData.xgtype,
@@ -215,7 +211,6 @@ export default function PartyUpdate({ onClose, itemData, itemNumber }) {
     if (window.confirm("Are you sure you want to clear the form?")) {
       setFormData({
         heading: {
-          zid: id,
           zauserid: "",
           ztime: "",
           xcus: "",
@@ -246,7 +241,6 @@ export default function PartyUpdate({ onClose, itemData, itemNumber }) {
 
     const transformFormData = (formData) => ({
       xcus: formData.heading.xcus,
-      zid: localStorage.getItem("zid"),
       xorg: formData.heading.xorg,
       xmadd: formData.heading.xmadd,
       xtype:"Customer",

@@ -123,13 +123,16 @@ public class PartyService extends CommonServiceImpl<Party, PartyId> {
 
 
 
-    @Cacheable(value = "party", key = "'customer'")
-    public List<Party> getAllCustomer(String type) {
-        return partyRepository.findByXtype(type);
+    /** The business's customers (cached per business). */
+    @Cacheable(value = "party", key = "'customer:' + #zid")
+    public List<Party> getAllCustomer(int zid, String type) {
+        return partyRepository.findByZidAndXtype(zid, type);
     }
-    @Cacheable(value = "party", key = "'supplier'")
-    public List<Party> getAllSupplier(String type) {
-        return partyRepository.findByXtype(type);
+
+    /** The business's suppliers (cached per business). */
+    @Cacheable(value = "party", key = "'supplier:' + #zid")
+    public List<Party> getAllSupplier(int zid, String type) {
+        return partyRepository.findByZidAndXtype(zid, type);
     }
 
 

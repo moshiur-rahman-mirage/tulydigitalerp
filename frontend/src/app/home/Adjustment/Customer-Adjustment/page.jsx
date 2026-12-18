@@ -22,7 +22,6 @@ import { handleSearch } from "@/app/utils/handleSearch";
 import CustomerAdjustmentModal from "./CustomerAdjustmentModal";
 
 export default function Receivable() {
-  const zid = localStorage.getItem("zid");
   const customerRef = useRef(null);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -45,7 +44,7 @@ export default function Receivable() {
   const [searchClicked, setSearchClicked] = useState(0);
   const [count,setCount]=useState(0);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = `api/adjustment/by-filter/${parseInt(zid)}/Customer`;
+  const apiUrl = `api/adjustment/by-filter/Customer`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 
@@ -82,7 +81,7 @@ export default function Receivable() {
     setSelectedGrnNumber(row.xtrnnumber);
     try {
       const response = await axiosInstance.get(
-        `/api/adjustment/${zid}/${row.xtrnnumber}`
+        `/api/adjustment/${row.xtrnnumber}`
       );
       console.log(response)
 
@@ -247,7 +246,6 @@ export default function Receivable() {
               setCusDropdownOpen,
               customerRef,
               // setDropdownPosition,
-              { zid }
             );
           }}
         />

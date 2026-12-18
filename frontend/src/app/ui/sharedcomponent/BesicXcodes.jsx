@@ -30,20 +30,18 @@ const BesicXcodes = ({ title, xtype }) => {
   const [loading, setLoading] = useState(true);
   const [refreshList, setRefreshList] = useState(() => () => {});
   const { authData } = useAuth();
-  const {zid}=authData
 
   const [formData, setFormData] = useState({
-    zid: zid,
     xtype: "",
     xcode: "",
   });
 
   useEffect(() => {
-    if (zid) {
+    if (authData.token) {
       setLoading(false);
       refreshList();
     }
-  }, [zid, formData.xtype]);
+  }, [formData.xtype]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -78,7 +76,7 @@ const BesicXcodes = ({ title, xtype }) => {
     }
     try {
       const response = await axiosInstance.get(
-        `/api/xcodes/search?zid=${parseInt(zid)}&xtype=${formData.xtype}&searchText=${query}`
+        `/api/xcodes/search?xtype=${formData.xtype}&searchText=${query}`
       );
       setSearchResults(response.data);
       setListOpen(true);
@@ -97,7 +95,6 @@ const BesicXcodes = ({ title, xtype }) => {
 
   const handleResultClick = (result) => {
     setFormData({
-      zid: zid,
       xcode: result.xcode,
       xtype: result.xtype,
     });
@@ -106,7 +103,7 @@ const BesicXcodes = ({ title, xtype }) => {
 
   const handleAction = async (method) => {
     const endpoint = `/api/xcodes`;
-    const data = { ...formData, zid };
+    const data = { ...formData };
 
     try {
       await axiosInstance({
@@ -116,7 +113,6 @@ const BesicXcodes = ({ title, xtype }) => {
       });
       if (method === "DELETE") {
         setFormData({
-          zid: zid,
           xcode: "",
           xtype: formData.xtype,
         });
@@ -233,7 +229,6 @@ const BesicXcodes = ({ title, xtype }) => {
           <Caption title={`List of ${formData.xtype}`} />
           <BesicList
             xtype={formData.xtype}
-            zid={zid}
             onItemSelect={(item) =>
               setFormData({ xcode: item.xcode, xtype: item.xtype })
             }

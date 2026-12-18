@@ -28,13 +28,11 @@ import Swal from "sweetalert2";
 
 export default function SalesModal({ onClose, salesData, invNumber }) {
   const [supDropdownOpen, setSupDropdownOpen] = useState(false);
-  const id = localStorage.getItem("zid");
   const [dropdownState, setDropdownState] = useState([]); // Track dropdown state per row
 const modalRef = useRef(null);
   const [errors, setErrors] = useState({});
   console.log(salesData)
 
-  const zid = localStorage.getItem("zid");
   const customerRef = useRef(null);
   const itemRefs = useRef([]);
   const [searchResults, setSearchResults] = useState([]);
@@ -42,7 +40,6 @@ const modalRef = useRef(null);
 
   const [formData, setFormData] = useState({
     heading: {
-      zid: id,
       zauserid: "",
       ztime: "",
       xinvoicenumber: invNumber,
@@ -67,7 +64,6 @@ const modalRef = useRef(null);
     if (salesData) {
       setFormData({
         heading: {
-          zid: localStorage.getItem("zid"),
           zauserid: salesData.zauserid || "",
           ztime: salesData.ztime || "",
           xinvoicenumber: salesData.xinvoicenumber || invNumber,
@@ -165,7 +161,6 @@ const modalRef = useRef(null);
 
   const handleConfirm = async () => {
     const requestBody = {
-      zid: localStorage.getItem("zid"),
       zemail: localStorage.getItem("zemail"),
       xgrnnum: formData.heading.xinvoicenumber,
       xdate: formData.heading.xdate,
@@ -309,7 +304,6 @@ const modalRef = useRef(null);
     if (window.confirm("Are you sure you want to clear the form?")) {
       setFormData({
         heading: {
-          zid: id,
           zauserid: "",
           ztime: "",
           xinvoicenumber: "",
@@ -330,7 +324,6 @@ const modalRef = useRef(null);
 
     const transformFormData = (formData) => ({
       xinvoicenumber: formData.heading.xinvoicenumber,
-      zid: localStorage.getItem("zid"),
       xref: formData.heading.xref,
       xnote: formData.heading.xnote,
       xwh: formData.heading.xwh,
@@ -431,7 +424,6 @@ const modalRef = useRef(null);
         setDropdownState(newState);
       },
       itemRefs.current[index],
-      { zid }
     );
   };
 
@@ -563,7 +555,6 @@ const modalRef = useRef(null);
                     setSupDropdownOpen,
                     customerRef,
                     setDropdownPosition,
-                    { zid }
                   );
                 }}
               />

@@ -22,7 +22,6 @@ import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
 
 export default function EmpUpdate({ onClose, itemData, itemNumber }) {
   const [supDropdownOpen, setSupDropdownOpen] = useState("");
-  const id = localStorage.getItem("zid");
 
   const [errors, setErrors] = useState({});
 
@@ -31,13 +30,11 @@ export default function EmpUpdate({ onClose, itemData, itemNumber }) {
     severity: "success", // 'success', 'error', 'warning', 'info'
     message: "",
   });
-  const zid = localStorage.getItem("zid");
   const supplierRef = useRef(null);
   const supRef = useRef([]);
   const today = new Date().toISOString().split("T")[0];
 
   const [formData, setFormData] = useState({
-    zid: id,
     zauserid: "",
     ztime: "",
     xstaff: itemNumber,
@@ -61,7 +58,6 @@ export default function EmpUpdate({ onClose, itemData, itemNumber }) {
   useEffect(() => {
     if (itemData) {
       setFormData({
-        zid: id,
         xstaff: itemData.xstaff || itemNumber,
         xdeptname: itemData.xdeptname,
         xname: itemData.xname,
@@ -115,7 +111,6 @@ export default function EmpUpdate({ onClose, itemData, itemNumber }) {
   const handleClearForm = () => {
     if (window.confirm("Are you sure you want to clear the form?")) {
       setFormData({
-        zid: id,
         zauserid: "",
         ztime: "",
         xstaff: "",

@@ -20,14 +20,12 @@ import { handleSearch } from "@/app/utils/handleSearch";
 
 const User = () => {
   const { authData } = useAuth();
-  const { zid } = authData;
 
-  const apiUrl = `api/users?zid=${zid}`;
+  const apiUrl = `api/users`;
   const [selectedItem, setSelectedItem] = useState(null);
   const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0 });
   const [staffDropdownPosition, setStaffDropdownPosition] = useState({ top: 0, left: 0 });
   const [formData, setFormData] = useState({
-    zid,
     zemail: "",
     xpassword: "",
     xrole: "",
@@ -74,11 +72,10 @@ useEffect(() => {
     setFormData(prev => ({
       ...prev,
       ...selectedItem,
-      zid,
       zactive: parseInt(selectedItem.zactive) === 1,
     }));
   }
-}, [selectedItem, zid]);
+}, [selectedItem]);
 
   useLayoutEffect(() => {
     updateDropdownPosition(triggerRef, setDropdownPosition);
@@ -103,14 +100,14 @@ useEffect(() => {
   }, [formData.xstaff, isDropdownOpen]);
 
   const handleResultClick = useCallback((result) => {
-    setFormData((prev) => ({ ...prev, ...result, zid, zactive: parseInt(result.zactive) === 1 }));
+    setFormData((prev) => ({ ...prev, ...result, zactive: parseInt(result.zactive) === 1 }));
     setDropdownOpen(false);
-  }, [zid]);
+  }, []);
 
   const handleStaffClick = useCallback((result) => {
-    setFormData((prev) => ({ ...prev, ...result, zid, zactive: parseInt(result.zactive) === 1 }));
+    setFormData((prev) => ({ ...prev, ...result, zactive: parseInt(result.zactive) === 1 }));
     setStaffOpen(false);
-  }, [zid]);
+  }, []);
 
   const handleChange = (e) => setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   const handleCheckboxChange = (e) => setFormData((prev) => ({ ...prev, zactive: e.target.checked ? 1 : 0 }));
@@ -134,7 +131,7 @@ useEffect(() => {
   const handleDelete = async () => {
     if (!window.confirm("Are you sure you want to delete this user?")) return;
     try {
-      await axiosInstance.delete(`/api/users/${formData.zid}/${formData.zemail}`);
+      await axiosInstance.delete(`/api/users/${formData.zemail}`);
       setUpdateCount((prev) => prev + 1);
       Swal.fire({ title: "Deleted", text: "User deleted successfully", icon: "success" });
     } catch (error) {
@@ -144,7 +141,7 @@ useEffect(() => {
 
   const handleClear = () => {
     if (!window.confirm("Clear the form?")) return;
-    setFormData({ zid, zemail: "", xpassword: "", xwh: "", xstaff: "", zactive: false });
+    setFormData({ zemail: "", xpassword: "", xwh: "", xstaff: "", zactive: false });
   };
 
   return (
@@ -174,7 +171,7 @@ useEffect(() => {
               fullWidth
               onChange={(e) => {
                 handleChange(e);
-                handleSearch(e.target.value, `api/users/search?zid=${parseInt(zid)}&searchtext={query}`, fieldConfig, setSearchResults, setDropdownOpen, triggerRef);
+                handleSearch(e.target.value, `api/users/search?searchtext={query}`, fieldConfig, setSearchResults, setDropdownOpen, triggerRef);
               }}
             />
             <TextField
@@ -203,7 +200,7 @@ useEffect(() => {
               fullWidth
               onChange={(e) => {
                 handleChange(e);
-                handleSearch(e.target.value, `api/employee/common/${parseInt(zid)}/search?searchText={query}&searchFields=xstaff,xname,xmobile`, staffConfig, setStaffResult, setStaffOpen, staffRef, setStaffDropdownPosition);
+                handleSearch(e.target.value, `api/employee/common/search?searchText={query}&searchFields=xstaff,xname,xmobile`, staffConfig, setStaffResult, setStaffOpen, staffRef, setStaffDropdownPosition);
               }}
             />
             <XcodesDropdown
@@ -213,7 +210,7 @@ useEffect(() => {
               label="Store"
               size="small"
               type="Store"
-              apiUrl={`api/users/search?zid=${zid}`}
+              apiUrl={`api/users/search`}
               onSelect={(value) => handleDropdownSelect("xwh", value)}
               value={formData.xwh}
             />

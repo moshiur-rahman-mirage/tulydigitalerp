@@ -1,5 +1,7 @@
 package com.moshiur.tulydigital.masterdata.web;
 
+import com.moshiur.tulydigital.shared.security.CurrentUser;
+
 import com.moshiur.tulydigital.masterdata.domain.Codes;
 import com.moshiur.tulydigital.masterdata.service.CodesService;
 import com.moshiur.tulydigital.shared.exception.BusinessRuleException;
@@ -31,11 +33,10 @@ public class XcodesController {
 
     @PatchMapping
     public ResponseEntity<Codes> updateXcodes(
-            @RequestParam Integer zid,
             @RequestParam String xtype,
             @RequestParam String xcode,
             @RequestBody Codes updatedCodes) {
-        return service.updateCode(zid, xtype, xcode, updatedCodes)
+        return service.updateCode(CurrentUser.zid(), xtype, xcode, updatedCodes)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -47,27 +48,25 @@ public class XcodesController {
 
     @GetMapping("/search")
     public List<Codes> searchXcodes(
-            @RequestParam Integer zid,
             @RequestParam(required = false) String xtype,
             @RequestParam(required = false) String xcode) {
-        return service.findXcodes(zid, xtype, xcode);
+        return service.findXcodes(CurrentUser.zid(), xtype, xcode);
     }
 
     @GetMapping("/searchtext")
     public List<Codes> search(
-            @RequestParam("zid") int zid,
             @RequestParam("xtype") String xtype,
             @RequestParam("searchText") String searchText) {
-        return service.searchByText(zid, xtype, searchText);
+        return service.searchByText(CurrentUser.zid(), xtype, searchText);
     }
 
     @GetMapping("/dropdownlist")
     public List<Codes> findByXtype(@RequestParam("xtype") String xtype) {
-        return service.findByXtype(xtype);
+        return service.findByXtype(CurrentUser.zid(), xtype);
     }
 
     @GetMapping("/active")
-    public List<Codes> findActiveXcodesByZidAndXtype(@RequestParam("zid") int zid, @RequestParam("xtype") String xtype) {
-        return service.findActiveXcodesByZidAndXtype(zid, xtype);
+    public List<Codes> findActiveXcodesByZidAndXtype(@RequestParam("xtype") String xtype) {
+        return service.findActiveXcodesByZidAndXtype(CurrentUser.zid(), xtype);
     }
 }

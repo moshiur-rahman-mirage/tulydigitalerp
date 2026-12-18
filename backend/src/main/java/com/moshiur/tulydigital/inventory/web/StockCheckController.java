@@ -1,5 +1,7 @@
 package com.moshiur.tulydigital.inventory.web;
 
+import com.moshiur.tulydigital.shared.security.CurrentUser;
+
 import com.moshiur.tulydigital.inventory.dto.StockCheckDto;
 import com.moshiur.tulydigital.inventory.service.StockCheckService;
 
@@ -24,13 +26,12 @@ public class StockCheckController {
 
     @GetMapping
     public ResponseEntity<List<StockCheckDto>> getStocks(
-            @RequestParam Long zid,
             @RequestParam String xwh,
             @RequestParam String xitem,
             @RequestParam String xgitem
     ) {
 
-        return ResponseEntity.ok(service.getFilteredStock(zid, xwh,xitem, xgitem));
+        return ResponseEntity.ok(service.getFilteredStock((long) CurrentUser.zid(), xwh,xitem, xgitem));
     }
 }
 

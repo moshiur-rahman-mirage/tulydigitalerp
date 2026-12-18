@@ -12,8 +12,8 @@ import java.util.List;
 
 public interface EmployeeRepository extends JpaRepository<Employee, EmpId>, JpaSpecificationExecutor<Employee> {
 
-    @Query("SELECT e FROM Employee e WHERE e.zid = :zid and  e.xstaff LIKE %:searchText% OR e.xname LIKE %:searchText% OR" +
-            " e.xmobile LIKE %:searchText% ")
+    @Query("SELECT e FROM Employee e WHERE e.zid = :zid and (e.xstaff LIKE %:searchText% OR e.xname LIKE %:searchText% OR" +
+            " e.xmobile LIKE %:searchText%)")
     List<Employee> findBySearchTextAndZid(@Param("zid") String zid, @Param("searchText") String searchText);
 
 

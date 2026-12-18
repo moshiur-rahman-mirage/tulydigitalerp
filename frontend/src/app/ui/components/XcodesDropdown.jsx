@@ -21,7 +21,6 @@ const XcodesDropdown = ({
   fontSize = "0.875rem",
   captionSize = "0.875rem",
 }) => {
-  const zid = localStorage.getItem("zid");
   const [options, setOptions] = useState([]); // Store options fetched from API
   const [loading, setLoading] = useState(false); // Show loading indicator
   const [selectedValue, setSelectedValue] = useState(defaultValue); // Track selected value
@@ -47,7 +46,7 @@ const XcodesDropdown = ({
     };
 
     if (type) fetchOptions(); // Fetch only if type is provided
-  }, [type, zid]); // Add zid and type as dependencies
+  }, [type]);
 
   useEffect(() => {
     if (value !== undefined) {

@@ -23,7 +23,6 @@ import PayableModal from "./SupplierAdjustmentModal";
 import SupplierAdjustmentModal from "./SupplierAdjustmentModal";
 
 export default function Payable() {
-  const zid = localStorage.getItem("zid");
   const customerRef = useRef(null);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -46,7 +45,7 @@ export default function Payable() {
   const [searchClicked, setSearchClicked] = useState(0);
   const [count,setCount]=useState(0);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = `api/adjustment/by-filter/${parseInt(zid)}/Supplier`;
+  const apiUrl = `api/adjustment/by-filter/Supplier`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 
@@ -83,7 +82,7 @@ export default function Payable() {
     setSelectedGrnNumber(row.xtrnnumber);
     try {
       const response = await axiosInstance.get(
-        `/api/adjustment/${zid}/${row.xtrnnumber}`
+        `/api/adjustment/${row.xtrnnumber}`
       );
       console.log(response)
 
@@ -247,7 +246,6 @@ export default function Payable() {
               setCusDropdownOpen,
               customerRef,
               // setDropdownPosition,
-              { zid }
             );
           }}
         />

@@ -15,12 +15,14 @@ import java.util.List;
 @Repository
 public interface ProductRepository extends JpaRepository<Product, ProductId> {
 
-    @Query("SELECT e FROM Product e WHERE e.zid = :zid and e.xdesc LIKE %:searchText% or e.xgenericdesc like %:searchText% or e.xgenericname like %:searchText% or e.xitem like %:searchText% ")
+    @Query("SELECT e FROM Product e WHERE e.zid = :zid and (e.xdesc LIKE %:searchText% or e.xgenericdesc like %:searchText% or e.xgenericname like %:searchText% or e.xitem like %:searchText%)")
     List<Product> findBySearchTextAndZid(@Param("zid") int zid, @Param("searchText") String searchText);
 
 
 
     Page<Product> findByZid(int zid, Pageable pageable);
+
+    List<Product> findAllByZid(int zid);
     Product findByZidAndXitem(int zid, String xitem);
 
     boolean existsByZidAndXitem(Integer zid, String xitem);

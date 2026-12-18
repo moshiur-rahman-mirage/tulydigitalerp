@@ -21,7 +21,6 @@ import { handleSearch } from "@/app/utils/handleSearch";
 import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
 
 export default function Item() {
-  const zid = parseInt(localStorage.getItem("zid"));
   const supRef = useRef(null);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -40,7 +39,7 @@ export default function Item() {
   const [additionalParams, setAdditionalParams] = useState({});
   const [searchClicked, setSearchClicked] = useState(0);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = `api/employee/filteredEmployee/${parseInt(zid)}`;
+  const apiUrl = `api/employee/filteredEmployee`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 
@@ -73,7 +72,7 @@ export default function Item() {
 
     try {
       const response = await axiosInstance.get(
-        `/api/employee/${zid}/transaction?column=xstaff&transactionNumber=${row.xstaff}`
+        `/api/employee/transaction?column=xstaff&transactionNumber=${row.xstaff}`
       );
 
       setTrnData(response.data);
@@ -207,7 +206,7 @@ export default function Item() {
           onChange={(e) => {
             handleFilterChange("xstaff", e.target.value);
             const query = e.target.value;
-            const apiSearchUrl = `api/employee/${zid}/search?searchText=${query}&searchFields=xstaff,xname,xmobile,xmadd`;
+            const apiSearchUrl = `api/employee/common/search?searchText=${query}&searchFields=xstaff,xname,xmobile,xmadd`;
             handleSearch(
               e.target.value,
               apiSearchUrl,
@@ -216,7 +215,6 @@ export default function Item() {
               setEmpDropdownOpen,
               supRef,
               // setDropdownPosition,
-              { zid }
             );
           }}
         />

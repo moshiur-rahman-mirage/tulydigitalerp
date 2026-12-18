@@ -25,11 +25,12 @@ public interface ReturnHeaderRepository extends JpaRepository<Returnheader, Retu
 
     @Query("SELECT h, p.xorg, p.xmadd FROM Returnheader h " +
             "JOIN Party p ON h.zid=p.zid and h.xcus = p.xcus " +
-            "WHERE h.xdate BETWEEN :startDate AND :endDate " +
+            "WHERE h.zid = :zid AND h.xdate BETWEEN :startDate AND :endDate " +
             "AND (:supplierId IS NULL or :supplierId = '' OR h.xcus = :supplierId) " +
             "AND (:store IS NULL or :store = '' OR h.xwh = :store) " +
             "AND (:status IS NULL OR :status='' or h.xstatus = :status)")
     Page<Object[]> findHeadersByDateAndSupplier(
+            @Param("zid") int zid,
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate,
             @Param("supplierId") String supplierId,

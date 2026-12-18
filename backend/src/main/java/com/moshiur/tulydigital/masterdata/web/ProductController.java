@@ -1,5 +1,7 @@
 package com.moshiur.tulydigital.masterdata.web;
 
+import com.moshiur.tulydigital.shared.security.CurrentUser;
+
 import com.moshiur.tulydigital.masterdata.domain.Product;
 import com.moshiur.tulydigital.masterdata.domain.ProductId;
 import com.moshiur.tulydigital.masterdata.dto.ProductDTO;
@@ -46,9 +48,9 @@ public class ProductController extends BaseController<Product, ProductId> {
         }
     }
 
-    @GetMapping("/{zid}/{id}")
-    public ResponseEntity<?> getProduct(@PathVariable Integer zid, @PathVariable String id) {
-        return service.findProduct(zid, id)
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getProduct(@PathVariable String id) {
+        return service.findProduct(CurrentUser.zid(), id)
                 .<ResponseEntity<?>>map(ResponseEntity::ok)
                 .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND).body("Product not found"));
     }
@@ -70,9 +72,8 @@ public class ProductController extends BaseController<Product, ProductId> {
         return xitem == null || xitem.isEmpty() ? createItem(productDTO) : updateItem(productDTO);
     }
 
-    @GetMapping("/filteredItem/{zid}")
+    @GetMapping("/filteredItem")
     public Page<ProductDTO> getFilteredItem(
-            @PathVariable Integer zid,
             @RequestParam Optional<String> xgitem,
             @RequestParam Optional<String> xcatitem,
             @RequestParam Optional<String> xitem,
@@ -80,17 +81,17 @@ public class ProductController extends BaseController<Product, ProductId> {
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "xitem") String sortBy,
             @RequestParam(defaultValue = "true") boolean ascending) {
-        return service.getAllFilteredItem(zid, xgitem.orElse(""), xcatitem.orElse(""), xitem.orElse(""),
+        return service.getAllFilteredItem(CurrentUser.zid(), xgitem.orElse(""), xcatitem.orElse(""), xitem.orElse(""),
                 page, size, sortBy, ascending);
     }
 
     @GetMapping("/search")
     public ResponseEntity<List<Product>> searchItems(@RequestParam("query") String query) {
-        return ResponseEntity.ok(searchService.searchProducts(query));
+        return ResponseEntity.ok(searchService.searchProducts(CurrentUser.zid(), query));
     }
 
     @GetMapping("/cache/check")
     public ResponseEntity<Object> checkCache() {
-        return ResponseEntity.ok(searchService.cachedItems());
+        return ResponseEntity.ok(searchService.cachedItems(CurrentUser.zid()));
     }
 }

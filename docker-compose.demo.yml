@@ -1,0 +1,10 @@
+# Runs the backend with the demo profile against its own "tulydemo" database.
+# Flyway builds the schema and loads db/demo/R__demo_data.sql; tulydb is left alone.
+#   docker exec tulydigital-postgres createdb -U postgres tulydemo   # once
+#   docker compose --env-file docker.env -f docker-compose.yml -f docker-compose.demo.yml up -d --build backend
+# Logins: admin@tulydemo.test / Demo@123
+services:
+  backend:
+    environment:
+      SPRING_PROFILES_ACTIVE: demo
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/tulydemo

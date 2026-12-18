@@ -1,12 +1,13 @@
 package com.moshiur.tulydigital.identity.auth;
 
+import java.util.Optional;
+
 import com.moshiur.tulydigital.identity.config.SecurityProperties;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
-import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
@@ -15,7 +16,6 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.Date;
 import java.util.Map;
-import java.util.function.Function;
 
 @Component
 public class JwtTokenUtil {
@@ -55,17 +55,30 @@ public class JwtTokenUtil {
         return key;
     }
 
-    private String extractToken(HttpServletRequest request) {
-        String bearerToken = request.getHeader("Authorization");
-        if (bearerToken != null && bearerToken.startsWith("Bearer ")) {
-            return bearerToken.substring(7);
-        }
-        return null;
+
+    /** Claim holding the user's business ID; the server's only source of {@code zid}. */
+    public static final String ZID_CLAIM = "zid";
+
+    /** Issues a token for the user, their role and their business. */
+    public String generateToken(String username, Long roles, int zid) {
+        Map<String, Object> claims = Map.of("roles", roles, ZID_CLAIM, zid);
+        return createToken(claims, username);
     }
 
-    public String generateTokenWithRoles(String username, Long roles) {
-        Map<String, Object> claims = Map.of("roles", roles);
-        return createToken(claims, username);
+    /**
+     * The verified claims of a token, or empty when it is malformed, expired or wrongly signed.
+     * Tokens are verified whenever a signing key is configured, also when security enforcement is off,
+     * because the business ID is read from them.
+     */
+    public Optional<Claims> verifiedClaims(String token) {
+        if (key == null || token == null) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload());
+        } catch (JwtException | IllegalArgumentException e) {
+            return Optional.empty();
+        }
     }
 
     private String createToken(Map<String, Object> claims, String subject) {
@@ -78,46 +91,8 @@ public class JwtTokenUtil {
                 .compact();
     }
 
-    public String extractUsername(String token) {
-        return securityEnabled ? extractClaim(token, Claims::getSubject) : "Anonymous";
-    }
 
-    public Long extractRoles(String token) {
-        if (!securityEnabled) {
-            return 0L;
-        }
-        Claims claims = extractAllClaims(token);
-        return claims.get("roles", Long.class);
-    }
 
-    public boolean validateToken(String token) {
-        if (!securityEnabled) {
-            return true;
-        }
-        try {
-            Jwts.parser()
-                    .verifyWith(signingKey())
-                    .build()
-                    .parseSignedClaims(token);
-            return true;
-        } catch (JwtException | IllegalArgumentException e) {
-            return false;
-        }
-    }
 
-    private <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
-        Claims claims = extractAllClaims(token);
-        return claimsResolver.apply(claims);
-    }
 
-    private Claims extractAllClaims(String token) {
-        if (!securityEnabled) {
-            return Jwts.claims().build();
-        }
-        return Jwts.parser()
-                .verifyWith(signingKey())
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
-    }
 }

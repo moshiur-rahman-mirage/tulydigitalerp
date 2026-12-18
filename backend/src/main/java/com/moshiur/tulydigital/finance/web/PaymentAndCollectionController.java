@@ -1,5 +1,7 @@
 package com.moshiur.tulydigital.finance.web;
 
+import com.moshiur.tulydigital.shared.security.CurrentUser;
+
 import com.moshiur.tulydigital.finance.domain.PaymentAndCollection;
 import com.moshiur.tulydigital.finance.domain.PaymentAndCollectionId;
 import com.moshiur.tulydigital.finance.dto.PayAndReceieveBalanceDto;
@@ -46,9 +48,8 @@ public class PaymentAndCollectionController extends BaseController<PaymentAndCol
         return ResponseEntity.ok(new ApiResponse(service.updatePaymentOrCollection(dto), "Updated successfully!"));
     }
 
-    @GetMapping("/by-filter/{zid}/{xtype}")
+    @GetMapping("/by-filter/{xtype}")
     public Page<PayAndReceieveBalanceDto> getFilteredPaymentCollection(
-            @PathVariable int zid,
             @RequestParam Optional<String> user,
             @RequestParam Optional<String> status,
             @RequestParam Optional<String> xwh,
@@ -60,14 +61,14 @@ public class PaymentAndCollectionController extends BaseController<PaymentAndCol
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "xtrnnumber") String sortBy,
             @RequestParam(defaultValue = "true") boolean ascending) {
-        return service.getPaymentCollectionByFilter(zid, user.orElse(""), status.orElse(""), xwh.orElse(""),
+        return service.getPaymentCollectionByFilter(CurrentUser.zid(), user.orElse(""), status.orElse(""), xwh.orElse(""),
                 DateParams.optional(fromDate, "fromDate"), DateParams.optional(toDate, "toDate"), xcus.orElse(""),
                 xtype, page, size, sortBy, ascending);
     }
 
-    @GetMapping("/{zid}/{xtrnnumber}")
-    public ResponseEntity<HeaderResponse> getCollection(@PathVariable int zid, @PathVariable String xtrnnumber) {
-        return ResponseEntity.ok(service.getPaymentOrCollection(zid, xtrnnumber));
+    @GetMapping("/{xtrnnumber}")
+    public ResponseEntity<HeaderResponse> getCollection(@PathVariable String xtrnnumber) {
+        return ResponseEntity.ok(service.getPaymentOrCollection(CurrentUser.zid(), xtrnnumber));
     }
 
     @PostMapping("/confirm")
@@ -84,6 +85,6 @@ public class PaymentAndCollectionController extends BaseController<PaymentAndCol
             @RequestParam(required = false) String status,
             @RequestParam String type,
             Pageable pageable) {
-        return ResponseEntity.ok(service.generateReport(startDate, endDate, partyId, store, status, type, pageable));
+        return ResponseEntity.ok(service.generateReport(CurrentUser.zid(), startDate, endDate, partyId, store, status, type, pageable));
     }
 }

@@ -16,12 +16,13 @@ public interface CashFlowRepository extends JpaRepository<CashFlow, CashFlow.Cas
 
     @Query("SELECT h, p.xorg, p.xmadd FROM CashFlow h " +
             "JOIN Party p ON h.zid=p.zid and h.xcus = p.xcus " +
-            "WHERE h.xdate BETWEEN :startDate AND :endDate " +
+            "WHERE h.zid = :zid AND h.xdate BETWEEN :startDate AND :endDate " +
             "AND (:partyId IS NULL or :partyId = '' OR h.xcus = :partyId) " +
             "AND (:store IS NULL or :store = '' OR h.xwh = :store) " +
             "AND (h.xtype = :type) ")
 
     Page<Object[]> findHeadersByDateAndParty(
+            @Param("zid") int zid,
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate,
             @Param("partyId") String partyId,

@@ -1,5 +1,7 @@
 package com.moshiur.tulydigital.dashboard.web;
 
+import com.moshiur.tulydigital.shared.security.CurrentUser;
+
 import com.moshiur.tulydigital.dashboard.service.DashboardService;
 
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,9 +24,8 @@ public class DashboardController {
 
     @GetMapping("/summary")
     public Map<String, Object> getSummary(
-            @RequestParam int zid,
             @RequestParam(required = false) LocalDate fromDate,
             @RequestParam(required = false) LocalDate toDate) {
-        return dashboardService.getSummary(zid, fromDate, toDate);
+        return dashboardService.getSummary(CurrentUser.zid(), fromDate, toDate);
     }
 }

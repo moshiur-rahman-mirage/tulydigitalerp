@@ -38,7 +38,6 @@ import axiosInstance from "@/app/utils/axiosInstance";
 import XcodesDropdown from "@/app/ui/components/XcodesDropdown";
 import DynamicDropdown from "../ui/components/DynamicDropdown";
 import { handleSearch } from "./handleSearch";
-import { useAuth } from "./authProvider";
 import _ from "lodash";
 
 // Styling constants for consistent UI
@@ -56,8 +55,6 @@ const ReusableReport = ({
   party,
   partyConfig,
 }) => {
-  const { authData } = useAuth();
-  const zid = authData.zid;
 
   // State management
   const [data, setData] = useState([]);
@@ -118,7 +115,7 @@ const ReusableReport = ({
   const handleSearchChange = useMemo(
     () =>
       _.debounce((query) => {
-        const apiSearchUrl = `api/parties/common/${zid}/search?searchText=${query}&searchFields=xcus,xorg,xcontact&where=xtype&value=${party}`;
+        const apiSearchUrl = `api/parties/common/search?searchText=${query}&searchFields=xcus,xorg,xcontact&where=xtype&value=${party}`;
         handleSearch(
           query,
           apiSearchUrl,
@@ -126,10 +123,9 @@ const ReusableReport = ({
           setSearchResults,
           setSupDropdownOpen,
           supplierRef,
-          { zid }
         );
       }, 300),
-    [zid, party, partyConfig]
+    [party, partyConfig]
   );
 
   const filteredData = useMemo(() => {
@@ -269,7 +265,6 @@ const ReusableReport = ({
           searchResults={searchResults}
           handleSearchChange={handleSearchChange}
           partyConfig={partyConfig}
-          zid={zid}
           party={party}
           handleSearch={handleSearch}
           setCurrentPage={setCurrentPage}
@@ -340,7 +335,6 @@ const FilterControls = ({
   searchResults,
   handleSearchChange,
   partyConfig,
-  zid,
   party,
   handleSearch,
   setCurrentPage,

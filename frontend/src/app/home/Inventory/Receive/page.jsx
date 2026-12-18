@@ -25,10 +25,8 @@ import { FiPlus, FiSearch } from "react-icons/fi";
 import ReportTemplate from "@/app/utils/Report";
 
 export default function Receive() {
-  // const zid = localStorage.getItem("zid");
 
   const {authData} = useAuth()
-  const zid=authData.zid;
   const supplierRef = useRef(null);
 
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -48,7 +46,7 @@ export default function Receive() {
   const [searchClicked, setSearchClicked] = useState(0);
   const [count,setCount]=useState(0);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = zid ? `/api/receive/by-filter/${parseInt(zid)}` : null;
+  const apiUrl = `/api/receive/by-filter`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 
@@ -85,7 +83,7 @@ export default function Receive() {
     setSelectedGrnNumber(row.xgrnnum);
     try {
       const response = await axiosInstance.get(
-        `/api/receive/${zid}/${row.xgrnnum}`
+        `/api/receive/${row.xgrnnum}`
       );
       setGrnData(response.data);
       setIsFormOpen(true);
@@ -108,7 +106,7 @@ export default function Receive() {
 
   const handlePrintPdf = async (row) => {
     try {
-      const response = await axiosInstance.get(`/api/receive/${zid}/${row.xgrnnum}`);
+      const response = await axiosInstance.get(`/api/receive/${row.xgrnnum}`);
       const apiData = response.data;
       const data = {
         heading: {
@@ -317,7 +315,6 @@ export default function Receive() {
               setSupDropdownOpen,
               supplierRef,
               // setDropdownPosition,
-              { zid }
             );
           }}
         />

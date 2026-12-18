@@ -46,11 +46,10 @@ export default function Page() {
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
-    const zid = localStorage.getItem("zid");
-    if (!zid) { setError("No business session was found."); setLoading(false); return; }
+    if (!localStorage.getItem("token")) { setError("No business session was found."); setLoading(false); return; }
     const load = async () => {
       setLoading(true); setError("");
-      try { const response = await axiosInstance.get("/api/dashboard/summary", { params: { zid, ...rangeFor(period) } }); setSummary(response.data); }
+      try { const response = await axiosInstance.get("/api/dashboard/summary", { params: rangeFor(period) }); setSummary(response.data); }
       catch (requestError) { setError(requestError.response?.data?.message || "Please check that the backend is running."); }
       finally { setLoading(false); }
     };
@@ -65,13 +64,12 @@ export default function Page() {
   const openLedger = (nextLedger) => { setLedger(nextLedger); setView("groups"); setSelectedGroup(""); setSelectedParty(null); setSearch(""); };
   const goBack = () => { if (view === "transactions") { setView("parties"); setSelectedParty(null); } else if (view === "parties") setView("groups"); else { setView("overview"); setSelectedGroup(""); } };
   const openTransaction = async (transaction) => {
-    const zid = localStorage.getItem("zid");
     const reference = transaction.reference;
     const endpoint = reference.startsWith("INV") || reference.startsWith("SLR")
-      ? `/api/sales/${zid}/${reference}`
+      ? `/api/sales/${reference}`
       : reference.startsWith("PUR") || reference.startsWith("GRN")
-        ? `/api/receive/${zid}/${reference}`
-        : `/api/paymentandcollection/${zid}/${reference}`;
+        ? `/api/receive/${reference}`
+        : `/api/paymentandcollection/${reference}`;
     setTransactionLoading(true);
     try { const response = await axiosInstance.get(endpoint); setTransactionDetail(response.data); }
     catch { setTransactionDetail({ error: "Transaction details are not available for this reference." }); }

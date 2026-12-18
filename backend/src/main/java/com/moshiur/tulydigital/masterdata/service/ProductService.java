@@ -138,9 +138,10 @@ public class ProductService extends CommonServiceImpl<Product, ProductId> {
     }
 
 
-    @Cacheable(value = "items", key = "'allitems'")
-    public List<Product> getAllItems() {
-        return productRepository.findAll();
+    /** The business's products (cached per business). */
+    @Cacheable(value = "items", key = "#zid")
+    public List<Product> getAllItems(int zid) {
+        return productRepository.findAllByZid(zid);
     }
 
     /** Creates a product with a generated item code; the name must be unique. Returns the item code. */

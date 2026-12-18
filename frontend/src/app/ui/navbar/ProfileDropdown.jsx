@@ -24,7 +24,7 @@ import { useAuth } from "@/app/utils/authProvider"; // Adjust path as needed
 
 const ProfileDropdown = () => {
   const { authData, logout } = useAuth();
-  const { zid, zemail, xstaff, xname } = authData;
+  const { zemail, xstaff, xname } = authData;
 
   // State for menu and modals
   const [anchorEl, setAnchorEl] = useState(null);
@@ -40,7 +40,6 @@ const ProfileDropdown = () => {
 
   // Password reset form state
   const [formData, setFormData] = useState({
-    zid,
     zemail,
     xpasswordold: "",
     xpasswordnew: "",
@@ -49,7 +48,6 @@ const ProfileDropdown = () => {
 
   // Profile update form state
   const [profileFormData, setProfileFormData] = useState({
-    zid,
     xname: "",
     xdeptname: "",
     xdesignation: "",
@@ -62,10 +60,10 @@ const ProfileDropdown = () => {
 
   // Fetch profile data and image URL from the backend
   const fetchProfileData = async () => {
-    if (!zid || !xstaff) return;
+    if (!xstaff) return;
     try {
       const response = await axiosInstance.get(
-        `/api/employee/${zid}/${xstaff}`
+        `/api/employee/${xstaff}`
       );
 
       const { employee, imageUrl } = response.data;
@@ -84,10 +82,10 @@ const ProfileDropdown = () => {
     }
   };
 
-  // Fetch profile data when the component mounts or when zid/xstaff change
+  // Fetch profile data when the component mounts or when xstaff changes
   useEffect(() => {
     fetchProfileData();
-  }, [zid, xstaff]);
+  }, [xstaff]);
 
   // Handlers for opening/closing menus and modals
   const handleMenuClick = (event) => setAnchorEl(event.currentTarget);
@@ -140,6 +138,7 @@ const ProfileDropdown = () => {
       const formDataToSend = new FormData();
       formDataToSend.append("staff", xstaff);
       for (const key in profileFormData) {
+        if (key === "zid") continue; // the server takes the business from the session
         formDataToSend.append(key, profileFormData[key]);
       }
       if (profileImage) {

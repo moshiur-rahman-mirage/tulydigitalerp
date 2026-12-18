@@ -1,5 +1,7 @@
 package com.moshiur.tulydigital.masterdata.web;
 
+import com.moshiur.tulydigital.shared.security.CurrentUser;
+
 import com.moshiur.tulydigital.masterdata.domain.Party;
 import com.moshiur.tulydigital.masterdata.domain.PartyId;
 import com.moshiur.tulydigital.masterdata.dto.PartyDTO;
@@ -49,20 +51,19 @@ public class PartyController extends BaseController<Party, PartyId> {
         return xcus == null || xcus.isEmpty() ? createParty(partyDTO) : updateParty(partyDTO);
     }
 
-    @GetMapping("/filteredCus/{xtype}/{zid}")
+    @GetMapping("/filteredCus/{xtype}")
     public Page<PartyDTO> getFilteredItem(
-            @PathVariable int zid,
             @PathVariable Optional<String> xtype,
             @RequestParam Optional<String> xcus,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "xcus") String sortBy,
             @RequestParam(defaultValue = "true") boolean ascending) {
-        return service.getAllFilteredCus(zid, xtype.orElse(""), xcus.orElse(""), page, size, sortBy, ascending);
+        return service.getAllFilteredCus(CurrentUser.zid(), xtype.orElse(""), xcus.orElse(""), page, size, sortBy, ascending);
     }
 
     @GetMapping("/search/{type}")
     public ResponseEntity<List<Party>> searchItems(@PathVariable("type") String type, @RequestParam("query") String query) {
-        return ResponseEntity.ok(searchService.searchParties(type, query));
+        return ResponseEntity.ok(searchService.searchParties(CurrentUser.zid(), type, query));
     }
 }

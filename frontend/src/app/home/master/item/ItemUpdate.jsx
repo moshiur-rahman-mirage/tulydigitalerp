@@ -22,7 +22,6 @@ import Swal from "sweetalert2";
 
 export default function ItemUpdate({ onClose, itemData, itemNumber }) {
   const [supDropdownOpen, setSupDropdownOpen] = useState("");
-  const id = localStorage.getItem("zid");
   const [dropdownState, setDropdownState] = useState([]); // Track dropdown state per row
 
   const [errors, setErrors] = useState({});
@@ -32,7 +31,6 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
     severity: "success", // 'success', 'error', 'warning', 'info'
     message: "",
   });
-  const zid = localStorage.getItem("zid");
   const supplierRef = useRef(null);
   const itemRefs = useRef([]);
   const [searchResults, setSearchResults] = useState([]);
@@ -41,7 +39,6 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
 
   const [formData, setFormData] = useState({
     heading: {
-      zid: id,
       zauserid: "",
       ztime: "",
       xitem: itemNumber,
@@ -64,7 +61,6 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
     if (itemData) {
       setFormData({
         heading: {
-          zid: localStorage.getItem("zid"),
           zauserid: itemData.zauserid || "",
           ztime: itemData.ztime || "",
           xitem: itemData.xitem || itemNumber,
@@ -207,7 +203,6 @@ export default function ItemUpdate({ onClose, itemData, itemNumber }) {
     if (window.confirm("Are you sure you want to clear the form?")) {
       setFormData({
         heading: {
-          zid: id,
           zauserid: "",
           ztime: "",
           xitem: "",
@@ -234,7 +229,6 @@ const handleSubmit = async (e) => {
 
   const requestBody = {
     xitem: formData.heading.xitem,
-    zid: localStorage.getItem("zid"),
     xdesc: formData.heading.xdesc,
     xunit: formData.heading.xunit,
     xunitpur: formData.heading.xunitpur,

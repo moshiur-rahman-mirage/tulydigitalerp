@@ -1,5 +1,7 @@
 package com.moshiur.tulydigital.finance.web;
 
+import com.moshiur.tulydigital.shared.security.CurrentUser;
+
 import com.moshiur.tulydigital.finance.domain.Adjustment;
 import com.moshiur.tulydigital.finance.domain.AdjustmentId;
 import com.moshiur.tulydigital.finance.dto.PayAndReceieveBalanceDto;
@@ -54,9 +56,8 @@ public class AdjustmentController extends BaseController<Adjustment, AdjustmentI
         return ResponseEntity.ok(new ApiResponse(service.updateAdjustment(dto), "Adjustment updated successfully!"));
     }
 
-    @GetMapping("/by-filter/{zid}/{xtype}")
+    @GetMapping("/by-filter/{xtype}")
     public Page<PayAndReceieveBalanceDto> getFilteredAdjustments(
-            @PathVariable int zid,
             @RequestParam Optional<String> user,
             @RequestParam Optional<String> status,
             @RequestParam Optional<String> xwh,
@@ -68,19 +69,19 @@ public class AdjustmentController extends BaseController<Adjustment, AdjustmentI
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "xtrnnumber") String sortBy,
             @RequestParam(defaultValue = "true") boolean ascending) {
-        return service.getAdjustmentByFilter(zid, user.orElse(""), status.orElse(""), xwh.orElse(""),
+        return service.getAdjustmentByFilter(CurrentUser.zid(), user.orElse(""), status.orElse(""), xwh.orElse(""),
                 DateParams.optional(fromDate, "fromDate"), DateParams.optional(toDate, "toDate"), xcus.orElse(""),
                 xtype, page, size, sortBy, ascending);
     }
 
-    @GetMapping("/{zid}/{xtrnnumber}")
-    public ResponseEntity<HeaderResponse> getAdjustment(@PathVariable int zid, @PathVariable String xtrnnumber) {
-        return ResponseEntity.ok(service.getAdjustment(zid, xtrnnumber));
+    @GetMapping("/{xtrnnumber}")
+    public ResponseEntity<HeaderResponse> getAdjustment(@PathVariable String xtrnnumber) {
+        return ResponseEntity.ok(service.getAdjustment(CurrentUser.zid(), xtrnnumber));
     }
 
     @PostMapping("/confirm")
     public HeaderRequest confirm(@RequestBody ConfirmTrnDto confirmTrn) {
-        return service.confirm(confirmTrn.getZid(), confirmTrn.getZemail(), confirmTrn.getXtrnxnum());
+        return service.confirm(CurrentUser.zid(), confirmTrn.getZemail(), confirmTrn.getXtrnxnum());
     }
 
     @GetMapping("/date-wise-report")
@@ -92,6 +93,6 @@ public class AdjustmentController extends BaseController<Adjustment, AdjustmentI
             @RequestParam(required = false) String status,
             @RequestParam String type,
             Pageable pageable) {
-        return ResponseEntity.ok(service.generateReport(startDate, endDate, partyId, store, status, type, pageable));
+        return ResponseEntity.ok(service.generateReport(CurrentUser.zid(), startDate, endDate, partyId, store, status, type, pageable));
     }
 }

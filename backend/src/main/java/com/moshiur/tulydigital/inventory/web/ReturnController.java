@@ -1,5 +1,7 @@
 package com.moshiur.tulydigital.inventory.web;
 
+import com.moshiur.tulydigital.shared.security.CurrentUser;
+
 import com.moshiur.tulydigital.inventory.domain.ReturnHeaderId;
 import com.moshiur.tulydigital.inventory.domain.Returnheader;
 import com.moshiur.tulydigital.inventory.service.ReturnService;
@@ -41,14 +43,13 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
         return ResponseEntity.ok(service.createOrUpdateReturn(headerRequest));
     }
 
-    @GetMapping("/{zid}/{rtnNumber}")
-    public ResponseEntity<HeaderResponse> getGrnData(@PathVariable int zid, @PathVariable String rtnNumber) {
-        return ResponseEntity.ok(service.getReturn(zid, rtnNumber));
+    @GetMapping("/{rtnNumber}")
+    public ResponseEntity<HeaderResponse> getGrnData(@PathVariable String rtnNumber) {
+        return ResponseEntity.ok(service.getReturn(CurrentUser.zid(), rtnNumber));
     }
 
-    @GetMapping("/filteredReturnList/{zid}")
+    @GetMapping("/filteredReturnList")
     public Page<HeaderXcusDto> getFilteredGrn(
-            @PathVariable int zid,
             @RequestParam Optional<String> user,
             @RequestParam Optional<String> superior,
             @RequestParam Optional<String> status,
@@ -60,7 +61,7 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "xtrnxnum") String sortBy,
             @RequestParam(defaultValue = "true") boolean ascending) {
-        return service.getAllFilteredReturn(zid, user.orElse(""), superior.orElse(""), status.orElse(""), xwh.orElse(""),
+        return service.getAllFilteredReturn(CurrentUser.zid(), user.orElse(""), superior.orElse(""), status.orElse(""), xwh.orElse(""),
                 DateParams.optional(fromDate, "fromDate"), DateParams.optional(toDate, "toDate"), xcus.orElse(""),
                 page, size, sortBy, ascending);
     }
@@ -78,6 +79,6 @@ public class ReturnController extends BaseController<Returnheader, ReturnHeaderI
             @RequestParam(required = false) String store,
             @RequestParam(required = false) String status,
             Pageable pageable) {
-        return ResponseEntity.ok(service.generateReport(startDate, endDate, partyId, store, status, pageable));
+        return ResponseEntity.ok(service.generateReport(CurrentUser.zid(), startDate, endDate, partyId, store, status, pageable));
     }
 }

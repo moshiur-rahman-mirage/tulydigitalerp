@@ -28,11 +28,11 @@ public class MasterDataSearchService {
         this.cacheManager = cacheManager;
     }
 
-    /** Parties of the given type ("Customer" or "Supplier") whose name, address, code or contact contains the query. */
-    public List<Party> searchParties(String type, String query) {
+    /** The business's parties of the given type ("Customer" or "Supplier") whose name, address, code or contact contains the query. */
+    public List<Party> searchParties(int zid, String type, String query) {
         List<Party> allParties = type.equals("Customer")
-                ? partyService.getAllCustomer(type)
-                : partyService.getAllSupplier(type);
+                ? partyService.getAllCustomer(zid, type)
+                : partyService.getAllSupplier(zid, type);
         String lowerQuery = query.toLowerCase();
         return allParties.stream()
                 .filter(party -> (String.valueOf(party.getXorg()).toLowerCase().contains(lowerQuery)
@@ -43,18 +43,18 @@ public class MasterDataSearchService {
                 .toList();
     }
 
-    /** Products whose code or description contains the query. */
-    public List<Product> searchProducts(String query) {
+    /** The business's products whose code or description contains the query. */
+    public List<Product> searchProducts(int zid, String query) {
         String lowerQuery = query.toLowerCase();
-        return productService.getAllItems().stream()
+        return productService.getAllItems(zid).stream()
                 .filter(item -> String.valueOf(item.getXitem()).toLowerCase().contains(lowerQuery)
                         || item.getXdesc().toLowerCase().contains(lowerQuery))
                 .toList();
     }
 
-    /** The cached "items" entry under key "all" (diagnostics), or null. */
-    public Object cachedItems() {
+    /** The business's cached product list (diagnostics), or null when not cached yet. */
+    public Object cachedItems(int zid) {
         Cache cache = cacheManager.getCache("items");
-        return cache != null ? cache.get("all") : null;
+        return cache != null ? cache.get(zid) : null;
     }
 }

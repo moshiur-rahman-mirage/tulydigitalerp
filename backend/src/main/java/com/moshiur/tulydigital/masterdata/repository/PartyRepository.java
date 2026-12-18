@@ -18,5 +18,5 @@ public interface PartyRepository extends JpaRepository<Party, PartyId> {
 
     boolean existsByZidAndXcus(Integer zid, String xcus);
 
-    List<Party> findByXtype(String xtype);
+    List<Party> findByZidAndXtype(Integer zid, String xtype);
 }

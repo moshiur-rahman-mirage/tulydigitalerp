@@ -82,9 +82,9 @@ export const AuthProvider = ({ children }) => {
     }
   }, []);
 
-  const fetchAndConvertLogo = useCallback(async (zid) => {
+  const fetchAndConvertLogo = useCallback(async () => {
     try {
-      const response = await axiosInstance.get(`/api/business/${zid}`);
+      const response = await axiosInstance.get(`/api/business`);
       const address = response.data.xmadd;
       const xcontactphone = response.data.xcontactphone;
       localStorage.setItem("xmadd", address);
@@ -106,10 +106,10 @@ export const AuthProvider = ({ children }) => {
   }, [convertLogoToBase64]);
 
   useEffect(() => {
-    if (authData.zid && !authData.imageSrc) {
-      fetchAndConvertLogo(authData.zid);
+    if (authData.token && !authData.imageSrc) {
+      fetchAndConvertLogo();
     }
-  }, [authData.zid, authData.imageSrc, fetchAndConvertLogo]);
+  }, [authData.token, authData.imageSrc, fetchAndConvertLogo]);
 
   const login = useCallback((data) => {
     const { token, zid, xwh, xstaff, xname, xroles, zorg, zemail, xmadd, xcontactphone } = data;

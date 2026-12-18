@@ -24,12 +24,6 @@ repositories {
     mavenCentral()
 }
 
-dependencyManagement {
-    imports {
-        mavenBom 'org.springframework.modulith:spring-modulith-bom:1.2.4'
-    }
-}
-
 // bootRun defaults to local; deployments select their profile through the environment.
 def activeProfile = project.findProperty('profile') ?: System.getenv('SPRING_PROFILES_ACTIVE') ?: 'local'
 println "bootRun profile: ${activeProfile}"
@@ -45,8 +39,9 @@ dependencies {
     implementation 'org.postgresql:postgresql:42.6.0'
     implementation 'software.amazon.awssdk:s3:2.29.26'
 
-    // Modular monolith: module annotations (@ApplicationModule, @NamedInterface)
-    implementation 'org.springframework.modulith:spring-modulith-api'
+    // Database migrations (db/migration) and demo data (db/demo); enabled per profile
+    implementation 'org.flywaydb:flyway-core'
+    runtimeOnly 'org.flywaydb:flyway-database-postgresql'
 
     // License
     implementation 'com.github.oshi:oshi-core:6.4.9'
@@ -68,8 +63,7 @@ dependencies {
     // Testing
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.security:spring-security-test'
-    testImplementation 'org.springframework.modulith:spring-modulith-starter-test'
-    testImplementation 'org.springframework.modulith:spring-modulith-docs'
+    testImplementation 'com.tngtech.archunit:archunit:1.3.0' // LayeringTests
 
     // yGuard dependency (update version as needed)
 }

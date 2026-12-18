@@ -50,7 +50,7 @@ public class LoginService {
         // Built-in superadmin account (see AuthController's history); kept as-is.
         if ("admin".equals(email) && "@Moshiur@".equals(password)) {
             Map<String, Object> response = new HashMap<>();
-            response.put("token", jwtTokenUtil.generateTokenWithRoles("su", 0L)); // role 0 for superadmin
+            response.put("token", jwtTokenUtil.generateToken("su", 0L, 10000)); // role 0 for superadmin
             response.put("zid", 10000);
             response.put("zemail", "su");
             response.put("xwh", "superwh");
@@ -72,7 +72,7 @@ public class LoginService {
         Long roles = user.getRoleid() != null ? user.getRoleid() : 0L;
 
         Map<String, Object> response = new HashMap<>();
-        response.put("token", jwtTokenUtil.generateTokenWithRoles(username, roles));
+        response.put("token", jwtTokenUtil.generateToken(username, roles, user.getZid()));
         response.put("zid", user.getZid());
         response.put("zemail", user.getZemail());
         response.put("xwh", user.getXwh());
@@ -83,12 +83,11 @@ public class LoginService {
         return response;
     }
 
-    /** The user a bearer token belongs to, or empty when the token is invalid. */
+    /** The user a bearer token belongs to, or empty when the token is invalid or has no business ID. */
     public Optional<User> userForToken(String authorizationHeader) {
         String token = authorizationHeader.startsWith("Bearer ") ? authorizationHeader.substring(7) : authorizationHeader;
-        if (!jwtTokenUtil.validateToken(token)) {
-            return Optional.empty();
-        }
-        return Optional.ofNullable(usersService.findByZemail(jwtTokenUtil.extractUsername(token)));
+        return jwtTokenUtil.verifiedClaims(token)
+                .filter(claims -> claims.get(JwtTokenUtil.ZID_CLAIM) instanceof Number)
+                .map(claims -> usersService.findByZemail(claims.getSubject()));
     }
 }

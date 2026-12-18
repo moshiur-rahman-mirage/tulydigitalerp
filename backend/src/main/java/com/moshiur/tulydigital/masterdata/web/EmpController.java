@@ -1,5 +1,7 @@
 package com.moshiur.tulydigital.masterdata.web;
 
+import com.moshiur.tulydigital.shared.security.CurrentUser;
+
 import com.moshiur.tulydigital.masterdata.domain.EmpId;
 import com.moshiur.tulydigital.masterdata.domain.Employee;
 import com.moshiur.tulydigital.masterdata.dto.EmployeeDTO;
@@ -32,9 +34,9 @@ public class EmpController extends BaseController<Employee, EmpId> {
         return service;
     }
 
-    @GetMapping("/{zid}/{staff}")
-    public ResponseEntity<EmployeeResponseDto> getOneEmployee(@PathVariable int zid, @PathVariable String staff) {
-        return service.getEmployee(zid, staff)
+    @GetMapping("/{staff}")
+    public ResponseEntity<EmployeeResponseDto> getOneEmployee(@PathVariable String staff) {
+        return service.getEmployee(CurrentUser.zid(), staff)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -46,12 +48,11 @@ public class EmpController extends BaseController<Employee, EmpId> {
 
     @PatchMapping("/update-profile")
     public ResponseEntity<?> updateProfile(
-            @RequestParam("zid") int zid,
             @RequestParam("staff") String staff,
             @RequestParam(value = "profileImage", required = false) MultipartFile profileImage,
             @RequestParam Map<String, String> profileData) {
         try {
-            Employee updatedUser = service.updateEmp(zid, staff, profileData, profileImage);
+            Employee updatedUser = service.updateEmp(CurrentUser.zid(), staff, profileData, profileImage);
             return ResponseEntity.ok().body(Map.of(
                     "message", "Profile updated successfully",
                     "user", updatedUser
@@ -81,9 +82,8 @@ public class EmpController extends BaseController<Employee, EmpId> {
         return xstaff == null || xstaff.isEmpty() ? createEmp(employeeDTO) : updateEmployee(employeeDTO);
     }
 
-    @GetMapping("/filteredEmployee/{zid}")
+    @GetMapping("/filteredEmployee")
     public Page<EmployeeDTO> getFilteredItem(
-            @PathVariable int zid,
             @RequestParam Optional<String> xdeptname,
             @RequestParam Optional<String> xdesignation,
             @RequestParam Optional<String> xstaff,
@@ -91,7 +91,7 @@ public class EmpController extends BaseController<Employee, EmpId> {
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "xstaff") String sortBy,
             @RequestParam(defaultValue = "true") boolean ascending) {
-        return service.getFilteredEmp(zid, xstaff.orElse(""), xdeptname.orElse(""), xdesignation.orElse(""),
+        return service.getFilteredEmp(CurrentUser.zid(), xstaff.orElse(""), xdeptname.orElse(""), xdesignation.orElse(""),
                 page, size, sortBy, ascending);
     }
 }

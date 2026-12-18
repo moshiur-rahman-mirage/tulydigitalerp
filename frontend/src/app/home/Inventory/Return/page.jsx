@@ -21,7 +21,6 @@ import { handleSearch } from "@/app/utils/handleSearch";
 import ReturnModal from "./ReturnModal";
 
 export default function Return() {
-  const zid = localStorage.getItem("zid");
   const supplierRef = useRef(null);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -42,7 +41,7 @@ export default function Return() {
   const [additionalParams, setAdditionalParams] = useState({});
   const [searchClicked, setSearchClicked] = useState(false);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = `api/return/filteredReturnList/${parseInt(zid)}`;
+  const apiUrl = `api/return/filteredReturnList`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 
@@ -78,7 +77,7 @@ export default function Return() {
     setSelectedGrnNumber(row.xtrnxnum);
     try {
       const response = await axiosInstance.get(
-        `/api/return/${zid}/${row.xtrnxnum}`
+        `/api/return/${row.xtrnxnum}`
       );
       setReturnData(response.data);
       setIsReceiveUpdateModalOpen(true);
@@ -250,7 +249,6 @@ export default function Return() {
               setSupDropdownOpen,
               supplierRef,
               // setDropdownPosition,
-              { zid }
             );
           }}
         />

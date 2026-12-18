@@ -12,7 +12,7 @@ import {
 } from "@mui/material";
 import axiosInstance from "@/app/utils/axiosInstance";
 
-const BesicList = ({ xtype, zid, onItemSelect,count }) => {
+const BesicList = ({ xtype, onItemSelect,count }) => {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -31,7 +31,7 @@ const BesicList = ({ xtype, zid, onItemSelect,count }) => {
 
   useEffect(() => {
     fetchData();
-  }, [zid, xtype,count]);
+  }, [xtype, count]);
 
   return (
     <Paper elevation={3} style={{ marginTop: "15px", borderRadius: "4px" }}>

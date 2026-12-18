@@ -74,10 +74,10 @@ public class CodesService {
         return repository.existsByZidAndXtypeAndXcode(zid, xtype,xcode);
     }
 
-    @Cacheable(value = "codes", key = "#p0")
-    public List<Codes> findByXtype(String xtype){
-        
-        return repository.findByXtype(xtype);
+    /** The business's codes of one type (cached per business and type). */
+    @Cacheable(value = "codes", key = "#zid + ':' + #xtype")
+    public List<Codes> findByXtype(int zid, String xtype) {
+        return repository.findByZidAndXtype(zid, xtype);
     }
 
 

@@ -5,7 +5,6 @@ import { handleSearch } from '@/app/utils/handleSearch';
 import { fetchSearchResults } from '@/app/utils/fetchSearchResults';
 
 const ItemWithDropdown = ({
-    zid,
     handleChange,
     touched,
     errors,
@@ -20,7 +19,7 @@ const ItemWithDropdown = ({
     const dropdownRef = useRef(null);
     const handleSearch = async (query) => {
 
-        const apiSupUrl = `api/products/common/${zid}/search?searchText=${query}&searchFields=xitem,xdesc`;
+        const apiSupUrl = `api/products/common/search?searchText=${query}&searchFields=xitem,xdesc`;
 
         try {
             const results = await fetchSearchResults(query, apiSupUrl, supConfig);

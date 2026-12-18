@@ -29,7 +29,6 @@ import Swal from "sweetalert2";
 
 export default function CustomerAdjustmentModal({ onClose, trnData, trnNumber }) {
   const [supDropdownOpen, setSupDropdownOpen] = useState("");
-  const id = localStorage.getItem("zid");
   const [dropdownState, setDropdownState] = useState([]); // Track dropdown state per row
 const modalRef = useRef(null);
   const [errors, setErrors] = useState({});
@@ -39,7 +38,6 @@ const modalRef = useRef(null);
     severity: "success", // 'success', 'error', 'warning', 'info'
     message: "",
   });
-  const zid = localStorage.getItem("zid");
   const customerRef = useRef(null);
   const itemRefs = useRef([]);
   const [searchResults, setSearchResults] = useState([]);
@@ -48,7 +46,6 @@ const modalRef = useRef(null);
 
   const [formData, setFormData] = useState({
     heading: {
-      zid: id,
       zauserid: "",
       ztime: "",
       xtrnnumber: trnNumber,
@@ -76,7 +73,6 @@ const modalRef = useRef(null);
     if (trnData) {
       setFormData({
         heading: {
-          zid: localStorage.getItem("zid"),
           zauserid: trnData.zauserid || "",
           ztime: trnData.ztime || "",
           xtrnnumber: trnData.xtrnnumber || trnNumber,
@@ -157,7 +153,6 @@ const modalRef = useRef(null);
 
   const handleConfirm = async () => {
     const requestBody = {
-      zid: localStorage.getItem("zid"),
       zemail: localStorage.getItem("zemail"),
       xtrnxnum: formData.heading.xtrnnumber
     };
@@ -284,7 +279,6 @@ const modalRef = useRef(null);
     if (window.confirm("Are you sure you want to clear the form?")) {
       setFormData({
         heading: {
-          zid: id,
           zauserid: "",
           ztime: "",
           xtrnnumber: "",
@@ -304,7 +298,6 @@ const modalRef = useRef(null);
 
     const transformFormData = (formData) => ({
       xtrnnumber: formData.heading.xtrnnumber,
-      zid: parseInt(localStorage.getItem("zid")),
       xref: formData.heading.xref,
       xnote: formData.heading.xnote,
       xwh: formData.heading.xwh,
@@ -485,7 +478,6 @@ console.log(formData)
                     setSupDropdownOpen,
                     customerRef,
                     setDropdownPosition,
-                    { zid }
                   );
                 }}
               />

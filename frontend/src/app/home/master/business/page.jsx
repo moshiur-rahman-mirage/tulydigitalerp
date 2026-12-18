@@ -16,7 +16,6 @@ import { useAuth } from "@/app/utils/authProvider";
 
 export default function Business() {
   const { authData } = useAuth();
-  const id = authData.zid;
   const [showZid, setShowZid] = useState(false);
   const [errors, setErrors] = useState({});
   const [logoFile, setLogoFile] = useState(null);
@@ -39,7 +38,7 @@ const initialFormState = {
 
 const [formData, setFormData] = useState(() => ({
   ...initialFormState,
-  zid: localStorage.getItem("zid") || ""
+  zid: authData.zid || ""
 }));
 
   const handleLogoChange = (e) => {
@@ -51,7 +50,7 @@ const [formData, setFormData] = useState(() => ({
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const response = await axiosInstance.get(`/api/business/${id}`);
+        const response = await axiosInstance.get(`/api/business`);
         const data = response.data;
 
         setFormData({
@@ -107,7 +106,7 @@ const [formData, setFormData] = useState(() => ({
 
     try {
       const response = await axiosInstance.patch(
-        `/api/business/${localStorage.getItem("zid")}`,
+        `/api/business`,
         formDataToSend,
         {
           headers: {

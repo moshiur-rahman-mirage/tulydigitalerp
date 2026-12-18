@@ -1,5 +1,7 @@
 package com.moshiur.tulydigital.identity.web;
 
+import com.moshiur.tulydigital.shared.security.CurrentUser;
+
 import com.moshiur.tulydigital.identity.domain.User;
 import com.moshiur.tulydigital.identity.domain.UsersId;
 import com.moshiur.tulydigital.identity.dto.XusersDTO;
@@ -43,9 +45,9 @@ public class UsersController extends BaseController<User, UsersId> {
         return ResponseEntity.ok(service.upsertUser(user));
     }
 
-    @PatchMapping("/{zid}/{zemail}")
-    public ResponseEntity<User> updateXusers(@PathVariable int zid, @PathVariable String zemail, @RequestBody User updatedUser) {
-        return service.updateUser(zid, zemail, updatedUser)
+    @PatchMapping("/{zemail}")
+    public ResponseEntity<User> updateXusers(@PathVariable String zemail, @RequestBody User updatedUser) {
+        return service.updateUser(CurrentUser.zid(), zemail, updatedUser)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -57,9 +59,9 @@ public class UsersController extends BaseController<User, UsersId> {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    @DeleteMapping("/{zid}/{zemail}")
-    public ResponseEntity<Void> deleteXusers(@PathVariable int zid, @PathVariable String zemail) {
-        return service.deleteUser(zid, zemail) ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
+    @DeleteMapping("/{zemail}")
+    public ResponseEntity<Void> deleteXusers(@PathVariable String zemail) {
+        return service.deleteUser(CurrentUser.zid(), zemail) ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
     }
 
     @PostMapping("/login")
@@ -69,18 +71,13 @@ public class UsersController extends BaseController<User, UsersId> {
                 .orElse(ResponseEntity.status(401).body(Map.of("message", "Invalid credentials.")));
     }
 
-    @GetMapping("/filteredUser/{zid}")
+    @GetMapping("/filteredUser")
     public Page<XusersDTO> getFilteredItem(
-            @PathVariable int zid,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "zemail") String sortBy,
             @RequestParam(defaultValue = "true") boolean ascending) {
-        return service.getAllUsers(zid, page, size, sortBy, ascending);
+        return service.getAllUsers(CurrentUser.zid(), page, size, sortBy, ascending);
     }
 
-    @GetMapping
-    public Iterable<User> getItemsByZid(@RequestParam int zid) {
-        return service.findByZid(zid);
-    }
 }

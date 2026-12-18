@@ -1,5 +1,7 @@
 package com.moshiur.tulydigital.sales.web;
 
+import com.moshiur.tulydigital.shared.security.CurrentUser;
+
 import com.moshiur.tulydigital.sales.domain.SalesHeader;
 import com.moshiur.tulydigital.sales.domain.SalesHeaderId;
 import com.moshiur.tulydigital.sales.dto.SalesHeaderRequest;
@@ -57,9 +59,8 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
         return invNum == null || invNum.isEmpty() ? createSales(request) : updateSales(request);
     }
 
-    @GetMapping("/by-filter/{zid}/{xtype}")
+    @GetMapping("/by-filter/{xtype}")
     public Page<HeaderXcusDto> getFilteredGrn(
-            @PathVariable int zid,
             @RequestParam Optional<String> user,
             @RequestParam Optional<String> status,
             @RequestParam Optional<String> xwh,
@@ -71,14 +72,14 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "xinvoicenumber") String sortBy,
             @RequestParam(defaultValue = "true") boolean ascending) {
-        return salesService.getSalesByFilter(zid, user.orElse(""), status.orElse(""), xwh.orElse(""),
+        return salesService.getSalesByFilter(CurrentUser.zid(), user.orElse(""), status.orElse(""), xwh.orElse(""),
                 DateParams.optional(fromDate, "fromDate"), DateParams.optional(toDate, "toDate"), xcus.orElse(""),
                 xtype, page, size, sortBy, ascending);
     }
 
-    @GetMapping("/{zid}/{inv}")
-    public ResponseEntity<HeaderResponse> getSalesData(@PathVariable int zid, @PathVariable String inv) {
-        return ResponseEntity.ok(salesService.getInvoice(zid, inv));
+    @GetMapping("/{inv}")
+    public ResponseEntity<HeaderResponse> getSalesData(@PathVariable String inv) {
+        return ResponseEntity.ok(salesService.getInvoice(CurrentUser.zid(), inv));
     }
 
     @PostMapping("/confirm")
@@ -95,6 +96,6 @@ public class SalesController extends BaseController<SalesHeader, SalesHeaderId> 
             @RequestParam String type,
             @RequestParam(required = false) String status,
             Pageable pageable) {
-        return ResponseEntity.ok(salesService.generateReport(startDate, endDate, partyId, store, type, status, pageable));
+        return ResponseEntity.ok(salesService.generateReport(CurrentUser.zid(), startDate, endDate, partyId, store, type, status, pageable));
     }
 }

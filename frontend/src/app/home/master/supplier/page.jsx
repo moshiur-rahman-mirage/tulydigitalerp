@@ -21,7 +21,6 @@ import { handleSearch } from "@/app/utils/handleSearch";
 import DynamicDropdown from "@/app/ui/components/DynamicDropdown";
 
 export default function Item() {
-  const zid = localStorage.getItem("zid");
   const supRef = useRef(null);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -40,7 +39,7 @@ export default function Item() {
   const [additionalParams, setAdditionalParams] = useState({});
   const [searchClicked, setSearchClicked] = useState(0);
   const [filteredData, setFilteredData] = useState([]);
-  const apiUrl = `api/parties/filteredCus/Supplier/${zid}`;
+  const apiUrl = `api/parties/filteredCus/Supplier`;
   const [pageSize, setPageSize] = useState(10);
   const [localSearch, setLocalSearch] = useState("");
 
@@ -72,7 +71,7 @@ export default function Item() {
 
     try {
       const response = await axiosInstance.get(
-        `/api/parties/${zid}/transaction?column=xcus&transactionNumber=${row.xcus}`
+        `/api/parties/transaction?column=xcus&transactionNumber=${row.xcus}`
       );
 
       setTrnData(response.data);
@@ -223,7 +222,6 @@ export default function Item() {
               setSupDropDownOpen,
               supRef,
               // setDropdownPosition,
-              { zid }
             );
           }}
         />

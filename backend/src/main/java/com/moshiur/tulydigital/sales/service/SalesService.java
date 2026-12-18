@@ -182,12 +182,12 @@ public class SalesService extends CommonServiceImpl<SalesHeader, SalesHeaderId> 
     }
 
 
-    public Page<HeaderResponse> generateReport(LocalDate startDate, LocalDate endDate,
+    public Page<HeaderResponse> generateReport(int zid, LocalDate startDate, LocalDate endDate,
                                                String supplierId, String store,String type, String status,
                                                Pageable pageable) {
         // Assuming your repository now supports pagination by accepting a Pageable parameter.
         Page<Object[]> headersWithSupplier = headerRepository.findHeadersByDateAndSupplier(
-                startDate, endDate, supplierId, store, type, status, pageable
+                zid, startDate, endDate, supplierId, store, type, status, pageable
         );
 
         // Map the header results to HeaderResponse DTOs and fetch the details for each header.
