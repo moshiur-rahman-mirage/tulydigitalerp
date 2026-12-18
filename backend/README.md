@@ -1,3 +1,44 @@
+# Module structure (modular monolith)
+
+The backend is one Spring Boot application split into business modules. Each
+top-level package under `com.moshiur.tulydigital` is a module:
+
+| Module | Contents | May use |
+| --- | --- | --- |
+| `shared` | Shared kernel: `BaseEntity`, `CommonService`/`BaseController`, transaction DTOs, file storage, exception handling, `CurrentUser` | — |
+| `identity` | JWT login, roles and permissions (`access`), user accounts | `shared`, `audit`, `masterdata` |
+| `license` | License generation and startup check | — |
+| `audit` | Change log (`dblog`) and query log | `shared` |
+| `masterdata` | Business, codes, parties, products, employees | `shared`, `audit` |
+| `inventory` | Purchase receive (GRN), purchase return, stock check | `shared`, `audit`, `masterdata` |
+| `sales` | Sales invoices and sales returns | `shared`, `audit`, `masterdata` |
+| `finance` | Payments, collections, adjustments, cash flow | `shared`, `audit` |
+| `dashboard` | Dashboard summary | — |
+| `demo` | Demo data seeder (`test` profile) | — |
+
+Inside a module, code is grouped as `web` (controllers), `service`,
+`repository`, `domain` (entities and IDs), `dto` and `config`.
+
+Rules:
+
+- A module's sub-packages are internal. Another module may only use the
+  types in its base package or in a package marked `@NamedInterface`.
+  `masterdata` exposes `MasterDataLookup` and its `domain` entities;
+  `audit` exposes `ChangeLogService`. `shared` is an open module.
+- Modules must not form dependency cycles, and `shared` depends on no other module.
+- Use constructor injection, so dependencies between modules are visible.
+
+`ModularityTests` checks these rules with Spring Modulith and fails the build
+on a violation. It also writes module diagrams to `build/spring-modulith-docs`:
+
+```bash
+./gradlew test --tests com.moshiur.tulydigital.ModularityTests
+```
+
+Package names matter to two aspects: `SearchValidationAspect` applies to every
+`..web` package, and `QueryLoggingAspect` to every `..repository` and
+`..service` package.
+
 # Test/demo environment
 
 Create the separate PostgreSQL database and load the same schema used by the

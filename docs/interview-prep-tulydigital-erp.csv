@@ -1,0 +1,4178 @@
+id,level,type,name,description,priority,completed,version,note_format,note,quiz
+,1,MODULE,Project Overview and Architecture,"Explain what TulyDigital ERP is, how it is built and why",MUST,,1,,,
+,2,TOPIC,Elevator pitch and business domain,"Describe the ERP, its users and its modules in two minutes",MUST,FALSE,1,MARKDOWN,"# Elevator pitch and business domain
+
+**Analogy:** the ERP is the shop's digital ledger book. Every paper register the shop used to keep (purchases, sales, who owes whom, what is in the store room) becomes one screen, and the books balance themselves when a document is confirmed.
+
+## Key facts
+
+| Item | Value |
+|---|---|
+| Name | TulyDigital ERP (built for Tuly Digital Studio) |
+| Started | 12 Dec 2024 (first commit), still active in 2026 |
+| Type | Mini ERP: inventory, purchase, sales, payables, receivables, reports |
+| Backend | Java 17, Spring Boot 3.3.5, Gradle, Spring Security + JWT, JPA + JdbcTemplate |
+| Database | PostgreSQL 16 with PL/pgSQL stored procedures |
+| Frontend | Next.js 15 (App Router, static export), React 19, MUI 6, Tailwind |
+| Runtime | Docker Compose: postgres, backend, nginx frontend, pgAdmin |
+| Cloud | S3 storage provider and AWS profile in progress |
+
+**Modules (menus in the UI):**
+
+- Master data: Business, Codes, Customer, Supplier, Employee, Item, User
+- Inventory: Receive (GRN), Purchase Return, Payment to supplier
+- Sales: Invoice Entry, Sales Return, Collection from customer
+- Adjustment: Customer Adjustment, Supplier Adjustment
+- Reports: date-wise purchase, sales, returns, payments, customer and supplier ledgers
+
+## Exam tips
+
+- Open with the problem (manual registers, no stock visibility), then the solution, then your role (sole developer, full stack).
+- Keep a number ready: about 20 controllers, 20 services, 25 tables, 8 stored procedures plus a numbering function.
+- Be honest that it is a learning project grown into a working product; interviewers reward honesty about trade-offs.
+
+## Solved problems
+
+### 1. Interviewer: ""Tell me about your project.""
+
+Use a three-part answer: problem, solution, impact. Do not start with technology names.
+
+| Part | What you say |
+|---|---|
+| Problem | A small studio tracked purchases, sales and dues in paper registers and spreadsheets; stock and dues were never accurate. |
+| Solution | I built a mini ERP: users enter purchase receipts (GRN), sales invoices, returns, payments and collections; confirming a document posts stock movements and payables/receivables automatically. |
+| Tech | Spring Boot REST API with JWT, PostgreSQL with stored procedures for posting, Next.js + MUI frontend, all in Docker. |
+| Impact | Live stock per store, customer/supplier ledgers and date-wise reports in one place. |
+
+**Result:** a 60-second answer that shows business understanding first and technology second.
+
+### 2. Interviewer: ""What is the life cycle of a document in your ERP?""
+
+Every transaction (GRN, invoice, return, adjustment, payment) follows the same two-step pattern: save as draft, then confirm.
+
+```mermaid
+flowchart LR
+  A[Create draft header + detail rows] --> B[Edit / delete rows while Open]
+  B --> C[Confirm]
+  C --> D[Stored procedure posts inventory rows]
+  D --> E[Status = Confirmed]
+  E --> F[Post payable or receivable]
+```
+
+**Result:** Draft data lives in header/detail tables; confirmation is the posting step that makes it affect stock and balances, and a confirmed document can no longer be edited.
+
+### 3. Interviewer: ""Why did you call it a mini ERP and not just an inventory app?""
+
+An ERP integrates several business functions on one database so one event updates many areas.
+
+| Event | Areas updated |
+|---|---|
+| Confirm purchase receipt | Inventory (+stock), Supplier payable |
+| Confirm sales invoice | Inventory (-stock), Customer receivable |
+| Confirm sales return | Inventory (+stock), receivable reduced |
+| Payment / collection | Supplier or customer balance |
+
+**Result:** One confirmation touches inventory and accounts together, which is the integration that defines an ERP.
+
+### 4. Interviewer: ""What was your role and what did you find hardest?""
+
+Answer with ownership and one real technical challenge.
+
+**Result:** ""I designed and built everything alone: schema, API, UI and Docker setup. The hardest part was keeping stock and balances consistent when documents are confirmed, edited or returned; I moved posting into PostgreSQL stored procedures so each confirmation runs in one database transaction.""
+
+## Recall
+
+Q: What does ""confirm"" do in this ERP?
+A: It calls a stored procedure that posts inventory movements, marks the document Confirmed and creates the payable or receivable.
+
+Q: Name the five functional areas.
+A: Master data, Inventory/purchase, Sales, Adjustments, Reports.
+
+Q: When did the project start and on what stack?
+A: December 2024; Spring Boot 3 + PostgreSQL backend and Next.js + MUI frontend.","Q: A purchase receipt (GRN) is confirmed. Which two areas change?
+A) Sales and Reports
+B) Inventory and supplier payable
+C) Customer receivable and Codes
+D) Only the GRN status
+Answer: B
+Why: receive_confirm posts stock in, then receive_to_payable creates the supplier payable.
+
+Q: A sales invoice has 3 detail rows and is confirmed once. How many inventory rows are inserted?
+A) 1
+B) 6
+C) 3
+D) 0
+Answer: C
+Why: the confirm procedure loops over detail rows and inserts one inventory row per line.
+
+Q: Which statement best describes the ""draft then confirm"" design?
+A) Drafts are stored in the browser only
+B) Confirm deletes the draft and creates a new document
+C) Drafts update stock immediately
+D) Drafts can be edited; confirmation posts stock and balances and locks the document
+Answer: D
+Why: only confirmation posts to inventory and accounts.
+
+Q: Which part of a good ""tell me about your project"" answer comes first?
+A) The business problem
+B) The list of frameworks
+C) The database version
+D) The Docker setup
+Answer: A
+Why: interviewers want context before technology."
+,2,TOPIC,Architecture and request flow,Trace a request from browser to database and back,MUST,FALSE,1,MARKDOWN,"# Architecture and request flow
+
+**Analogy:** nginx is the receptionist. Visitors asking for pages get them straight from the shelf (static files); visitors asking for ""/api"" are walked to the back office (Spring Boot), which looks things up in the filing cabinet (PostgreSQL).
+
+## Key facts
+
+```mermaid
+flowchart LR
+  B[Browser] -->|GET /home| N[nginx :80 static Next.js export]
+  B -->|/api/*| N
+  N -->|proxy_pass http://backend:8080| S[Spring Boot :8080]
+  S -->|JDBC| P[(PostgreSQL 16)]
+  S -->|disk or S3| F[Uploads]
+  G[pgAdmin] --> P
+```
+
+- Frontend is a **static export** (`output: ""export""`): HTML/JS files only, no Node server at runtime.
+- Same-origin `/api` calls through nginx mean no CORS problem in Docker.
+- Backend layers: Controller -> Service -> Repository (JPA) or JdbcTemplate -> PostgreSQL.
+- Posting logic (confirm) runs inside PostgreSQL stored procedures.
+
+## Exam tips
+
+- Draw this diagram on the whiteboard; it answers half the follow-up questions.
+- Mention the Docker DNS name `backend` resolving inside the Compose network.
+- Say why static export: simple hosting, nginx only, no SSR needed for an internal tool.
+
+## Solved problems
+
+### 1. What happens when the user clicks ""Confirm"" on a sales invoice?
+
+Walk through the layers in order.
+
+| Step | Component | Action |
+|---|---|---|
+| 1 | React page | axios POST `/api/sales/confirm...` with `Authorization: Bearer <jwt>` |
+| 2 | nginx | `location ^~ /api/` proxies to `http://backend:8080` |
+| 3 | Spring Security | `JwtAuthenticationFilter` reads the token, sets `SecurityContext` |
+| 4 | SalesController | validates input, calls `SalesService.confirm(...)` |
+| 5 | SalesService | `jdbcTemplate.update(""CALL sales_confirm(?, ?, ?, ?, ?, ?)"")` |
+| 6 | PostgreSQL | procedure inserts inventory rows, updates status, calls `sales_to_receivable` |
+| 7 | Response | JSON `{ xinvoicenumber, xstatussales }` back through nginx |
+
+**Result:** browser -> nginx -> security filter -> controller -> service -> stored procedure -> JSON response.
+
+### 2. Why does the browser not need CORS in Docker but does in local dev?
+
+```nginx
+location ^~ /api/ {
+    proxy_pass http://backend:8080;
+}
+```
+
+In Docker the page and API share `localhost:3000`. In local dev the page runs on `:3000` and the API on `:8080`, a different origin.
+
+**Result:** CORS is needed only when origins differ; that is why `cors.allowed-origins` lists `http://localhost:3000` for local runs.
+
+### 3. Which port does each container publish?
+
+| Service | Container port | Host port (default) |
+|---|---|---|
+| frontend (nginx) | 80 | 3000 |
+| backend | 8080 | 8080 |
+| postgres | 5432 | 5432 |
+| pgadmin | 80 | 5050 |
+
+**Result:** the UI only needs port 3000; 8080 and 5432 are published for testing and DB clients and should be closed in production.
+
+### 4. Why not Server-Side Rendering?
+
+`next.config.mjs` sets `output: ""export""`, so every page is pre-built HTML and all data is fetched in the browser.
+
+**Result:** an internal ERP behind login gains nothing from SEO; static files are cheaper to serve and cache, at the cost of no middleware, no API routes and client-only route protection.
+
+## Recall
+
+Q: What does nginx do with a request to /api/sales?
+A: It reverse-proxies it to http://backend:8080 over the Compose network.
+
+Q: Where does the posting (stock and balance) logic run?
+A: In PostgreSQL stored procedures called through JdbcTemplate.
+
+Q: What does output: ""export"" mean?
+A: Next.js builds static HTML/JS into out/; no Node server runs in production.","Q: In Docker, the UI is on localhost:3000 and calls ""/api/items"". Which origin does the browser see for the API?
+A) http://localhost:8080
+B) http://backend:8080
+C) http://localhost:3000
+D) http://postgres:5432
+Answer: C
+Why: the call is relative, so it goes to the same origin and nginx proxies it.
+
+Q: Which component turns the JWT into an authenticated user?
+A) nginx
+B) JwtAuthenticationFilter
+C) SalesService
+D) The stored procedure
+Answer: B
+Why: the filter parses the Bearer token and fills the SecurityContext.
+
+Q: With output: ""export"", which Next.js feature is NOT available?
+A) Client-side React state
+B) Calling a REST API with axios
+C) Static HTML pages
+D) Server middleware that checks a cookie before rendering
+Answer: D
+Why: a static export has no server, so middleware and API routes cannot run.
+
+Q: The frontend container is mapped ""3000:80"". A user opens http://localhost:80 on the host. What happens?
+A) Nothing is listening there from this stack
+B) The UI loads
+C) The backend answers
+D) pgAdmin loads
+Answer: A
+Why: host port 3000 forwards to container port 80; host port 80 is not mapped."
+,2,TOPIC,Project structure and layers,Explain the folder layout and the responsibility of each package,MUST,FALSE,1,MARKDOWN,"# Project structure and layers
+
+**Analogy:** a restaurant. Controllers are waiters (take the order), services are cooks (apply recipes), repositories are the store keeper (fetch ingredients), entities are the ingredients, DTOs are the plates that leave the kitchen.
+
+## Key facts
+
+```
+tulydigitalerp/
+  backend/src/main/java/com/moshiur/tulydigital/
+    controller/   REST endpoints (SalesController, ReceiveController, ...)
+    service/      business logic (SalesService, CommonServiceImpl, ChangeLogService)
+    repository/   Spring Data JPA interfaces (+ custom/ impl)
+    model/        JPA entities (SalesHeader, SalesDetail, Product, Party, User)
+    id/           composite key classes (SalesHeaderId, SalesDetailId, ...)
+    dto/          request/response objects (SalesHeaderRequest, HeaderResponse)
+    jwt/          AuthController, JwtTokenUtil, JwtAuthenticationFilter, SecurityConfig
+    abac/         roles, role/user permits, AuthorizationService
+    storage/      FileStorage interface, local/ and s3/ implementations
+    license/      hardware fingerprint + RSA-signed license
+    QueryLog/, aspect/   AOP logging and validation
+    config/properties/   @ConfigurationProperties classes
+    util/         BaseEntity, GlobalExceptionHandler, CacheConfig, WebConfig
+    ssenotification/     Server-Sent Events
+  frontend/src/app/  Next.js App Router pages (home/Sales/..., home/master/...)
+  postgres/init.sql  schema + stored procedures
+  Dockerfile, docker-compose.yml, frontend/nginx/default.conf
+```
+
+## Exam tips
+
+- Say ""package by layer"" and admit the trade-off: easy to start, harder to find everything for one feature.
+- Mention the generic base classes (`BaseController<T,ID>`, `CommonServiceImpl<T,ID>`) as your way to avoid repeating CRUD code.
+
+## Solved problems
+
+### 1. Which layer should validate ""Future date is not allowed""?
+
+In the project, `SalesController.validateHeader` throws `IllegalArgumentException(""Future Date is not allowed!"")`.
+
+```java
+if (salesHeaderRequest.getXdate().isAfter(LocalDate.now())) {
+    throw new IllegalArgumentException(""Future Date is not allowed!"");
+}
+```
+
+**Result:** business rules belong in the service layer; keeping them in the controller (as now) makes the controller ""fat"" and the rule cannot be reused by another entry point. A good answer: ""I would move it to SalesService and use Bean Validation for simple field checks.""
+
+### 2. Why do you have an id/ package?
+
+Tables use composite primary keys such as (zid, xinvoicenumber, xrow). JPA needs a separate key class for `@IdClass`.
+
+```java
+@Entity @IdClass(SalesDetailId.class)
+public class SalesDetail {
+    @Id private Integer zid;
+    @Id private String xinvoicenumber;
+    @Id private Integer xrow;
+}
+```
+
+**Result:** each composite key has its own Serializable class with equals/hashCode, collected in id/.
+
+### 3. Package by layer vs package by feature: which did you use?
+
+| Style | Example | Pro | Con |
+|---|---|---|---|
+| By layer (used) | controller/SalesController, service/SalesService | Familiar, simple | One feature spread over 5 folders |
+| By feature | sales/SalesController, sales/SalesService | High cohesion, easy to split into modules | Needs discipline for shared code |
+
+**Result:** by layer; for a larger team I would move to package by feature (sales/, purchase/, master/).
+
+### 4. Where would you look to find why a sale changed stock?
+
+**Result:** not in Java: `SalesService.confirm` only calls `CALL sales_confirm(...)`; the inventory inserts are in `postgres/init.sql`, inside the `sales_confirm` procedure.
+
+## Recall
+
+Q: What is the role of the dto package?
+A: It holds request/response objects so the API shape is separate from JPA entities.
+
+Q: Why is there an id package?
+A: It contains the @IdClass composite key classes needed for multi-column primary keys.
+
+Q: Name one sign of a fat controller in this project.
+A: SalesController contains validation, header/detail creation and change logging that belong in the service.","Q: SalesDetail has @Id on zid, xinvoicenumber and xrow. How many columns form its primary key?
+A) 1
+B) 2
+C) 3
+D) 4
+Answer: C
+Why: each @Id field is part of the composite key defined by SalesDetailId.
+
+Q: Where is the code that inserts inventory rows when an invoice is confirmed?
+A) SalesController
+B) The sales_confirm stored procedure
+C) SalesDetailRepository
+D) nginx
+Answer: B
+Why: Java only calls CALL sales_confirm; the inserts are in PL/pgSQL.
+
+Q: Which layer is best for the rule ""invoice date cannot be in the future""?
+A) Service layer
+B) Repository
+C) Entity getter
+D) nginx config
+Answer: A
+Why: business rules belong in services so every entry point reuses them.
+
+Q: The project groups code as controller/, service/, repository/. This style is called:
+A) Package by feature
+B) Hexagonal architecture
+C) Microservices
+D) Package by layer
+Answer: D
+Why: folders are split by technical layer, not by business feature."
+,2,TOPIC,"Multi-tenancy and naming conventions (zid, x-prefix)",Explain zid tenant column and the z/x column naming,MUST,FALSE,1,MARKDOWN,"# Multi-tenancy and naming conventions (zid, x-prefix)
+
+**Analogy:** zid is the company stamp on every page of the ledger. Several businesses can share one book, and you only read the pages carrying your stamp.
+
+## Key facts
+
+| Prefix | Meaning | Examples |
+|---|---|---|
+| `zid` | Business/tenant id, first column of every key | zid in salesheader, product, party |
+| `z...` | System columns | zemail, zactive, zauserid (created by), zuuserid (updated by), ztime, zutime |
+| `x...` | Business columns | xinvoicenumber, xitem, xqty, xrate, xwh (store), xcus (customer) |
+
+- Every composite key starts with zid: (zid, xitem), (zid, xinvoicenumber, xrow).
+- Login returns zid; the frontend stores it and sends it in URLs like `/api/sales/by-filter/{zid}/Sales`.
+- This naming follows a classic ERP convention (z = system, x = business fields).
+
+## Exam tips
+
+- Call it ""shared database, shared schema, tenant discriminator column"".
+- Be ready for the security follow-up: the backend trusts the zid from the URL.
+
+## Solved problems
+
+### 1. Which multi-tenancy model is this?
+
+| Model | Isolation | Cost |
+|---|---|---|
+| Database per tenant | Highest | Highest |
+| Schema per tenant | Medium | Medium |
+| Shared schema + zid column (used) | Lowest, enforced by queries | Lowest |
+
+**Result:** shared schema with a discriminator column; cheap and simple, but every query must filter by zid.
+
+### 2. A user of zid 100 calls GET /api/sales/200. What happens and why is it a problem?
+
+```java
+@GetMapping(""/{zid}"")
+public ResponseEntity<Iterable<T>> findByZid(@PathVariable int zid) {
+    return ResponseEntity.ok(getService().findByZid(zid));
+}
+```
+
+The zid comes from the URL, not from the token.
+
+**Result:** the user can read another tenant's data (an IDOR, Insecure Direct Object Reference). Fix: put zid in the JWT claims and read it from the SecurityContext on the server, never from the client.
+
+### 3. Why does every key start with zid?
+
+```sql
+PRIMARY KEY (zid, xinvoicenumber)
+```
+
+**Result:** invoice INV-000001 can exist once per business, and a B-tree index on (zid, ...) makes ""WHERE zid = ?"" queries fast because zid is the leftmost column.
+
+### 4. What do zauserid and ztime store and who fills them?
+
+```java
+@PrePersist
+protected void onCreate() {
+    this.zauserid = getCurrentUserId();   // from SecurityContextHolder
+    this.ztime = LocalDateTime.now();
+}
+```
+
+**Result:** the creating user and time, set automatically by the JPA lifecycle callback in BaseEntity before insert.
+
+## Recall
+
+Q: What is zid?
+A: The business (tenant) id; it is the first part of every primary key and filters every query.
+
+Q: What is the security risk of taking zid from the URL?
+A: A user can change it and read another tenant's data (IDOR); zid should come from the authenticated token.
+
+Q: What do the z and x prefixes mean?
+A: z marks system columns (ids, audit fields); x marks business data columns.","Q: Index on (zid, xitem). Which query can use it best?
+A) WHERE xitem = 'P01'
+B) WHERE zid = 100 AND xitem = 'P01'
+C) WHERE xdesc LIKE '%cam%'
+D) ORDER BY xrate
+Answer: B
+Why: a composite B-tree index is used from its leftmost column.
+
+Q: Invoice ""INV-000001"" exists for zid 100. Can zid 200 also create ""INV-000001""?
+A) No, invoice numbers are global
+B) Only if zid 100 deletes it
+C) Yes, the key is (zid, xinvoicenumber) so the pair is unique
+D) Only in a different schema
+Answer: C
+Why: uniqueness is on the pair, not the invoice number alone.
+
+Q: Which column records who last updated a row?
+A) zauserid
+B) ztime
+C) zactive
+D) zuuserid
+Answer: D
+Why: zuuserid is set in @PreUpdate; zauserid is the creator.
+
+Q: What is the safest source of zid for a request?
+A) A claim inside the verified JWT
+B) A URL path variable
+C) A hidden form field
+D) localStorage
+Answer: A
+Why: the client can change URL, form and storage values; a signed claim cannot be forged."
+,1,MODULE,Core Java Features Used in the Project,The Java language features you used and may be asked about,MUST,,1,,,
+,2,TOPIC,Generics and abstract base classes,"BaseController<T,ID> and CommonServiceImpl<T,ID> template design",MUST,FALSE,1,MARKDOWN,"# Generics and abstract base classes
+
+**Analogy:** a generic base class is a blank form template. Each department (Sales, Receive, Return) photocopies it and fills in only its own name (table name, row mapper, repository).
+
+## Key facts
+
+- `BaseController<T, Id>` is abstract and annotated `@RestController`; subclasses implement `getService()` and inherit ~12 endpoints (`/{zid}`, `/{zid}/paginated`, `/fetch`, `/confirmRequest`, ...).
+- `CommonService<T, Id>` is the interface; `CommonServiceImpl<T, ID>` is an abstract class implementing it with JdbcTemplate/JPA code.
+- Subclasses supply the varying parts through abstract methods: `getTableName()`, `getRowMapper()`, `getRepository()`.
+- This is the **Template Method** pattern combined with generics.
+
+## Exam tips
+
+- Explain why abstract class, not interface: it holds shared state (injected JdbcTemplate, EntityManager) and implemented methods.
+- Know type erasure: at runtime `T` is `Object`, which is why the class asks subclasses for a RowMapper instead of creating `T` itself.
+
+## Solved problems
+
+### 1. How does SalesController get 12 endpoints with 3 lines of code?
+
+```java
+@RestController
+@RequestMapping(""api/sales"")
+public class SalesController extends BaseController<SalesHeader, SalesHeaderId> {
+    @Override
+    protected CommonService<SalesHeader, SalesHeaderId> getService() {
+        return salesService;
+    }
+}
+```
+
+**Result:** Spring scans inherited `@GetMapping`/`@PostMapping` methods, so `GET api/sales/{zid}` and the others exist for SalesController with T = SalesHeader.
+
+### 2. Why can't CommonServiceImpl write `new T()` or `T.class`?
+
+```java
+// does not compile
+T entity = new T();
+```
+
+Generics are erased at compile time; the JVM does not know T at runtime.
+
+**Result:** the subclass passes the type explicitly: `return new BeanPropertyRowMapper<>(SalesHeader.class);`
+
+### 3. Which design pattern is getTableName() + findByZid()?
+
+```java
+public Iterable<T> findByZid(int zid) {
+    String sql = ""SELECT * FROM "" + getTableName() + "" WHERE zid = :zid"";
+    return namedParameterJdbcTemplate.query(sql, Map.of(""zid"", zid), getRowMapper());
+}
+protected abstract String getTableName();
+```
+
+**Result:** Template Method: the algorithm is fixed in the base class; one step (table name) is deferred to subclasses.
+
+### 4. What is the downside of putting every endpoint in BaseController?
+
+**Result:** every subclass exposes all endpoints, including generic delete and dynamic update, even where they make no sense (for example deleting a confirmed invoice row). Inheritance gives all-or-nothing reuse; composition (a helper service called only where needed) is more controlled.
+
+### 5. What does `Page<T>` with a bounded wildcard look like if you needed it?
+
+```java
+public static double total(List<? extends Number> values) {
+    return values.stream().mapToDouble(Number::doubleValue).sum();
+}
+System.out.println(total(List.of(1, 2.5, 3L)));
+```
+
+**Result:** prints `6.5`; `? extends Number` accepts a list of any Number subtype (PECS: producer extends).
+
+## Recall
+
+Q: What pattern do BaseController and CommonServiceImpl implement?
+A: Template Method with generics: shared algorithm in the base, specific steps (table, mapper, repository) in subclasses.
+
+Q: What is type erasure?
+A: Generic type parameters are removed at compile time, so T is not available at runtime.
+
+Q: Why abstract class instead of interface for CommonServiceImpl?
+A: It holds injected fields and concrete shared method bodies.","Q: BaseController declares 12 endpoint methods and 5 controllers extend it. How many generic endpoint mappings exist in total?
+A) 12
+B) 17
+C) 5
+D) 60
+Answer: D
+Why: each subclass gets all 12 under its own base path: 5 x 12 = 60.
+
+Q: What does this print? List<String> a = new ArrayList<>(); List<Integer> b = new ArrayList<>(); System.out.println(a.getClass() == b.getClass());
+A) true
+B) false
+C) Compile error
+D) ClassCastException
+Answer: A
+Why: type erasure; both are plain ArrayList at runtime.
+
+Q: Which method must every CommonServiceImpl subclass implement?
+A) findByZid
+B) save
+C) getTableName
+D) confirmRequest
+Answer: C
+Why: it is abstract; findByZid and save are already implemented in the base class.
+
+Q: What does total(List.of(2, 0.5)) return for total(List<? extends Number>) summing doubleValue()?
+A) 2
+B) 2.5
+C) Compile error
+D) 0.5
+Answer: B
+Why: Integer 2 and Double 0.5 are both Numbers; 2.0 + 0.5 = 2.5."
+,2,TOPIC,"Modern Java: records, switch expressions, Optional, streams","Java 14-17 features used in storage, auth and services",MUST,FALSE,1,MARKDOWN,"# Modern Java: records, switch expressions, Optional, streams
+
+**Analogy:** a record is a sealed envelope: you write the contents once and can never change them. A switch expression is a vending machine: one input in, exactly one value out.
+
+## Key facts
+
+| Feature | Where in the project |
+|---|---|
+| `record` | `StoredFile(String key, String originalFilename, String contentType, long size)` |
+| Switch expression with `->` and multiple labels | `StorageProvider`: `case ""disk"", ""local"" -> new LocalFileStorage(...)` |
+| `Optional` | `findByZidAndTransactionNumber` returns `Optional<T>`; `userPermitRepository.findBy...` |
+| Streams + Collectors | `getBySearchTextAndZid` builds `field ILIKE :searchText` joined by `"" OR ""` |
+| `Map.of`, `List.of` | Immutable parameter maps for JdbcTemplate |
+| Method references | `Claims::getSubject`, `FieldError::getDefaultMessage` |
+| `var` | `try (var input = storage.download(key).getInputStream())` in the test |
+
+## Exam tips
+
+- Records give constructor, accessors (`key()` not `getKey()`), equals, hashCode, toString for free; fields are final.
+- `Map.of` throws on null values and is immutable; that is why `getBySearchTextAndZid` uses `new HashMap<>()` when it must `putAll`.
+
+## Solved problems
+
+### 1. What does the record give you?
+
+```java
+public record StoredFile(String key, String originalFilename, String contentType, long size) {}
+StoredFile f = new StoredFile(""k1"", ""a.png"", ""image/png"", 3);
+System.out.println(f.size() + "" "" + f.equals(new StoredFile(""k1"", ""a.png"", ""image/png"", 3)));
+```
+
+**Result:** prints `3 true`; records have value-based equals and accessor methods named after the components.
+
+### 2. What does this switch expression return for "" S3 ""?
+
+```java
+return switch (storage.getProvider().trim().toLowerCase(Locale.ROOT)) {
+    case ""disk"", ""local"" -> new LocalFileStorage(path);
+    case ""s3"" -> S3FileStorage.create(...);
+    default -> throw new IllegalArgumentException(""..."");
+};
+```
+
+**Result:** `"" S3 ""` becomes `""s3""` after trim + lowercase, so an S3FileStorage is returned. `Locale.ROOT` avoids the Turkish-locale ""I"" bug.
+
+### 3. What does this stream build?
+
+```java
+String clause = List.of(""xitem"", ""xdesc"").stream()
+    .map(f -> f + "" ILIKE :searchText"")
+    .collect(Collectors.joining("" OR ""));
+System.out.println(clause);
+```
+
+**Result:** `xitem ILIKE :searchText OR xdesc ILIKE :searchText`.
+
+### 4. What happens here?
+
+```java
+Map<String, Object> params = Map.of(""zid"", 100);
+params.put(""searchText"", ""%cam%"");
+```
+
+**Result:** `UnsupportedOperationException`; `Map.of` is immutable. The project correctly uses `new HashMap<>()` where it adds entries.
+
+### 5. Optional handling in the controller
+
+```java
+Optional<T> result = getService().findByZidAndTransactionNumber(zid, column, trn);
+return result.isPresent() ? ResponseEntity.ok(result) : ResponseEntity.notFound().build();
+```
+
+**Result:** works, but returns `Optional` in the JSON body. Cleaner: `return result.map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());`
+
+## Recall
+
+Q: What is the accessor name for record component size?
+A: size(), not getSize().
+
+Q: Why use Locale.ROOT in toLowerCase?
+A: To get locale-independent results (e.g. Turkish dotless i).
+
+Q: What happens if you put a null value into Map.of?
+A: It throws NullPointerException; Map.of rejects nulls.","Q: What does Stream.of(""a"",""b"",""c"").collect(Collectors.joining("" OR "")) return?
+A) ""abc""
+B) ""a OR b OR c OR ""
+C) ""a OR b OR c""
+D) ""[a, b, c]""
+Answer: C
+Why: joining puts the delimiter only between elements.
+
+Q: record P(int x) {} -- what does new P(5).equals(new P(5)) return?
+A) false
+B) true
+C) Compile error
+D) Depends on hashCode
+Answer: B
+Why: records generate value-based equals.
+
+Q: Map.of(""a"", 1).put(""b"", 2) results in:
+A) UnsupportedOperationException
+B) A map of size 2
+C) NullPointerException
+D) Compile error
+Answer: A
+Why: Map.of returns an immutable map.
+
+Q: For switch(x) { case ""disk"", ""local"" -> 1; case ""s3"" -> 2; default -> 0; } with x = ""local"", the result is:
+A) 0
+B) 2
+C) Compile error
+D) 1
+Answer: D
+Why: one case label list can contain several values."
+,2,TOPIC,"Reflection, annotations and lifecycle callbacks","BaseEntity.initializeDefaults, ChangeLogService diff and @PrePersist",MUST,FALSE,1,MARKDOWN,"# Reflection, annotations and lifecycle callbacks
+
+**Analogy:** reflection is a master key: code can open any drawer (even private fields) of an object at runtime. Powerful, but it skips the locks the class designer put there.
+
+## Key facts
+
+- `BaseEntity.initializeDefaults()` loops `getClass().getDeclaredFields()`, calls `setAccessible(true)`, and replaces null Integer/Double/Long/Float/String with 0 or """".
+- `ChangeLogService.convertEntityToMap` turns old and new objects into maps and logs every changed column into the `dblog` table (excluding zauserid, zuuserid, ztime, zutime).
+- `@MappedSuperclass` BaseEntity shares audit columns with every entity.
+- `@PrePersist` / `@PreUpdate` run before INSERT / UPDATE.
+- `-parameters` compiler flag in build.gradle keeps parameter names for Spring binding.
+
+## Exam tips
+
+- `getDeclaredFields()` returns only fields declared in that class, not inherited ones.
+- Reflection is slow-ish, bypasses encapsulation and breaks with modules/obfuscation; mention ProGuard (proguard.conf exists) can rename fields.
+
+## Solved problems
+
+### 1. Does initializeDefaults() reset the inherited zauserid field?
+
+```java
+Field[] fields = this.getClass().getDeclaredFields();   // on SalesHeader
+```
+
+**Result:** no. `getDeclaredFields()` on SalesHeader returns only SalesHeader's own fields; zauserid is declared in BaseEntity. To include parents you must walk `getSuperclass()`.
+
+### 2. What does this print?
+
+```java
+class A { private String name; }
+A a = new A();
+Field f = A.class.getDeclaredField(""name"");
+f.setAccessible(true);
+f.set(a, ""ERP"");
+System.out.println(f.get(a));
+```
+
+**Result:** `ERP`; setAccessible(true) bypasses the private modifier.
+
+### 3. When exactly does @PrePersist run?
+
+```java
+@PrePersist
+protected void onCreate() {
+    this.zauserid = SecurityContextHolder.getContext().getAuthentication().getName();
+    this.ztime = LocalDateTime.now();
+}
+```
+
+**Result:** when `repository.save()` persists a new entity, before the INSERT is flushed. Not for rows inserted by JdbcTemplate or stored procedures, because those bypass JPA.
+
+### 4. What breaks if save() is called with no logged-in user (e.g. a scheduled job)?
+
+**Result:** `getAuthentication()` returns null, so `.getName()` throws `NullPointerException`. Fix: null-check and fall back to ""system"", or use Spring Data `@CreatedBy` with an `AuditorAware` bean (the app already has `@EnableJpaAuditing` but does not use it).
+
+### 5. How does the change log decide what to store?
+
+| Column | Old | New | Logged? |
+|---|---|---|---|
+| xnote | ""urgent"" | ""urgent"" | No |
+| xwh | ""Main"" | ""Shop"" | Yes |
+| zutime | t1 | t2 | No (excluded) |
+
+**Result:** one dblog row per changed, non-excluded column, only when `save.audit.log=true` (it is false by default).
+
+## Recall
+
+Q: What does getDeclaredFields() not include?
+A: Inherited fields from superclasses.
+
+Q: Which annotation lets an abstract class share columns with entities without being a table?
+A: @MappedSuperclass.
+
+Q: Why are inventory rows inserted by procedures not audited by @PrePersist?
+A: Callbacks are JPA events; SQL run directly by JDBC or PL/pgSQL never passes through JPA.","Q: SalesHeader declares 11 fields and BaseEntity declares 4. How many fields does SalesHeader.class.getDeclaredFields() return?
+A) 4
+B) 15
+C) 11
+D) 0
+Answer: C
+Why: getDeclaredFields() returns only fields declared in SalesHeader itself.
+
+Q: An update changes xwh and xnote and also zutime. How many dblog rows are written (logging enabled)?
+A) 3
+B) 2
+C) 1
+D) 0
+Answer: B
+Why: zutime is in EXCLUDED_FIELDS, so only xwh and xnote are logged.
+
+Q: Which call happens before a new entity is INSERTed through JPA?
+A) @PreUpdate
+B) @PostLoad
+C) @PostPersist
+D) @PrePersist
+Answer: D
+Why: @PrePersist runs before persist; @PostPersist runs after.
+
+Q: A scheduled job (no HTTP request) saves a SalesHeader. What happens in onCreate()?
+A) NullPointerException because getAuthentication() is null
+B) zauserid becomes ""anonymous""
+C) zauserid becomes ""system""
+D) The entity is skipped
+Answer: A
+Why: the code calls getName() on a null Authentication without a check."
+,2,TOPIC,"Collections, equals/hashCode and composite keys","HashSet duplicate check, ConcurrentHashMap, and key classes",MUST,FALSE,1,MARKDOWN,"# Collections, equals/hashCode and composite keys
+
+**Analogy:** hashCode is the shelf number and equals is the close inspection. A HashSet first walks to the shelf, then inspects every item on it.
+
+## Key facts
+
+- `validateDuplicateItems` uses `HashSet.add()` returning false to detect repeated items in an invoice.
+- `NotificationController` keeps `ConcurrentHashMap<String, SseEmitter>` for thread-safe access.
+- Composite key classes (`SalesDetailId`) implement `Serializable`, `equals` and `hashCode` (JPA requirement).
+- Lombok `@Data` generates equals/hashCode; on entities with `callSuper = true` it includes BaseEntity fields.
+- `mapExistingDetails` builds a `Map<String, SalesDetail>` keyed by item to update rows in place.
+
+## Exam tips
+
+- Contract: equal objects must have equal hash codes; the reverse is not required.
+- `@Data` on JPA entities is risky: equals/hashCode on mutable fields and lazy relations can break Sets and cause loops.
+
+## Solved problems
+
+### 1. How does the duplicate-item check work?
+
+```java
+Set<String> itemSet = new HashSet<>();
+for (SalesDetailItemRequest item : items) {
+    if (!itemSet.add(item.getXitem())) {
+        throw new IllegalArgumentException(""Item "" + item.getXitem() + "" is duplicated"");
+    }
+}
+```
+
+**Example:** items P01, P02, P01.
+
+**Result:** the third add returns false, so ""Item P01 is duplicated"" is thrown; O(n) time.
+
+### 2. What does this print if a key class has no equals/hashCode?
+
+```java
+class Key { int zid; String inv; Key(int z, String i){zid=z;inv=i;} }
+Set<Key> s = new HashSet<>();
+s.add(new Key(1, ""INV-1""));
+s.add(new Key(1, ""INV-1""));
+System.out.println(s.size());
+```
+
+**Result:** `2`; default equals compares references. This is why JPA id classes must override both methods.
+
+### 3. Why ConcurrentHashMap for SSE emitters?
+
+Many request threads subscribe and send at the same time.
+
+| Map | Concurrent put/get safe? |
+|---|---|
+| HashMap | No; corrupt state possible under concurrent writes |
+| Collections.synchronizedMap | Yes, one global lock |
+| ConcurrentHashMap | Yes, fine-grained locking, no null keys |
+
+**Result:** ConcurrentHashMap gives thread safety without locking the whole map.
+
+### 4. Why must the id class implement Serializable?
+
+**Result:** the JPA specification requires composite key classes to be Serializable (keys may be cached or passed between tiers); `SalesHeaderId implements Serializable`.
+
+## Recall
+
+Q: What does HashSet.add return for a duplicate?
+A: false, and the set is unchanged.
+
+Q: What is the equals/hashCode contract?
+A: If a.equals(b) then a.hashCode() == b.hashCode().
+
+Q: Can ConcurrentHashMap hold a null key?
+A: No, it throws NullPointerException.","Q: Items in a request are P01, P02, P03, P02, P01. On which add() does the check first fail?
+A) 2nd
+B) 3rd
+C) 4th
+D) 5th
+Answer: C
+Why: P02 is added again at position 4, returning false.
+
+Q: A key class overrides equals but not hashCode. Two equal keys are put in a HashSet. Likely size?
+A) 2
+B) 1
+C) 0
+D) Exception
+Answer: A
+Why: different hash codes put them in different buckets, so equals is never compared.
+
+Q: new ConcurrentHashMap<String,String>().put(null, ""x"") results in:
+A) A map of size 1
+B) The value is ignored
+C) NullPointerException
+D) Compile error
+Answer: C
+Why: ConcurrentHashMap forbids null keys and values.
+
+Q: Which interface must a JPA @IdClass implement?
+A) Comparable
+B) Cloneable
+C) AutoCloseable
+D) Serializable
+Answer: D
+Why: the JPA spec requires composite key classes to be Serializable."
+,2,TOPIC,Exceptions and try-with-resources,"Custom exceptions, cleanup, suppressed exceptions and error mapping",MUST,FALSE,1,MARKDOWN,"# Exceptions and try-with-resources
+
+**Analogy:** an exception is a fire alarm. You either handle it on this floor (catch) or let it ring up to the building manager (GlobalExceptionHandler), who tells visitors a calm message.
+
+## Key facts
+
+- `ReturnConfirmationException` (custom runtime exception) wraps database errors from confirm procedures with a cleaned message.
+- `SalesService.confirm` extracts the PostgreSQL text after ""ERROR:"" from the root cause.
+- `LocalFileStorage.upload` deletes a half-written file on failure and uses `e.addSuppressed(cleanupFailure)`.
+- `S3FileStorage.upload` uses try-with-resources on the InputStream and wraps `SdkException` in `IOException`.
+- `GlobalExceptionHandler` (`@RestControllerAdvice`) maps exceptions to HTTP status codes.
+
+## Exam tips
+
+- Checked vs unchecked: `IOException` must be declared or caught; `RuntimeException` need not.
+- Never swallow exceptions with only `e.printStackTrace()`; the project does this in several places (honest drawback).
+
+## Solved problems
+
+### 1. What does try-with-resources guarantee here?
+
+```java
+try (InputStream input = file.getInputStream()) {
+    s3Client.putObject(request, RequestBody.fromInputStream(input, size));
+} catch (SdkException e) {
+    throw new IOException(""S3 upload failed for "" + key, e);
+}
+```
+
+**Result:** `input.close()` runs automatically even when putObject throws; the original cause is kept as the IOException's cause.
+
+### 2. Why addSuppressed?
+
+```java
+try {
+    file.transferTo(destination);
+} catch (IOException | RuntimeException e) {
+    try { Files.deleteIfExists(destination); }
+    catch (IOException cleanupFailure) { e.addSuppressed(cleanupFailure); }
+    throw e;
+}
+```
+
+**Result:** the main error is rethrown and the cleanup error is attached, not lost and not hiding the real problem.
+
+### 3. Which status does the handler return?
+
+```java
+if (ex instanceof DataIntegrityViolationException || ex instanceof PSQLException) return HttpStatus.CONFLICT;
+else if (ex instanceof IllegalArgumentException) return HttpStatus.BAD_REQUEST;
+else return HttpStatus.INTERNAL_SERVER_ERROR;
+```
+
+| Thrown | Status |
+|---|---|
+| Duplicate primary key | 409 |
+| ""Future Date is not allowed!"" (IllegalArgumentException) | 400 |
+| NullPointerException | 500 |
+
+**Result:** 409, 400, 500.
+
+### 4. What is wrong with this pattern in updateSales?
+
+```java
+} catch (Exception ex) {
+    ex.printStackTrace();
+    throw new RuntimeException(""An error occurred while updating the sales invoice."");
+}
+```
+
+**Result:** the original exception is not passed as the cause, so the stack trace in logs is cut and the client gets a 500 with a generic text. Use `throw new RuntimeException(""..."", ex)` and a logger.
+
+### 5. What does the PostgreSQL message cleaning produce?
+
+```java
+String pg = ""ERROR: Insufficient stock for item P01\n  Where: PL/pgSQL function ..."";
+String clean = pg.substring(pg.indexOf(""ERROR:"") + 6).trim().split(""\n"")[0];
+```
+
+**Result:** `Insufficient stock for item P01`; the user sees the business message from RAISE EXCEPTION without the technical context.
+
+## Recall
+
+Q: What does try-with-resources require from the resource?
+A: It must implement AutoCloseable; close() is called automatically.
+
+Q: Why pass the original exception as a cause?
+A: To keep the full stack trace and root reason for debugging.
+
+Q: Which annotation makes a class handle exceptions for all controllers?
+A: @RestControllerAdvice (with @ExceptionHandler methods).","Q: ""ERROR: Stock low\nWhere: x"".substring(indexOf(""ERROR:"")+6).trim().split(""\n"")[0] gives:
+A) ""ERROR: Stock low""
+B) ""Stock low""
+C) ""Where: x""
+D) ""Stock low\nWhere: x""
+Answer: B
+Why: it skips ""ERROR:"", trims and keeps the first line.
+
+Q: GlobalExceptionHandler receives IllegalArgumentException. Which status?
+A) 400
+B) 409
+C) 401
+D) 500
+Answer: A
+Why: determineHttpStatus maps IllegalArgumentException to BAD_REQUEST.
+
+Q: In try (R r = new R()) { throw new X(); } where close() also throws Y, what reaches the caller?
+A) Y with X suppressed
+B) Only Y
+C) Only X, Y is lost
+D) X with Y attached as suppressed
+Answer: D
+Why: try-with-resources keeps the body exception and adds the close exception as suppressed.
+
+Q: Which is a checked exception?
+A) IllegalArgumentException
+B) NullPointerException
+C) IOException
+D) UnsupportedOperationException
+Answer: C
+Why: IOException extends Exception but not RuntimeException."
+,2,TOPIC,BigDecimal and money calculations,Why amounts use BigDecimal and how rate per unit is calculated,MUST,FALSE,1,MARKDOWN,"# BigDecimal and money calculations
+
+**Analogy:** double is a ruler with slightly bent markings; fine for drawing, wrong for counting money. BigDecimal is counting exact coins.
+
+## Key facts
+
+- Entities use `BigDecimal` with `precision`/`scale`: `xqty (20,3)`, `xrate (20,3)`, `xlineamt (20,2)`, `xdiscamt (20,4)`.
+- In `sales_confirm`: `V_totqty := v_qty * COALESCE(V_cfpur, 1)` and `V_rate := ROUND(V_lineamt / V_totqty, 4)`.
+- `xcfpur` is the purchase-unit conversion factor (e.g. 1 box = 12 pieces).
+- Drawback: the `inventory.xqty` column is `integer`, so fractional quantities are truncated.
+
+## Exam tips
+
+- Never build BigDecimal from a double: `new BigDecimal(0.1)` is inexact; use `new BigDecimal(""0.1"")` or `BigDecimal.valueOf(0.1)`.
+- `equals` compares scale (2.0 != 2.00); use `compareTo` for value equality.
+
+## Solved problems
+
+### 1. Why not double for line amounts?
+
+```java
+System.out.println(0.1 + 0.2);
+System.out.println(new BigDecimal(""0.1"").add(new BigDecimal(""0.2"")));
+```
+
+**Result:** `0.30000000000000004`, then `0.3`. Binary floating point cannot represent 0.1 exactly.
+
+### 2. Unit conversion when confirming a sale
+
+**Formula:**
+
+$$\text{totqty} = \text{qty} \times \text{cfpur}, \qquad \text{rate} = \frac{\text{lineamt}}{\text{totqty}}$$
+
+**Example 1:** 5 boxes of photo paper, 12 sheets per box, line amount 1,800.
+
+$$\text{totqty} = 5 \times 12 = 60$$
+
+$$\text{rate} = \frac{1800}{60} = 30$$
+
+**Result:** 60 sheets leave stock at 30 per sheet.
+
+**Example 2:** 3 frames, no conversion factor (cfpur is NULL), line amount 1,350.
+
+$$\text{totqty} = 3 \times \text{COALESCE(NULL,1)} = 3$$
+
+$$\text{rate} = \frac{1350}{3} = 450$$
+
+**Result:** rate 450 per frame; COALESCE prevents a NULL result.
+
+### 3. What does equals vs compareTo print?
+
+```java
+BigDecimal a = new BigDecimal(""2.0"");
+BigDecimal b = new BigDecimal(""2.00"");
+System.out.println(a.equals(b) + "" "" + (a.compareTo(b) == 0));
+```
+
+**Result:** `false true`; equals checks scale too.
+
+### 4. The integer-quantity bug
+
+```sql
+xqty integer   -- inventory table
+```
+
+**Example:** a sale of 2.5 kg is posted.
+
+$$\text{stored qty} = \text{round}(2.5) = 3$$
+
+**Result:** PostgreSQL rounds numeric to integer on insert (2.5 becomes 3), so stock drifts from the documents. Fix: make it `numeric(20,3)` like the detail tables.
+
+## Recall
+
+Q: Why BigDecimal for money?
+A: It stores exact decimal values; double has binary rounding errors.
+
+Q: How do you compare two BigDecimal values ignoring scale?
+A: Use compareTo(...) == 0.
+
+Q: What is xcfpur used for?
+A: It converts purchase units (e.g. box) into stock units (e.g. pieces).","Q: 4 boxes x cfpur 25 with lineamt 2,000. What rate is posted?
+A) 500
+B) 80
+C) 25
+D) 20
+Answer: D
+Why: totqty = 4 x 25 = 100; 2000 / 100 = 20.
+
+Q: new BigDecimal(""1.50"").equals(new BigDecimal(""1.5"")) returns:
+A) false
+B) true
+C) Compile error
+D) ArithmeticException
+Answer: A
+Why: equals compares scale (2 vs 1).
+
+Q: 7 units, cfpur NULL, lineamt 700. What is totqty?
+A) 0
+B) NULL
+C) 7
+D) 700
+Answer: C
+Why: COALESCE(NULL, 1) = 1, so 7 x 1 = 7.
+
+Q: Which literal creates an exact 0.1?
+A) new BigDecimal(0.1)
+B) BigDecimal.valueOf(0.1)
+C) (BigDecimal) 0.1
+D) new BigDecimal((float) 0.1)
+Answer: B
+Why: valueOf uses Double.toString, giving ""0.1""; the double constructor keeps the binary error."
+,1,MODULE,Spring Boot Core,"Dependency injection, configuration, profiles, AOP and startup hooks",MUST,,1,,,
+,2,TOPIC,Dependency injection and bean lifecycle,"Constructor injection, field injection, runners and bean scopes",MUST,FALSE,1,MARKDOWN,"# Dependency injection and bean lifecycle
+
+**Analogy:** Spring is a hotel concierge. Your class lists what it needs in its constructor, and the concierge brings each item already prepared, instead of you going shopping (new) yourself.
+
+## Key facts
+
+- Most classes use **constructor injection** (`SalesService(SalesRepository, SalesDetailRepository, JdbcTemplate)`), no `@Autowired` needed for a single constructor.
+- Some classes still use **field injection** (`@Autowired private PartyService partyService` in `CacheWarmup`, `NotificationService`).
+- `TulyDigitalBackend implements CommandLineRunner` checks the license after the context starts.
+- `CacheWarmup implements ApplicationRunner` preloads caches.
+- `@SpringBootApplication` = `@Configuration` + `@EnableAutoConfiguration` + `@ComponentScan`.
+- Beans are singletons by default; services must be stateless.
+
+## Exam tips
+
+- Prefer constructor injection: final fields, easy unit tests, no hidden dependencies, fails fast at startup.
+- Know the order: constructor -> dependency injection -> `@PostConstruct` -> ready -> runners -> `@PreDestroy`.
+
+## Solved problems
+
+### 1. Constructor vs field injection: which is used and why?
+
+```java
+@Service
+public class SalesService extends CommonServiceImpl<SalesHeader, SalesHeaderId> {
+    private final SalesRepository headerRepository;
+    public SalesService(SalesRepository headerRepository, SalesDetailRepository d, JdbcTemplate j) {
+        this.headerRepository = headerRepository;
+    }
+}
+```
+
+**Result:** constructor injection; the field can be `final` and a test can pass a mock with `new SalesService(mockRepo, ...)`.
+
+### 2. A circular dependency: NotificationService and NotificationController
+
+```java
+@Service
+public class NotificationService {
+    @Autowired private NotificationController notificationController;
+}
+```
+
+**Result:** a service depending on a controller inverts the layers. Better: move the emitter map into the service and let the controller call the service.
+
+### 3. CommandLineRunner vs ApplicationRunner vs @PostConstruct
+
+| Hook | When | Used for |
+|---|---|---|
+| `@PostConstruct` | After one bean is injected | Bean-level init |
+| `CommandLineRunner.run(String...)` | After the whole context is ready | License check |
+| `ApplicationRunner.run(ApplicationArguments)` | Same, parsed args | Cache warm-up |
+
+**Result:** both runners run after startup; ApplicationRunner gives parsed arguments.
+
+### 4. Is this service thread-safe?
+
+```java
+@Service
+public class PriceService { private BigDecimal lastPrice; }
+```
+
+**Result:** no. One singleton is shared by all request threads, so `lastPrice` is overwritten across users. Keep services stateless.
+
+### 5. What happens if two beans implement the same interface?
+
+**Result:** injecting by interface fails with `NoUniqueBeanDefinitionException`. The project avoids this for FileStorage by creating exactly one bean in `StorageProvider` based on configuration; `@Primary` or `@Qualifier` are the other fixes.
+
+## Recall
+
+Q: Why is constructor injection preferred?
+A: It allows final fields, makes dependencies explicit and makes unit testing easy.
+
+Q: What is the default bean scope?
+A: Singleton: one instance per application context.
+
+Q: When does CommandLineRunner.run execute?
+A: After the application context is fully started.","Q: A singleton service has an int counter field incremented per request. 3 users each send 2 requests. Final value?
+A) 2
+B) 3
+C) 6
+D) Unpredictable per user, total 6 if no race
+Answer: D
+Why: one shared instance; all 6 increments go to the same field (and races can lose some).
+
+Q: Which runs first?
+A) @PostConstruct of a bean
+B) CommandLineRunner.run
+C) ApplicationRunner.run
+D) The first HTTP request
+Answer: A
+Why: @PostConstruct runs during bean creation, runners after the context is ready.
+
+Q: Two beans implement FileStorage and a class injects FileStorage without qualifier. Result?
+A) The first bean alphabetically
+B) Both are injected
+C) Startup fails with NoUniqueBeanDefinitionException
+D) null is injected
+Answer: C
+Why: Spring cannot choose without @Primary or @Qualifier.
+
+Q: A class has exactly one constructor with 3 parameters and no @Autowired. Does Spring inject them?
+A) Yes, a single constructor is used automatically
+B) No, @Autowired is required
+C) Only if fields are public
+D) Only for @Repository beans
+Answer: A
+Why: since Spring 4.3 a sole constructor is autowired implicitly."
+,2,TOPIC,Profiles and externalized configuration,"application-*.properties, @ConfigurationProperties and env variables",MUST,FALSE,1,MARKDOWN,"# Profiles and externalized configuration
+
+**Analogy:** profiles are outfits. Same person (the jar), different clothes for home (local), the office (docker) and a wedding (prod,awscloud).
+
+## Key facts
+
+| Profile | File | Notes |
+|---|---|---|
+| default | application.properties | shared settings, `spring.profiles.default=local` |
+| local | application-local.properties | localhost DB, `security.enabled=false` |
+| docker | application-docker.properties | `security.enabled=false`, uploads at /app/uploads |
+| prod | application-prod.properties | `security.enabled=true`, all values from env vars |
+| awscloud | awscloud.properties (imported, `spring.config.activate.on-profile=awscloud`) | S3 bucket, region |
+| test | application-test.properties | test DB |
+
+- Placeholders with defaults: `${FILE_SERVER_PATH:./uploads}`.
+- Typed config classes in `config/properties`: `SecurityProperties` (prefix ""security""), `CorsProperties`, `FileProperties`, `LicenseProperties`, `AuditProperties`, enabled by `@ConfigurationPropertiesScan`.
+- `bootRun` profile chosen from `-Pprofile`, then `SPRING_PROFILES_ACTIVE`, else local.
+
+## Exam tips
+
+- Precedence (high to low, simplified): command line args > OS environment variables > profile-specific file > application.properties.
+- Relaxed binding: env var `SPRING_DATASOURCE_URL` maps to `spring.datasource.url`.
+
+## Solved problems
+
+### 1. Which value wins?
+
+application.properties: `security.enabled=true`; application-docker.properties: `security.enabled=false`; Compose sets `SPRING_PROFILES_ACTIVE=docker`.
+
+**Result:** false. The profile file overrides the base file, so the Docker stack runs with security disabled (an important honest point: Docker setup is for local use only).
+
+### 2. What does ${FILE_SERVER_PATH:./uploads} resolve to?
+
+| Environment | Value |
+|---|---|
+| FILE_SERVER_PATH not set | ./uploads |
+| FILE_SERVER_PATH=/app/uploads | /app/uploads |
+
+**Result:** the env value if present, otherwise the default after the colon.
+
+### 3. How does a typed properties class bind?
+
+```java
+@ConfigurationProperties(prefix = ""security"")
+public class SecurityProperties {
+    private boolean enabled = true;
+    private Jwt jwt = new Jwt();
+    public static class Jwt { private String secret = """"; private Duration expiration = Duration.ofHours(10); }
+}
+```
+
+`security.jwt.expiration=PT10H` in properties.
+
+**Result:** binds to `Duration` of 10 hours (ISO-8601 PT10H); `JWT_SECRET` env var or `security.jwt.secret` supplies the key.
+
+### 4. Why @ConfigurationProperties over @Value?
+
+**Result:** grouped, type-safe, validated, testable and IDE-friendly; @Value scatters string keys across classes. The project still has one `@Value(""${demo.seed.interval-ms:20000}"")` in TestDataRunner.
+
+### 5. How do you activate two profiles?
+
+```bash
+SPRING_PROFILES_ACTIVE=prod,awscloud java -jar app.jar
+```
+
+**Result:** both load; awscloud adds S3 settings on top of prod (security on, env-based datasource).
+
+## Recall
+
+Q: What does spring.profiles.default=local do?
+A: Uses the local profile when no profile is activated explicitly.
+
+Q: How does SPRING_DATASOURCE_URL reach spring.datasource.url?
+A: Spring Boot relaxed binding maps upper-case underscore env vars to dotted property names.
+
+Q: Which profiles have security disabled?
+A: local, docker, aws and test; only prod enables it.","Q: security.jwt.expiration=PT10H. A token is issued at 08:00. When does it expire?
+A) 10:00
+B) 18:00
+C) 20:00
+D) Next day 08:00
+Answer: B
+Why: PT10H is 10 hours; 08:00 + 10h = 18:00.
+
+Q: ${LICENSE_VALIDITY:120} with LICENSE_VALIDITY=30 set. Value?
+A) 30
+B) 120
+C) 150
+D) ""LICENSE_VALIDITY""
+Answer: A
+Why: the environment value wins over the default.
+
+Q: Compose sets SPRING_PROFILES_ACTIVE=docker. Is JWT authentication enforced?
+A) Yes, application.properties says true
+B) Only for /api/auth
+C) Only if JWT_SECRET is set
+D) No, application-docker.properties sets security.enabled=false
+Answer: D
+Why: the profile-specific file overrides the base file.
+
+Q: Which env var name binds to cors.allowed-origins?
+A) cors.allowed-origins
+B) CorsAllowedOrigins
+C) CORS_ALLOWED_ORIGINS
+D) ALLOWED_CORS
+Answer: C
+Why: relaxed binding: uppercase, dots and dashes become underscores."
+,2,TOPIC,Spring AOP: logging and validation aspects,"QueryLoggingAspect, SearchValidationAspect, proxies and pitfalls",MUST,FALSE,1,MARKDOWN,"# Spring AOP: logging and validation aspects
+
+**Analogy:** an aspect is a security guard at a door. Every visitor (method call) passing that door is checked or recorded, without the rooms (business code) knowing the guard exists.
+
+## Key facts
+
+- `@EnableAspectJAutoProxy` on the main class.
+- `QueryLoggingAspect`: `@Around(""execution(* ...repository.*.*(..)) || execution(* ...service.*.*(..))"")` measures time and saves a `QueryLog` (endpoint, method, IP, user, success, error) for non-GET requests when `save.audit.log=true`.
+- `SearchValidationAspect`: `@Around(""execution(* ...controller.*.*(..)) && args(searchText, ..)"")` returns an empty list if the first String argument is shorter than 3 characters.
+- Spring AOP uses **proxies**: only calls coming from outside the bean are intercepted.
+
+## Exam tips
+
+- Advice types: @Before, @After, @AfterReturning, @AfterThrowing, @Around (only @Around can skip `proceed()`).
+- Self-invocation (`this.method()`) bypasses the proxy; the same rule affects `@Transactional` and `@Cacheable`.
+
+## Solved problems
+
+### 1. What does @Around let you do that @Before cannot?
+
+```java
+long start = System.currentTimeMillis();
+try {
+    result = joinPoint.proceed();
+} finally {
+    long executionTime = System.currentTimeMillis() - start;
+}
+```
+
+**Result:** measure time around the call, change the return value, or skip the call entirely.
+
+### 2. Hidden bug: which methods does args(searchText, ..) match?
+
+`args(searchText, ..)` binds by **type and position**, not by parameter name. It matches every controller method whose first argument is a `String`.
+
+```java
+public ResponseEntity<Page<T>> getRecords(@PathVariable String columnName, ...)
+```
+
+**Example:** a call with columnName = ""id"".
+
+**Result:** ""id"" has 2 characters, so the aspect returns `Collections.emptyList()` instead of calling the method; the method returns `ResponseEntity`, so Spring gets a List where it expects ResponseEntity (wrong result or ClassCastException). Fix: a custom annotation such as `@ValidateSearch` and a pointcut on that annotation.
+
+### 3. Does the aspect log its own save?
+
+```java
+queryLogRepository.save(queryLog);   // inside the aspect
+```
+
+`QueryLogRepository` lives in package `QueryLog`, not `repository`.
+
+**Result:** no; the pointcut only covers `..repository.*` and `..service.*`, so there is no infinite recursion.
+
+### 4. Why is logging every service and repository call expensive?
+
+**Example:** one invoice save calls 1 controller -> 1 service method -> 4 repository methods.
+
+$$\text{log inserts} = 1 + 4 = 5 \text{ extra INSERTs per request}$$
+
+**Result:** with logging enabled, one business write becomes about 6 writes, which is why it is behind the `save.audit.log` flag (false by default).
+
+## Recall
+
+Q: Which advice type can prevent the target method from running?
+A: @Around, by not calling proceed().
+
+Q: Why are internal this.method() calls not advised?
+A: Spring AOP works through proxies; internal calls do not go through the proxy.
+
+Q: What does args(searchText, ..) match on?
+A: The type and position of the first argument (a String), not its name.","Q: A controller method's first parameter is String code = ""AB"". What does SearchValidationAspect do?
+A) Calls the method normally
+B) Returns an empty list without calling the method
+C) Throws IllegalArgumentException
+D) Logs and continues
+Answer: B
+Why: any first String argument shorter than 3 characters short-circuits the call.
+
+Q: With logging on, a POST calls 1 service method that calls 3 repository methods. How many QueryLog rows?
+A) 1
+B) 3
+C) 0
+D) 4
+Answer: D
+Why: both service and repository executions are advised: 1 + 3 = 4.
+
+Q: Service method a() calls this.b(); b() is annotated @Transactional. Is b() run in a new transaction proxy?
+A) No, self-invocation bypasses the proxy
+B) Yes, always
+C) Only if b() is public
+D) Only with REQUIRES_NEW
+Answer: A
+Why: the call never leaves the object, so the proxy cannot intercept it.
+
+Q: Which advice is best for measuring execution time?
+A) @Before
+B) @AfterReturning
+C) @Around
+D) @AfterThrowing
+Answer: C
+Why: only @Around wraps the call and sees both start and end."
+,2,TOPIC,Server-Sent Events notifications,SseEmitter based push to preparer and approver,MUST,FALSE,1,MARKDOWN,"# Server-Sent Events notifications
+
+**Analogy:** SSE is a radio broadcast: the client tunes in once (GET /notifications) and the server keeps talking down the same line; the client cannot talk back on it.
+
+## Key facts
+
+- `NotificationController` exposes `GET /notifications?userId=...` returning `SseEmitter`.
+- Emitters are stored in `ConcurrentHashMap<String, SseEmitter>` keyed by user id; removed on completion or send failure.
+- `NotificationService.notifyPreparer / notifyApprover` send messages for the approval workflow.
+- `spring-websocket` is a dependency, and the TODO lists ""implement web socket"", but the working push is SSE.
+
+## Exam tips
+
+- SSE vs WebSocket: SSE is one-way server->client over plain HTTP with auto-reconnect; WebSocket is two-way.
+- In-memory emitters do not work across several backend instances (needs Redis pub/sub or a broker).
+
+## Solved problems
+
+### 1. SSE or WebSocket for ""your request was approved""?
+
+| Need | SSE | WebSocket |
+|---|---|---|
+| Server -> client only | Yes | Yes |
+| Client -> server messages | No | Yes |
+| Works through plain HTTP proxies | Yes | Needs upgrade support |
+| Auto-reconnect in browser | Built-in (EventSource) | Manual |
+
+**Result:** SSE: notifications are one-way, and SSE is simpler.
+
+### 2. What is the security problem here?
+
+```java
+@GetMapping(""/notifications"")
+public SseEmitter subscribe(String userId) { ... emitters.put(userId, emitter); }
+```
+
+**Result:** the user id is a request parameter, so anyone can subscribe as another user and read their notifications, or replace their emitter. Take the user from the authenticated principal instead.
+
+### 3. What happens when a second tab subscribes with the same userId?
+
+```java
+emitters.put(userId, emitter);
+```
+
+**Result:** the map holds one emitter per user, so the second tab replaces the first; the first tab stops receiving messages. Use `Map<String, List<SseEmitter>>` (CopyOnWriteArrayList) for several tabs.
+
+### 4. Why will this break with 2 backend instances behind a load balancer?
+
+**Result:** the user may be connected to instance A while the approval runs on instance B, whose map has no emitter for that user. Fix: publish events to Redis pub/sub (or SNS/SQS) and let every instance forward to its local emitters.
+
+## Recall
+
+Q: What Java type represents an SSE connection in Spring MVC?
+A: SseEmitter.
+
+Q: Why use ConcurrentHashMap for emitters?
+A: Many request threads add, remove and read emitters at the same time.
+
+Q: What is needed to scale SSE across instances?
+A: A shared message bus (e.g. Redis pub/sub) so any instance can deliver to its connected clients.","Q: A user opens 3 tabs, each subscribing with the same userId. How many tabs receive the next notification?
+A) 3
+B) 0
+C) 1
+D) 2
+Answer: C
+Why: put() replaces the earlier emitters; only the last tab's emitter remains.
+
+Q: Which technology is two-way?
+A) SSE
+B) WebSocket
+C) HTTP long polling with GET only
+D) EventSource
+Answer: B
+Why: WebSocket allows both sides to send at any time.
+
+Q: Two backend instances, user connected to A, event raised on B. With the current code the user:
+A) Receives it via B
+B) Receives it twice
+C) Gets an error
+D) Does not receive it
+Answer: D
+Why: emitters are in-memory on A only.
+
+Q: What does emitters.remove(userId) inside the IOException catch achieve?
+A) Cleans up a dead connection so later sends skip it
+B) Retries the send
+C) Closes the server
+D) Logs the user out
+Answer: A
+Why: a failed send means the client is gone; removing avoids repeated failures."
+,1,MODULE,"Data Access: JPA, JdbcTemplate and Transactions",How the backend reads and writes PostgreSQL,MUST,,1,,,
+,2,TOPIC,JPA entities and composite keys,"@Entity, @IdClass, @MappedSuperclass, Lombok and Spring Data repositories",MUST,FALSE,1,MARKDOWN,"# JPA entities and composite keys
+
+**Analogy:** an entity is a Java mirror of a table row; the repository is the librarian who fetches and shelves those mirrors for you.
+
+## Key facts
+
+- Entities: `SalesHeader`, `SalesDetail`, `Receiveheader`, `Receivedetail`, `Product`, `Party`, `User`, `Business`, `Employee`, `Codes`, `Adjustment`, `PaymentAndCollection`, `CashFlow`.
+- Composite keys with `@IdClass`: `SalesHeader` -> (zid, xinvoicenumber); `SalesDetail` -> (zid, xinvoicenumber, xrow).
+- No `@OneToMany`/`@ManyToOne` relationships: header and detail are linked only by matching key columns, and joins are written in JPQL (`LEFT JOIN Party p ON s.zid = p.zid AND s.xcus = p.xcus`).
+- Repositories extend `JpaRepository<Entity, IdClass>`, with derived queries like `findByZidAndXinvoicenumber` and `@Query` for reports.
+- Lombok: `@Data`, `@Getter/@Setter`, `@EqualsAndHashCode(callSuper = true)`, `@Slf4j`.
+- `spring.jpa.hibernate.ddl-auto=validate` in the dev profile.
+
+## Exam tips
+
+- `@IdClass` vs `@EmbeddedId`: IdClass keeps key fields flat on the entity; EmbeddedId nests them in one object.
+- Explain why you chose no JPA relationships: legacy-style schema, explicit control, no lazy-loading surprises; the cost is manual joins and manual cascade.
+
+## Solved problems
+
+### 1. How do you load one sales header by its composite key?
+
+```java
+SalesHeaderId id = new SalesHeaderId(100, ""INV-000042"");
+Optional<SalesHeader> h = salesRepository.findById(id);
+```
+
+**Result:** `findById` takes the IdClass instance; Hibernate generates `WHERE zid=? AND xinvoicenumber=?`.
+
+### 2. What SQL does a derived query produce?
+
+```java
+List<SalesDetail> findByZidAndXinvoicenumber(Integer zid, String xinvoicenumber);
+```
+
+**Result:** `select ... from salesdetail where zid=? and xinvoicenumber=?`; Spring Data parses the method name.
+
+### 3. @IdClass or @EmbeddedId?
+
+| | @IdClass (used) | @EmbeddedId |
+|---|---|---|
+| Entity fields | zid, xinvoicenumber directly | id.zid, id.xinvoicenumber |
+| JPQL | `s.zid` | `s.id.zid` |
+| Key class | separate, mirrors fields | @Embeddable object |
+
+**Result:** IdClass keeps queries simple (`s.zid`); both need a Serializable class with equals/hashCode.
+
+### 4. Why is @Data risky on entities?
+
+**Result:** it generates equals/hashCode over all mutable fields and toString over everything; with relationships this can cause infinite recursion or lazy-loading queries, and a changed field changes the hash while the entity is inside a HashSet. Safer: `@Getter @Setter` and equals/hashCode on the id only.
+
+### 5. What does ddl-auto=validate do vs update?
+
+| Value | Effect |
+|---|---|
+| none | nothing |
+| validate | checks tables/columns match entities, fails startup if not |
+| update | alters schema to match entities (never drops) |
+| create-drop | creates on start, drops on stop |
+
+**Result:** validate is safe for production; schema changes should come from migration scripts. Note: `stockcheckview` exists as a **table** in init.sql although the name suggests a view, a sign it was once generated by Hibernate from an entity.
+
+## Recall
+
+Q: What does @IdClass require?
+A: A Serializable key class with the same field names and types as the @Id fields, plus equals/hashCode.
+
+Q: Why are there no @OneToMany mappings?
+A: Header and detail are joined by key columns manually, keeping SQL explicit and avoiding lazy loading.
+
+Q: Which ddl-auto value is safest for production?
+A: validate (or none) with migrations managing schema.","Q: findByZidAndXwhAndXstatussales(...) generates a WHERE clause with how many conditions?
+A) 1
+B) 2
+C) 3
+D) 4
+Answer: C
+Why: zid, xwh and xstatussales, joined by AND.
+
+Q: With @EmbeddedId named id, how do you reference zid in JPQL?
+A) s.id.zid
+B) s.zid
+C) s.getZid()
+D) id.zid only in native SQL
+Answer: A
+Why: embedded key fields are reached through the id attribute.
+
+Q: ddl-auto=validate and an entity has a column missing in the table. What happens?
+A) The column is added
+B) The app starts and ignores it
+C) The table is recreated
+D) Startup fails with a schema validation error
+Answer: D
+Why: validate only checks and fails on mismatch.
+
+Q: Which Lombok annotation adds a static SLF4J logger field named log?
+A) @Data
+B) @Slf4j
+C) @Log4j2Field
+D) @Builder
+Answer: B
+Why: @Slf4j generates private static final Logger log."
+,2,TOPIC,"JdbcTemplate, native SQL and dynamic queries","Why the project mixes JPA, JPQL and JdbcTemplate, and the SQL injection risk",MUST,FALSE,1,MARKDOWN,"# JdbcTemplate, native SQL and dynamic queries
+
+**Analogy:** JPA is an automatic car, JdbcTemplate is a manual car. The project drives both: automatic for simple saves, manual where it needs exact SQL (procedures, dynamic filters).
+
+## Key facts
+
+| Tool | Used for |
+|---|---|
+| `JpaRepository.save` | insert/update headers and details |
+| JPQL with `EntityManager` | `getSalesByFilter` with constructor expression `new ...HeaderXcusDto(...)` |
+| `NamedParameterJdbcTemplate` | generic `findByZid`, paginated lists, search with ILIKE |
+| `JdbcTemplate.update(""CALL ..."")` | confirm stored procedures |
+| `SimpleJdbcCall` | `approveRequest` procedure call |
+| Native query + `Tuple` | `getDynamicDataWithColumnNames` returning `List<Map<String,Object>>` |
+
+- Values are bound as parameters (`:zid`, `?`), but **column names, sort fields and table names are concatenated** from request input.
+
+## Exam tips
+
+- Parameters protect values only; identifiers (columns, ORDER BY) cannot be parameters, so they must be whitelisted.
+- Be ready to admit this as the biggest backend weakness and give the fix.
+
+## Solved problems
+
+### 1. Is this query injectable?
+
+```java
+String sql = ""SELECT * FROM "" + getTableName() +
+             "" WHERE zid = :zid ORDER BY "" + sortBy + (ascending ? "" ASC"" : "" DESC"");
+```
+
+**Example:** `sortBy = ""xdate; DROP TABLE salesheader --""`
+
+**Result:** yes; sortBy is pasted into SQL. With a driver that allows multiple statements this can run arbitrary SQL; even without it, attackers can use subqueries in ORDER BY to extract data. Fix: whitelist.
+
+```java
+private static final Set<String> SORTABLE = Set.of(""xinvoicenumber"", ""xdate"", ""xcus"");
+if (!SORTABLE.contains(sortBy)) throw new IllegalArgumentException(""Invalid sort field"");
+```
+
+### 2. Why is the generic PATCH /common endpoint dangerous?
+
+```java
+StringBuilder q = new StringBuilder(""UPDATE "" + tableName + "" p SET "");
+for (String column : updates.keySet()) q.append(""p."").append(column).append("" = :"").append(column);
+```
+
+**Result:** the client chooses the entity name, the columns and the WHERE keys, so any user can update any entity's fields, e.g. a confirmed invoice status or another user's role. It is mass assignment plus injection. Replace it with specific endpoints and DTOs.
+
+### 3. What does a JPQL constructor expression do?
+
+```java
+SELECT new com.moshiur.tulydigital.dto.HeaderXcusDto(s.zid, s.xinvoicenumber, s.xdate, p.xcus, p.xorg, ...)
+FROM SalesHeader s LEFT JOIN Party p ON s.zid = p.zid AND s.xcus = p.xcus
+```
+
+**Result:** Hibernate creates DTOs directly from the selected columns, avoiding loading full entities and mapping by hand.
+
+### 4. Why use JdbcTemplate for the generic list instead of JPA?
+
+**Result:** the base class only knows a table name string at runtime; JdbcTemplate + `BeanPropertyRowMapper<>(SalesHeader.class)` maps snake/plain column names to fields without needing a typed repository query per entity.
+
+### 5. Dead code check: what database is this for?
+
+```java
+String sql = ""EXEC zabsp_Confirmed_Request_SAS @zid = ?, @user = ?, ..."";
+```
+
+**Result:** `EXEC` with `@param` is SQL Server syntax; PostgreSQL uses `CALL`. This code is left over from an earlier SQL Server design and would fail on PostgreSQL; it should be removed.
+
+## Recall
+
+Q: Can you bind a column name as a JDBC parameter?
+A: No, parameters bind values only; identifiers must be validated against a whitelist.
+
+Q: What does BeanPropertyRowMapper do?
+A: Maps result-set columns to JavaBean properties by matching names.
+
+Q: Why is the generic PATCH /common endpoint risky?
+A: The client chooses the entity, columns and conditions, allowing arbitrary updates (mass assignment / injection).","Q: Which part of ""SELECT * FROM t WHERE zid = :zid ORDER BY "" + sortBy is safe from injection?
+A) sortBy
+B) :zid
+C) t
+D) None of it
+Answer: B
+Why: :zid is a bound parameter; sortBy and the table name are concatenated.
+
+Q: Page 3 (0-based), size 20. What OFFSET does the generic paginated query use?
+A) 40
+B) 3
+C) 80
+D) 60
+Answer: D
+Why: offset = page x size = 3 x 20 = 60.
+
+Q: Which SQL keyword calls a procedure in PostgreSQL 11+?
+A) EXEC
+B) CALL
+C) RUN
+D) PERFORM in plain SQL
+Answer: B
+Why: PostgreSQL procedures are invoked with CALL; EXEC is SQL Server.
+
+Q: What is the best fix for a user-supplied sort column?
+A) Escape quotes in the string
+B) Convert to uppercase
+C) Check it against a fixed set of allowed columns
+D) Wrap it in a bind parameter
+Answer: C
+Why: identifiers cannot be bound; a whitelist is the reliable defence."
+,2,TOPIC,"Pagination, sorting and the N+1 problem","OFFSET/FETCH paging, PageImpl, count queries and report performance",MUST,FALSE,1,MARKDOWN,"# Pagination, sorting and the N+1 problem
+
+**Analogy:** pagination is reading a book one page at a time. N+1 is a waiter who goes to the kitchen once for the list of tables, then once more for every single table.
+
+## Key facts
+
+- Generic paging: `ORDER BY <sortBy> OFFSET :offset ROWS FETCH NEXT :size ROWS ONLY`, with `offset = page * size`, plus `SELECT COUNT(1)` for the total.
+- Results wrapped in `PageImpl<>(content, PageRequest.of(page, size, sort), total)`.
+- `@EnableSpringDataWebSupport(pageSerializationMode = VIA_DTO)` gives a stable JSON shape for `Page`.
+- JPQL paging in `getSalesByFilter` uses `setFirstResult(page * size)` and `setMaxResults(size)`; the count query is made by regex-replacing the SELECT part.
+- `SalesService.generateReport` loads a page of headers, then calls `detailRepository.findDetailsByHeader` once per header: N+1 queries.
+
+## Exam tips
+
+- Total pages = ceil(total / size).
+- OFFSET gets slow for deep pages (the DB still scans skipped rows); keyset (seek) pagination fixes it.
+
+## Solved problems
+
+### 1. Page arithmetic
+
+**Formula:**
+
+$$\text{offset} = \text{page} \times \text{size}, \qquad \text{totalPages} = \left\lceil \frac{\text{total}}{\text{size}} \right\rceil$$
+
+**Example 1:** 245 invoices, page size 20, user opens page index 4.
+
+$$\text{offset} = 4 \times 20 = 80$$
+
+$$\text{totalPages} = \lceil 245 / 20 \rceil = \lceil 12.25 \rceil = 13$$
+
+**Result:** rows 81-100 are shown; there are 13 pages.
+
+**Example 2:** last page index for the same data.
+
+$$\text{last index} = 13 - 1 = 12, \quad \text{rows} = 245 - 12 \times 20 = 5$$
+
+**Result:** the last page holds 5 rows.
+
+### 2. Counting the N+1 queries
+
+**Formula:**
+
+$$\text{queries} = 1 + N$$
+
+**Example:** the report page has 50 invoices.
+
+$$1 + 50 = 51 \text{ queries}$$
+
+**Result:** 51 round-trips. Fix: fetch all details in one query with `WHERE (zid, xinvoicenumber) IN (...)` or a JOIN, then group in memory, giving 2 queries.
+
+### 3. Why must ORDER BY be stable for paging?
+
+```sql
+ORDER BY xdate DESC OFFSET 20 ROWS FETCH NEXT 20 ROWS ONLY
+```
+
+**Result:** many invoices share a date, so their order can change between requests and rows may repeat or disappear across pages. Add a unique tiebreaker: `ORDER BY xdate DESC, xinvoicenumber DESC`.
+
+### 4. Keyset pagination
+
+```sql
+SELECT * FROM salesheader
+WHERE zid = :zid AND xinvoicenumber < :lastSeen
+ORDER BY xinvoicenumber DESC
+LIMIT 20;
+```
+
+**Result:** uses the index to jump straight to the next rows; cost stays constant on deep pages, unlike OFFSET.
+
+## Recall
+
+Q: What is the N+1 problem?
+A: One query for a list, then one extra query per item, giving N+1 round-trips.
+
+Q: How do you compute total pages?
+A: ceil(totalElements / pageSize).
+
+Q: Why add a unique column to ORDER BY when paging?
+A: To make ordering deterministic so rows do not repeat or vanish between pages.","Q: 101 rows, page size 25. How many pages?
+A) 4
+B) 5
+C) 3
+D) 26
+Answer: B
+Why: ceil(101 / 25) = ceil(4.04) = 5.
+
+Q: A report shows 30 headers and loads details per header. How many queries?
+A) 30
+B) 2
+C) 31
+D) 60
+Answer: C
+Why: 1 for headers + 30 for details = 31.
+
+Q: setFirstResult(page * size) with page = 2, size = 15. Which row number is first (1-based)?
+A) 31
+B) 30
+C) 16
+D) 45
+Answer: A
+Why: offset 30 skips 30 rows, so row 31 is first.
+
+Q: Which technique keeps deep-page queries fast?
+A) Larger OFFSET
+B) Removing ORDER BY
+C) SELECT COUNT(*) first
+D) Keyset (seek) pagination on an indexed column
+Answer: D
+Why: it starts from the last seen key using the index instead of skipping rows."
+,2,TOPIC,Transactions and data consistency,"@Transactional, atomic header+detail saves, and stored procedure transactions",MUST,FALSE,1,MARKDOWN,"# Transactions and data consistency
+
+**Analogy:** a transaction is a bank transfer: money leaves one account and arrives in the other, or neither happens. Half a transfer is never acceptable.
+
+## Key facts
+
+- `createSales` saves the header, logs, then saves details, **without** `@Transactional` on the controller or a service method around it.
+- `CommonServiceImpl` uses `jakarta.transaction.Transactional` on two methods; Spring supports it, but `org.springframework.transaction.annotation.Transactional` offers readOnly, propagation, isolation and rollbackFor.
+- Confirm procedures run in one PostgreSQL transaction per `CALL`; any `RAISE EXCEPTION` rolls back all inventory inserts.
+- Default rollback: on unchecked exceptions only.
+
+## Exam tips
+
+- ACID: Atomicity, Consistency, Isolation, Durability.
+- `@Transactional` only works on public methods called through the Spring proxy.
+
+## Solved problems
+
+### 1. What goes wrong without a transaction in createSales?
+
+```java
+headerRepository.save(header);                 // commits on its own
+changeLogService.logChanges(...);
+createSalesDetails(items, invNum, zid);        // fails on row 3
+```
+
+**Result:** the header (and rows 1-2) stay in the database while row 3 is missing: a partial invoice. Fix: move the whole flow into a `@Transactional` service method so a failure rolls everything back.
+
+### 2. Will this roll back?
+
+```java
+@Transactional
+public void save() throws IOException {
+    repo.save(a);
+    throw new IOException(""disk"");
+}
+```
+
+**Result:** no. Checked exceptions do not trigger rollback by default; use `@Transactional(rollbackFor = Exception.class)`.
+
+### 3. Why is the confirm step safe even though Java has no @Transactional there?
+
+```sql
+CALL sales_confirm(100, 'user', 'INV-000042', DATE '2026-12-18', 'Main', 8);
+```
+
+**Result:** the whole procedure (inventory inserts, status update, `sales_to_receivable`) runs in the caller's single transaction; JdbcTemplate auto-commits after the CALL, and any exception rolls back all of it.
+
+### 4. Isolation: double confirm by two users at the same moment
+
+```sql
+IF EXISTS (SELECT 1 FROM salesheader WHERE ... AND COALESCE(xstatussales,'') <> 'Confirmed') THEN
+```
+
+**Result:** under READ COMMITTED both sessions can see ""not confirmed"" and both post stock, doubling the movement. Fix: `SELECT ... FOR UPDATE` on the header row first, so the second session waits and then sees Confirmed. (The frontend also disables the button after click, which helps but is not a guarantee.)
+
+### 5. Which annotation package should you use?
+
+| | jakarta.transaction.Transactional | Spring @Transactional |
+|---|---|---|
+| readOnly | No | Yes |
+| propagation/isolation | Limited (TxType) | Full |
+| rollbackFor | rollbackOn | rollbackFor |
+
+**Result:** prefer Spring's annotation in a Spring app for the full feature set.
+
+## Recall
+
+Q: Which exceptions roll back a Spring transaction by default?
+A: Unchecked ones (RuntimeException and Error).
+
+Q: How do you prevent two users confirming the same invoice twice?
+A: Lock the header row with SELECT ... FOR UPDATE (or optimistic locking with a version column) before checking status.
+
+Q: Why is createSales not atomic today?
+A: Header and details are saved in separate repository calls with no surrounding transaction.","Q: createSales saves the header, then details 1-4; detail 3 fails. Without a transaction, how many rows remain (header + details)?
+A) 0
+B) 3
+C) 5
+D) 1
+Answer: B
+Why: header + details 1 and 2 were already committed; 3 and 4 never saved.
+
+Q: A @Transactional method throws a checked Exception (no rollbackFor). Outcome?
+A) Commit
+B) Rollback
+C) The app crashes
+D) Retry
+Answer: A
+Why: by default only unchecked exceptions roll back.
+
+Q: Which SQL clause locks a row until the transaction ends?
+A) LOCK ROW
+B) WITH NOLOCK
+C) FOR UPDATE
+D) ORDER BY
+Answer: C
+Why: SELECT ... FOR UPDATE takes a row lock.
+
+Q: The ""I"" in ACID stands for:
+A) Integrity
+B) Indexing
+C) Idempotence
+D) Isolation
+Answer: D
+Why: Isolation keeps concurrent transactions from seeing each other's partial work."
+,1,MODULE,Security: Authentication and Authorization,"JWT login, Spring Security filter chain, permissions, passwords",MUST,,1,,,
+,2,TOPIC,JWT authentication flow,"Login, token creation with jjwt, filter validation and expiry",MUST,FALSE,1,MARKDOWN,"# JWT authentication flow
+
+**Analogy:** a JWT is a festival wristband. The gate (login) checks your ticket once and gives a tamper-proof band; every stall (API) just looks at the band instead of calling the ticket office again.
+
+## Key facts
+
+1. `POST /api/auth/login` with `{zemail, xpassword}`.
+2. `AuthenticationManager.authenticate(...)` -> `CustomUserDetailsService.loadUserByUsername` (`findByZemailAndZactive(zemail, ""1"")`) -> BCrypt compare.
+3. `JwtTokenUtil.generateTokenWithRoles(username, roleId)` builds an HS256 token: subject = email, claim `roles`, `iat`, `exp` (10 h).
+4. Response JSON: token, zid, zemail, xwh, xname, xstaff, xroles, zorg.
+5. Frontend stores the token in localStorage and sends `Authorization: Bearer <token>`.
+6. `JwtAuthenticationFilter` (OncePerRequestFilter) extracts username and role, sets `UsernamePasswordAuthenticationToken` with authority `ROLE_<roleId>`.
+
+- Secret: Base64 `JWT_SECRET`, must decode to at least 32 bytes, else startup fails (`Keys.hmacShaKeyFor`).
+
+## Exam tips
+
+- JWT = header.payload.signature, Base64URL encoded; payload is **readable**, only integrity-protected.
+- Stateless: no server session (`SessionCreationPolicy.STATELESS`); the trade-off is that a token cannot be revoked before expiry.
+
+## Solved problems
+
+### 1. Why does the secret need 32 bytes?
+
+**Formula:**
+
+$$\text{HS256 key} \geq 256 \text{ bits} = \frac{256}{8} = 32 \text{ bytes}$$
+
+**Example:** `openssl rand -base64 32` gives 44 Base64 characters.
+
+$$\frac{44 \times 6}{8} = 33 \to 32 \text{ bytes after removing padding}$$
+
+**Result:** 32 random bytes; shorter keys make `JwtTokenUtil` throw ""JWT_SECRET must contain at least 32 random bytes"".
+
+### 2. Can a user change their role in the token?
+
+```text
+eyJhbGciOiJIUzI1NiJ9 . eyJyb2xlcyI6Miwic3ViIjoiYUBiLmNvbSJ9 . <signature>
+```
+
+**Result:** they can decode and edit the payload (`roles: 2 -> 1`), but the HMAC signature no longer matches, so `parseSignedClaims` throws and the request is rejected. Never put secrets in the payload; it is only Base64.
+
+### 3. What happens with an expired token in the current filter?
+
+```java
+if (authHeader != null && authHeader.startsWith(""Bearer "")) {
+    token = authHeader.substring(7);
+    username = jwtTokenUtil.extractUsername(token);   // parses and verifies
+}
+```
+
+**Result:** `ExpiredJwtException` is thrown inside the filter and not caught, so the client gets an error response instead of a clean 401 JSON. Fix: catch `JwtException` in the filter, leave the context empty and let the entry point return 401.
+
+### 4. Token lifetime check
+
+**Example:** token issued 09:30 with PT10H; the user works until 20:00.
+
+$$09{:}30 + 10\text{h} = 19{:}30$$
+
+**Result:** requests after 19:30 fail; there is no refresh token, so the user must log in again. Improvement: short access token (15 min) + refresh token.
+
+### 5. The hardcoded super admin (honest weakness)
+
+`AuthController.login` checks a fixed username/password in code before the database and issues a token with role 0.
+
+**Result:** a credential in source code is a backdoor: anyone with repo access can log in to every installation, and it cannot be rotated without a release. Fix: remove it; create the first admin from a one-time setup script or environment-provided bootstrap password stored hashed in the database.
+
+## Recall
+
+Q: What are the three parts of a JWT?
+A: Header, payload (claims) and signature, Base64URL-encoded and joined by dots.
+
+Q: Why can a JWT not be revoked easily?
+A: The server keeps no session; a valid signature and unexpired exp are enough, unless you add a denylist or short lifetimes.
+
+Q: Which claim holds the username in this project?
+A: The standard subject (sub) claim; roles are in a custom ""roles"" claim.","Q: A token is issued at 22:00 with a 10-hour lifetime. Until when is it valid?
+A) 06:00 next day
+B) 08:00 next day
+C) 22:00 next day
+D) 02:00 next day
+Answer: B
+Why: 22:00 + 10h = 08:00.
+
+Q: How many bytes is a 256-bit HMAC key?
+A) 16
+B) 64
+C) 256
+D) 32
+Answer: D
+Why: 256 / 8 = 32.
+
+Q: An attacker edits the roles claim and keeps the old signature. What happens?
+A) Signature verification fails and the token is rejected
+B) The new role is accepted
+C) The role is ignored but the user is logged in
+D) The server re-signs it
+Answer: A
+Why: the HMAC covers header and payload, so any change breaks it.
+
+Q: What does ""Bearer abc.def.ghi"".substring(7) return?
+A) ""Bearer""
+B) "" abc.def.ghi""
+C) ""abc.def.ghi""
+D) ""r abc.def.ghi""
+Answer: C
+Why: ""Bearer "" is 7 characters including the space."
+,2,TOPIC,Spring Security configuration and filter chain,"SecurityFilterChain, stateless sessions, CSRF, CORS and entry points",MUST,FALSE,1,MARKDOWN,"# Spring Security configuration and filter chain
+
+**Analogy:** the filter chain is airport security lanes. Each filter checks one thing (CORS, token, authorization) and either passes you on or turns you back with a clear sign (401 or 403).
+
+## Key facts
+
+- `SecurityConfig` builds a `SecurityFilterChain` bean (component-based config, no `WebSecurityConfigurerAdapter`).
+- When `security.enabled=true`: CSRF disabled, CORS from `CorsProperties`, `permitAll` for static paths and `/api/auth/**`, `/admin/**` needs ROLE_ADMIN, everything else `authenticated()`, sessions `STATELESS`, custom JSON 401/403 handlers, `addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)`.
+- When false: `anyRequest().permitAll()`.
+- `@EnableMethodSecurity(prePostEnabled = true)` enables `@PreAuthorize`.
+- Beans: `BCryptPasswordEncoder`, `AuthenticationManager` from `AuthenticationConfiguration`, `CorsConfigurationSource`.
+
+## Exam tips
+
+- 401 = not authenticated (who are you?); 403 = authenticated but not allowed.
+- CSRF protection matters for cookie sessions; with a Bearer header the browser does not attach the token automatically, so disabling CSRF is acceptable.
+
+## Solved problems
+
+### 1. Which status code fits?
+
+| Situation | Code |
+|---|---|
+| No Authorization header on /api/sales | 401 |
+| Valid token, @PreAuthorize denies 'delete' on PRODUCTS | 403 |
+| POST /api/auth/login with wrong password | 401 (BadCredentialsException handler) |
+
+**Result:** 401, 403, 401.
+
+### 2. Why addFilterBefore UsernamePasswordAuthenticationFilter?
+
+**Result:** the JWT filter must populate the SecurityContext before Spring's authorization checks run; placing it before the form-login filter is the usual anchor point.
+
+### 3. Hidden issue: is the JWT filter registered twice?
+
+```java
+@Configuration
+public class JwtAuthenticationFilter extends OncePerRequestFilter { ... }
+```
+
+**Result:** any `Filter` bean is also auto-registered in the servlet container by Spring Boot, so it sits both in the servlet chain and inside the security chain. `OncePerRequestFilter` prevents a second run in the same request, but the clean fix is `@Component` plus a `FilterRegistrationBean` with `setEnabled(false)`, or not making it a bean. Also `@Configuration` is the wrong stereotype for a filter.
+
+### 4. Why does hasRole(""ADMIN"") never match?
+
+```java
+List.of(new SimpleGrantedAuthority(""ROLE_"" + role));   // e.g. ROLE_2
+.requestMatchers(""/admin/**"").hasRole(""ADMIN"")
+```
+
+**Result:** authorities are numeric (`ROLE_0`, `ROLE_2`), never `ROLE_ADMIN`, so `/admin/**` is unreachable for everyone. Use role names in the token or map ids to names.
+
+### 5. Duplicate matcher
+
+```java
+.requestMatchers(""/api/auth/**"", ""/health/**"", ...).permitAll()
+.requestMatchers(""/admin/**"", ""/health/**"").hasRole(""ADMIN"")
+```
+
+**Result:** rules are evaluated in order, first match wins, so `/health/**` is public; the second rule for it is dead. Actuator is actually at `/actuator/health`, which is not in the permit list at all.
+
+## Recall
+
+Q: What is the difference between 401 and 403?
+A: 401 means not authenticated; 403 means authenticated but lacking permission.
+
+Q: Why is CSRF disabled safely here?
+A: Auth uses a Bearer header, which browsers do not send automatically like cookies.
+
+Q: In what order are requestMatchers evaluated?
+A: Top to bottom; the first matching rule wins.","Q: Rules: 1) /api/** authenticated 2) /api/auth/** permitAll. A login request to /api/auth/login without a token gets:
+A) 401, rule 1 matches first
+B) 200, rule 2 is more specific
+C) 403
+D) 404
+Answer: A
+Why: first match wins; that is why permitAll rules must come before broader rules.
+
+Q: A logged-in user with authority ROLE_2 calls an endpoint guarded by hasRole(""ADMIN""). Result?
+A) 401
+B) 200
+C) 403
+D) 500
+Answer: C
+Why: the user is authenticated but lacks ROLE_ADMIN.
+
+Q: hasRole(""ADMIN"") checks for which authority string?
+A) ADMIN
+B) ROLE_ADMIN
+C) admin
+D) ROLE:ADMIN
+Answer: B
+Why: hasRole adds the ROLE_ prefix automatically.
+
+Q: Which session policy matches a JWT API?
+A) ALWAYS
+B) IF_REQUIRED
+C) NEVER with cookies
+D) STATELESS
+Answer: D
+Why: no HttpSession is created; each request is authenticated by its token."
+,2,TOPIC,Role and user permissions with @PreAuthorize,"RolePermit, UserPermits, AuthorizationService and fail-open risks",MUST,FALSE,1,MARKDOWN,"# Role and user permissions with @PreAuthorize
+
+**Analogy:** role permits are the staff handbook (""cashiers may view and add sales""); user permits are a signed note from the manager giving one person an exception.
+
+## Key facts
+
+- Tables: `roles`, `role_permits` (roleId, resourceName, canAdd, canUpdate, canDelete, canView, canViewReport), `user_permits` (zemail, resourceName, same flags).
+- `AuthorizationService.hasPermission(auth, resource, action)`: checks the user permit first; if not granted, checks the role permit.
+- Used as `@PreAuthorize(""@authorizationService.hasPermission(authentication, 'PRODUCTS', 'add')"")` on `ProductService`.
+- `CustomPermissionEvaluator` is also registered (for `hasPermission(...)` SpEL) but the code calls the bean directly.
+- Folder is named `abac`, but the model is really permission-based RBAC with per-user overrides.
+
+## Exam tips
+
+- RBAC = permissions by role; ABAC = decisions on attributes (owner, amount, store, time).
+- Fail closed: when information is missing, deny.
+
+## Solved problems
+
+### 1. Evaluate the decision
+
+Role 2 permits on PRODUCTS: canView = true, canDelete = false. User permit row for a@b.com on PRODUCTS: canView = false, canDelete = true. The user has role 2.
+
+| Action | User permit | Role permit | Decision |
+|---|---|---|---|
+| view | false, so fall through | true | allowed |
+| delete | true | not checked | allowed |
+| update | false, so fall through | false | denied |
+
+**Result:** a user permit can only add rights: a true user flag wins at once, a false one falls through to the role check. You cannot use user permits to take a right away from one person.
+
+### 2. Fail-open bug
+
+```java
+public boolean checkRolePermission(Long roleId, String resource, String action) {
+    if (!securityProperties.isEnabled() || roleId == null) return true; // Bypass
+```
+
+**Result:** if the role cannot be parsed (null), access is granted. Fail closed instead: `return false`.
+
+### 3. Coverage: which services are protected?
+
+**Result:** only `ProductService` methods carry `@PreAuthorize`. Sales, receive, payments and the generic BaseController endpoints only require ""authenticated"", so any logged-in user can call them. Fix: annotate every service method, or add a central check per resource.
+
+### 4. Performance: queries per check
+
+```java
+List<RolePermit> permissions = rolePermitRepository.findByRoleId(roleId);   // every call
+```
+
+**Example:** a page triggers 6 protected calls.
+
+$$6 \times (1 \text{ user query} + 1 \text{ role query}) = 12 \text{ queries}$$
+
+**Result:** 12 extra queries per page; cache permits per role (Caffeine) and evict when permits change.
+
+### 5. How would you make it real ABAC?
+
+```java
+@PreAuthorize(""@authz.canApprove(authentication, #invoice.amount, #invoice.xwh)"")
+```
+
+**Result:** decide on attributes, e.g. ""may approve invoices under 50,000 in own store"", not only on role flags.
+
+## Recall
+
+Q: In what order does AuthorizationService check permissions?
+A: User-specific permit first, then the role permit.
+
+Q: What does ""fail closed"" mean?
+A: When the decision data is missing or invalid, deny access.
+
+Q: Is the abac package true ABAC?
+A: Not really; it is RBAC with per-user overrides, no attribute-based rules.","Q: A page makes 4 permission checks; each does 1 user query and 1 role query. How many queries?
+A) 4
+B) 6
+C) 8
+D) 2
+Answer: C
+Why: 4 x 2 = 8.
+
+Q: roleId is null and security is enabled. What does checkRolePermission return today?
+A) true
+B) false
+C) Throws NullPointerException
+D) null
+Answer: A
+Why: the code bypasses with return true when roleId == null (fail-open).
+
+Q: The rule ""a cashier may approve only in their own store"" is an example of:
+A) RBAC only
+B) CSRF
+C) CORS
+D) ABAC
+Answer: D
+Why: it depends on attributes (user's store vs document's store).
+
+Q: User permit canDelete = false, role permit canDelete = true. Result of hasPermission(..., 'delete')?
+A) Denied, user permit wins
+B) Allowed, the role check still runs after the user check fails
+C) Error
+D) Depends on resource name case
+Answer: B
+Why: a false user permit just falls through to the role check."
+,2,TOPIC,"Passwords, CORS and secrets handling","BCrypt hashing, CORS rules and keeping keys out of git",MUST,FALSE,1,MARKDOWN,"# Passwords, CORS and secrets handling
+
+**Analogy:** BCrypt is a meat grinder: easy to turn meat into mince, impossible to turn mince back into meat. You check a password by grinding it again and comparing the mince.
+
+## Key facts
+
+- Passwords are hashed with `BCryptPasswordEncoder` in `UsersController` (new users and password change with old-password check).
+- CORS: `allowedOrigins` from `cors.allowed-origins`, methods GET/PATCH/POST/PUT/DELETE/OPTIONS, headers Authorization and Content-Type, `allowCredentials=true`.
+- Secrets: `JWT_SECRET`, `LICENSE_SIGNING_PRIVATE_KEY`, datasource password come from environment variables; `processResources` excludes `**/private_key*` from the jar.
+- Honest weakness: `private_key.pem/.txt` and `docker.env` were committed to git; the readme itself says to untrack and rotate them.
+
+## Exam tips
+
+- BCrypt includes a random salt and a cost factor; the same password gives a different hash every time.
+- `allowCredentials=true` cannot be combined with origin `*`.
+
+## Solved problems
+
+### 1. BCrypt cost arithmetic
+
+**Formula:**
+
+$$\text{rounds} = 2^{\text{cost}}$$
+
+**Example 1:** default cost 10.
+
+$$2^{10} = 1024 \text{ rounds}$$
+
+**Result:** 1,024 key-expansion rounds per check.
+
+**Example 2:** raising cost to 12.
+
+$$\frac{2^{12}}{2^{10}} = 2^{2} = 4$$
+
+**Result:** each login check (and each attacker guess) becomes 4 times slower.
+
+### 2. Why does this print false then true?
+
+```java
+BCryptPasswordEncoder enc = new BCryptPasswordEncoder();
+String h1 = enc.encode(""secret""), h2 = enc.encode(""secret"");
+System.out.println(h1.equals(h2) + "" "" + enc.matches(""secret"", h1));
+```
+
+**Result:** `false true`; different random salts give different hashes, but `matches` re-hashes with the salt stored inside h1.
+
+### 3. Which CORS request is allowed?
+
+| Origin | In list? | Result |
+|---|---|---|
+| http://localhost:3000 | Yes | Allowed |
+| http://localhost:5173 | Yes | Allowed |
+| https://evil.example | No | Browser blocks reading the response |
+
+**Result:** only listed origins; remember CORS is enforced by the browser, not a server-side firewall.
+
+### 4. A secret was committed and pushed. What do you do?
+
+**Result:** (1) rotate it immediately (new key/password), (2) remove it from tracking (`git rm --cached`, add to .gitignore), (3) optionally rewrite history, but treat the old value as leaked anyway, (4) load it from a secret manager (AWS Secrets Manager / SSM) or environment.
+
+## Recall
+
+Q: Why is BCrypt better than SHA-256 for passwords?
+A: It is deliberately slow with a tunable cost and a built-in salt, so brute force is expensive.
+
+Q: Can allowCredentials=true be used with allowedOrigins ""*""?
+A: No; credentials require explicit origins.
+
+Q: First action after leaking a secret in git?
+A: Rotate it; deleting the file does not remove it from history.","Q: BCrypt cost goes from 10 to 13. How many times slower is one hash?
+A) 3
+B) 8
+C) 30
+D) 13
+Answer: B
+Why: 2^13 / 2^10 = 2^3 = 8.
+
+Q: enc.encode(""a"").equals(enc.encode(""a"")) for BCrypt returns:
+A) false
+B) true
+C) Compile error
+D) Throws
+Answer: A
+Why: each encode uses a new random salt.
+
+Q: Who enforces CORS?
+A) PostgreSQL
+B) nginx always
+C) The browser
+D) The JWT library
+Answer: C
+Why: the server only sends headers; the browser decides whether scripts can read the response.
+
+Q: A private key was pushed to GitHub yesterday. Which step is essential?
+A) Rename the file
+B) Make the next commit delete it
+C) Add it to .gitignore only
+D) Rotate the key and treat the old one as compromised
+Answer: D
+Why: it remains in history and clones; only rotation makes it useless."
+,1,MODULE,PostgreSQL Database Design,"Schema, stored procedures, inventory ledger, numbering and migrations",MUST,,1,,,
+,2,TOPIC,Stored procedures for posting (confirm workflow),"sales_confirm, receive_confirm, *_to_payable/receivable in PL/pgSQL",MUST,FALSE,1,MARKDOWN,"# Stored procedures for posting (confirm workflow)
+
+**Analogy:** the stored procedure is the accountant in the back room. The front desk (Java) hands over the document number; the accountant posts every line into the books in one sitting, or none at all.
+
+## Key facts
+
+| Procedure | Does |
+|---|---|
+| `receive_confirm` | GRN lines -> inventory IN, status Confirmed |
+| `receive_to_payable` | creates supplier payable |
+| `sales_confirm` | invoice lines -> inventory OUT (Sales) or IN (Sales Return, prefix SLR-) |
+| `sales_to_receivable` | creates customer receivable |
+| `return_confirm` / `return_to_receivable` | purchase/sales returns |
+| `adjustment_confirm` | customer/supplier adjustments |
+| `payment_collection_confirm` | payments and collections |
+| `generate_transaction_number()` | next number for a prefix |
+
+- `sales_confirm` uses an explicit cursor (`OPEN result_cursor FOR SELECT ... JOIN product`), loops with `FETCH ... EXIT WHEN NOT FOUND`, inserts into `inventory`, updates status, then `CALL sales_to_receivable`.
+- Errors re-raised as `RAISE EXCEPTION 'Error in sales_confirm: %...', SQLERRM, ...`.
+
+## Exam tips
+
+- Defend the choice: posting is set-based data work close to the data, atomic in one call, and reusable from any client.
+- Admit the cost: logic split between Java and SQL, harder to unit test and version, vendor lock-in.
+
+## Solved problems
+
+### 1. Why put posting in the database?
+
+| Pro | Con |
+|---|---|
+| One round-trip, one transaction | Business logic in two languages |
+| Fast set-based work near the data | Harder unit testing, needs DB |
+| Same logic for any client | PostgreSQL lock-in |
+
+**Result:** a defensible trade-off for an ERP; say you would cover it with integration tests (Testcontainers).
+
+### 2. Which sign and prefix are used?
+
+```sql
+IF (v_type = 'Sales') THEN v_sign := -1; v_trntype := 'SO--';
+ELSE v_sign := 1; v_trntype := 'SLR-';
+END IF;
+```
+
+**Result:** a sale posts xsign -1 with inventory numbers like `SO--00000001`; a sales return posts +1 with `SLR-...`.
+
+### 3. Cursor loop vs set-based insert
+
+```sql
+INSERT INTO inventory (zid, ximtrnnum, xitem, xwh, xdate, xqty, xval, xsign, ...)
+SELECT a.zid, ..., a.xitem, v_wh, v_date, a.xqty * COALESCE(c.xcfpur,1), a.xlineamt, -1, ...
+FROM salesdetail a JOIN product c ON a.zid = c.zid AND a.xitem = c.xitem
+WHERE a.zid = v_zid AND a.xinvoicenumber = v_invnum;
+```
+
+**Result:** one set-based INSERT replaces the row-by-row cursor and is faster; the cursor is needed today only because each row calls `generate_transaction_number`, which a sequence would remove.
+
+### 4. What is missing: a stock check
+
+**Example:** stock of P01 in Main is 4; an invoice sells 6.
+
+$$4 - 6 = -2$$
+
+**Result:** `sales_confirm` does not check available quantity, so stock can go negative. Add a check before insert and `RAISE EXCEPTION 'Insufficient stock for %', v_item;`, which the Java side already turns into a clean message.
+
+### 5. Idempotency
+
+```sql
+IF EXISTS (... COALESCE(xstatussales,'') <> 'Confirmed') THEN ... ELSE RAISE NOTICE 'already confirmed';
+```
+
+**Result:** calling confirm twice sequentially does nothing the second time (idempotent), but two concurrent calls can both pass the check without a row lock (see Transactions topic).
+
+## Recall
+
+Q: What does sales_confirm do after inserting inventory rows?
+A: Sets xstatussales = 'Confirmed' and calls sales_to_receivable to post the customer balance.
+
+Q: Name one advantage and one disadvantage of stored procedures here.
+A: Advantage: atomic, fast posting near the data; disadvantage: logic split across Java and SQL and harder to test.
+
+Q: Which sign does a sales return post?
+A: +1, because goods come back into stock.","Q: An invoice has 4 lines and is confirmed. How many times is generate_transaction_number called?
+A) 1
+B) 4
+C) 8
+D) 0
+Answer: B
+Why: it runs inside the loop, once per detail line.
+
+Q: Stock 10, sale of 3 then a sales return of 1 (both confirmed). Stock now?
+A) 6
+B) 7
+C) 9
+D) 8
+Answer: D
+Why: 10 - 3 + 1 = 8.
+
+Q: An invoice already Confirmed is confirmed again (sequentially). What happens?
+A) Inventory is doubled
+B) An exception is raised
+C) Nothing is posted; a NOTICE is raised
+D) The invoice is reopened
+Answer: C
+Why: the IF EXISTS check skips confirmed invoices.
+
+Q: Which is a real disadvantage of PL/pgSQL posting?
+A) Business logic is split between Java and SQL and is harder to unit test
+B) It cannot use transactions
+C) It is always slower than Java loops
+D) It cannot raise errors
+Answer: A
+Why: tests need a real database and logic lives in two places."
+,2,TOPIC,Inventory ledger and stock calculation,"inventory table with xsign, stock per item/store, and the stockcheckview",MUST,FALSE,1,MARKDOWN,"# Inventory ledger and stock calculation
+
+**Analogy:** the inventory table is a bank statement for goods: every deposit (+) and withdrawal (-) is a row, and the balance is just the sum. You never overwrite the balance directly.
+
+## Key facts
+
+- `inventory` columns: zid, ximtrnnum, xitem, xwh (store), xdate, xqty, xval, xsign (+1/-1), xdocnum, xdocrow, xunit, xrate, xbatch.
+- Stock = SUM(xqty * xsign) grouped by zid, xitem, xwh.
+- `xdocnum` + `xdocrow` link each movement back to the source document line (traceability).
+- `StockCheckController` / `StockCheckRepository` read `stockcheckview` (in init.sql it is a table with xinhand, xavail, xminqty, xmaxqty).
+- Drawbacks: `xqty integer`, no primary key/unique constraint shown on (zid, ximtrnnum), no stock check before sale.
+
+## Exam tips
+
+- Ledger (append-only) beats a mutable ""quantity"" column: full audit, recompute at any date, no lost updates.
+- For speed, add a summary table or materialized view refreshed on posting.
+
+## Solved problems
+
+### 1. Compute stock from the ledger
+
+**Formula:**
+
+$$\text{stock} = \sum (\text{xqty} \times \text{xsign})$$
+
+**Example 1:** item P01 in store Main: GRN +50, sale -12, sale -8, sales return +3.
+
+$$50 - 12 - 8 + 3$$
+
+$$= 33$$
+
+**Result:** 33 units in hand.
+
+**Example 2:** stock as of a date: same rows, but the return is dated after the report date.
+
+$$50 - 12 - 8 = 30$$
+
+**Result:** 30 units on that date; the ledger can answer ""stock as of any date"" with `WHERE xdate <= :date`.
+
+### 2. SQL for stock per store
+
+```sql
+SELECT xitem, xwh, SUM(xqty * xsign) AS onhand
+FROM inventory
+WHERE zid = 100
+GROUP BY xitem, xwh
+HAVING SUM(xqty * xsign) <> 0;
+```
+
+**Result:** one row per item and store with non-zero stock.
+
+### 3. Weighted average cost
+
+**Formula:**
+
+$$\text{avg cost} = \frac{\sum \text{value in}}{\sum \text{qty in}}$$
+
+**Example:** GRN 10 @ 100 and GRN 30 @ 120.
+
+$$\frac{10 \times 100 + 30 \times 120}{10 + 30} = \frac{1000 + 3600}{40} = 115$$
+
+**Result:** average cost 115 per unit, a common follow-up question for inventory valuation.
+
+### 4. Why not just UPDATE product SET qty = qty - 5?
+
+**Result:** a single mutable column loses history, cannot answer ""why/when did stock change"", and concurrent updates need careful locking. The ledger keeps every movement with its document reference; balances are derived.
+
+## Recall
+
+Q: How is stock calculated?
+A: SUM(xqty * xsign) per zid, item and store.
+
+Q: Why store xdocnum and xdocrow?
+A: To trace each stock movement back to the exact document line.
+
+Q: What is the advantage of an append-only ledger?
+A: Full audit trail and the ability to compute balances at any date.","Q: Movements: +40, -15, -10, +5. Stock?
+A) 30
+B) 20
+C) 25
+D) 70
+Answer: B
+Why: 40 - 15 - 10 + 5 = 20.
+
+Q: GRN 20 @ 50 and GRN 20 @ 70. Weighted average cost?
+A) 60
+B) 50
+C) 70
+D) 120
+Answer: A
+Why: (1000 + 1400) / 40 = 60.
+
+Q: Which column tells you whether a row adds or removes stock?
+A) xval
+B) xrate
+C) xdocrow
+D) xsign
+Answer: D
+Why: xsign is +1 for in, -1 for out.
+
+Q: To get stock as of 30 June, you add which filter?
+A) WHERE xsign = 1
+B) WHERE xdate <= '2026-06-30'
+C) WHERE xdate = '2026-06-30'
+D) ORDER BY xdate
+Answer: B
+Why: sum all movements up to and including that date."
+,2,TOPIC,Transaction number generation and race conditions,"INV-000001 style numbering, string ordering bug and safe alternatives",MUST,FALSE,1,MARKDOWN,"# Transaction number generation and race conditions
+
+**Analogy:** two cashiers both look at the last receipt in the box (INV-41), both write INV-42 on their next receipt. That is the race condition.
+
+## Key facts
+
+- Java: `generateTransactionNumber(""salesheader"", ""xinvoicenumber"", ""INV-"", 6)` runs `SELECT col FROM table WHERE col LIKE 'INV-%' ORDER BY col DESC LIMIT 1`, extracts trailing digits with regex `\d+$`, adds 1, formats with `String.format(""%0"" + length + ""d"", n)`.
+- SQL: `generate_transaction_number(table, column, prefix, length)` does the same with `EXECUTE FORMAT('... %I ...')` and `LPAD`.
+- Not filtered by zid, no lock, no sequence.
+
+## Exam tips
+
+- Use a sequence or a counter row locked with `FOR UPDATE`, plus a unique constraint as the last line of defence.
+- `%I` in PostgreSQL `format()` quotes identifiers safely; that is the SQL-side injection protection.
+
+## Solved problems
+
+### 1. What number is generated?
+
+```java
+String.format(""%06d"", 42);   // with prefix ""INV-""
+```
+
+**Result:** `INV-000042`.
+
+### 2. String ordering bug when width overflows
+
+```sql
+ORDER BY xinvoicenumber DESC LIMIT 1
+-- values: INV-999999, INV-1000000
+```
+
+**Result:** text comparison is character by character: ""INV-9..."" > ""INV-1..."", so INV-999999 is returned again and the next number repeats INV-1000000, causing a duplicate-key error. Fixed width only works until it overflows; a numeric sequence avoids it.
+
+### 3. Race condition timeline
+
+| Time | Request A | Request B |
+|---|---|---|
+| t1 | reads last = INV-000041 | |
+| t2 | | reads last = INV-000041 |
+| t3 | inserts INV-000042 | |
+| t4 | | inserts INV-000042 -> duplicate key (409) |
+
+**Result:** the second user gets ""A record with the same key already exists."" Fix:
+
+```sql
+CREATE TABLE doc_counter (zid int, prefix text, last_no int, PRIMARY KEY (zid, prefix));
+UPDATE doc_counter SET last_no = last_no + 1
+WHERE zid = :zid AND prefix = 'INV-' RETURNING last_no;
+```
+
+The UPDATE locks the counter row, so concurrent requests wait and get 42 and 43.
+
+### 4. Tenant leak in numbering
+
+**Result:** the query does not filter by zid, so all businesses share one sequence of numbers; business B's first invoice might be INV-000315. Add `AND zid = ?`.
+
+### 5. Regex extraction
+
+```java
+Matcher m = Pattern.compile(""\\d+$"").matcher(""000041"");
+m.find(); int next = Integer.parseInt(m.group()) + 1;
+```
+
+**Result:** `next = 42`; leading zeros are dropped by parseInt and restored by `%06d`.
+
+## Recall
+
+Q: Why is ""SELECT max then +1"" unsafe?
+A: Two concurrent requests can read the same max and produce the same number.
+
+Q: What does %I do in PostgreSQL format()?
+A: Quotes the value as a safe SQL identifier.
+
+Q: Name a safe numbering approach.
+A: A per-tenant counter row updated with UPDATE ... RETURNING (row lock), or a database sequence, plus a unique constraint.","Q: String.format(""%08d"", 1234) returns:
+A) ""1234""
+B) ""00001234""
+C) ""12340000""
+D) ""0001234""
+Answer: B
+Why: zero-padded to 8 digits.
+
+Q: Last invoice is ""SLR-000099"". What does the generator create next with length 6?
+A) SLR-000100
+B) SLR-0000100
+C) SLR-000099
+D) SLR-100
+Answer: A
+Why: 99 + 1 = 100, padded to 6 digits.
+
+Q: Text sort, descending: which comes first among ""INV-98"", ""INV-100"", ""INV-99""?
+A) INV-100
+B) INV-98
+C) INV-99
+D) They are equal
+Answer: C
+Why: compared character by character, ""9"" > ""1"", and ""99"" > ""98"".
+
+Q: Two users save invoices at the same millisecond with the current code. The most likely outcome is:
+A) Both get unique numbers
+B) The database renumbers one
+C) The server crashes
+D) The second insert fails with a duplicate-key 409
+Answer: D
+Why: both compute the same next number; the primary key rejects the second."
+,2,TOPIC,Schema setup and migrations (init.sql vs Flyway),How the database is created and how schema changes should be managed,MUST,FALSE,1,MARKDOWN,"# Schema setup and migrations (init.sql vs Flyway)
+
+**Analogy:** init.sql is a photo of the house as it is today. Migrations are the renovation diary: every change, numbered, so any copy of the house can be brought to the same state.
+
+## Key facts
+
+- `postgres/init.sql` (about 1,900 lines, a pg_dump) creates tables, procedures, functions and indexes; mounted to `/docker-entrypoint-initdb.d/` so it runs only when the `pgdata` volume is empty.
+- The readme and `application-dev.properties` describe Flyway (`baseline-on-migrate`, `baseline-version=0`, `classpath:db/migration`), **but** `build.gradle` has no Flyway dependency and `src/main/resources/db/migration` does not exist yet. Be honest: it is planned, not active.
+- Indexes in the dump: `fki_cus_fkey`, `paycol_cus_zid` (both on paymentandcollection (xcus, zid), a duplicate), `fki_fkey` on product(zid), `fki_party_fkey` on party(zid).
+
+## Exam tips
+
+- Flyway naming: `V1__add_column.sql`; never edit a migration that already ran (checksum mismatch).
+- `baseline-on-migrate` lets Flyway adopt an existing database by marking a baseline version.
+
+## Solved problems
+
+### 1. When does init.sql run?
+
+| Action | init.sql runs? |
+|---|---|
+| First `docker compose up` (new volume) | Yes |
+| `docker compose down` then `up` | No, volume kept |
+| `docker compose down -v` then `up` | Yes, volume deleted |
+
+**Result:** only on an empty data directory, so schema changes in init.sql never reach an existing database; that is why migrations are needed.
+
+### 2. Which version runs next?
+
+Applied: V1, V2, V3. New files: V4__add_batch.sql, V5__index_inventory.sql.
+
+**Result:** Flyway runs V4 then V5 in order and records both in `flyway_schema_history`.
+
+### 3. What happens if you edit V2 after it ran?
+
+**Result:** Flyway's checksum validation fails at startup (""Migration checksum mismatch""); write a new V6 instead.
+
+### 4. Find the duplicate index
+
+```sql
+CREATE INDEX fki_cus_fkey   ON paymentandcollection USING btree (xcus, zid);
+CREATE INDEX paycol_cus_zid ON paymentandcollection USING btree (xcus, zid);
+```
+
+**Result:** two identical indexes: double write cost, no read benefit. Drop one in a migration. Also consider (zid, xcus) order since almost every query filters by zid.
+
+## Recall
+
+Q: Why does editing init.sql not change an existing Docker database?
+A: Init scripts run only when the data volume is empty.
+
+Q: What is a Flyway baseline?
+A: A version marker that tells Flyway the existing schema already equals that version, so only newer migrations run.
+
+Q: Is Flyway active in the project today?
+A: No; it is configured in docs and properties but the dependency and migration folder are not added yet.","Q: Applied migrations V1-V4. You add V5 and V7. Which run on next start?
+A) Only V5
+B) V5 and V7
+C) None
+D) V1-V7 again
+Answer: B
+Why: Flyway runs all pending versions above the current one, in order (gaps are allowed).
+
+Q: You run docker compose down (no -v) and up again. Does init.sql run?
+A) No
+B) Yes
+C) Only the procedures
+D) Only if Flyway is on
+Answer: A
+Why: the pgdata volume still has data.
+
+Q: Two identical indexes exist on a table. Main cost?
+A) Slower reads
+B) Wrong query results
+C) Extra write and storage cost with no read gain
+D) Locks the table forever
+Answer: C
+Why: every insert/update maintains both indexes.
+
+Q: Correct Flyway file name?
+A) v1-add-column.sql
+B) 1_add_column.sql
+C) V1_add_column.sql
+D) V1__add_column.sql
+Answer: D
+Why: capital V, version, two underscores, description."
+,1,MODULE,Business Flows and Auditing,"Purchase, sales, returns, payments and how changes are audited",MUST,,1,,,
+,2,TOPIC,Purchase to payable and sales to receivable,"GRN, invoice, returns, payments, collections and ledgers",MUST,FALSE,1,MARKDOWN,"# Purchase to payable and sales to receivable
+
+**Analogy:** every confirmed document writes two lines, like double-entry bookkeeping: one in the goods book (inventory) and one in the money book (who owes whom).
+
+## Key facts
+
+| Flow | Document | Stock | Balance |
+|---|---|---|---|
+| Purchase | Receive (GRN), `receiveheader/receivedetail` | + | Supplier payable + |
+| Purchase return | Return, `returnheader/returndetail` | - | Supplier payable - |
+| Payment | `paymentandcollection` | none | Supplier payable - |
+| Sale | Invoice (xtype Sales, prefix INV-) | - | Customer receivable + |
+| Sales return | Invoice (xtype other, prefix SLR-) | + | Customer receivable - |
+| Collection | `paymentandcollection` | none | Customer receivable - |
+| Adjustment | `adjustment` (customer/supplier) | none | +/- balance |
+
+- `cash_flows` table and `CashFlowController` record money movement; `DashboardController` serves summary numbers.
+- Reports: customer ledger and supplier ledger show opening balance, each document, running balance.
+
+## Exam tips
+
+- Payable = we owe the supplier; receivable = the customer owes us.
+- Ledger running balance = opening + debits - credits, row by row.
+
+## Solved problems
+
+### 1. Customer ledger running balance
+
+**Formula:**
+
+$$\text{balance}_n = \text{balance}_{n-1} + \text{invoice} - \text{collection} - \text{return}$$
+
+**Example 1:** opening 2,000; invoice 5,000; collection 4,000; sales return 500.
+
+$$2000 + 5000 = 7000$$
+
+$$7000 - 4000 = 3000$$
+
+$$3000 - 500 = 2500$$
+
+**Result:** the customer owes 2,500.
+
+**Example 2:** opening 0; invoice 1,200; collection 1,500.
+
+$$0 + 1200 - 1500 = -300$$
+
+**Result:** -300 means an advance: we owe the customer 300 (or it is credit for the next invoice).
+
+### 2. Supplier payable after a GRN and payment
+
+**Example:** GRN 10 cameras at 25,000; purchase return 1 camera; payment 150,000.
+
+$$10 \times 25000 = 250000$$
+
+$$250000 - 25000 = 225000$$
+
+$$225000 - 150000 = 75000$$
+
+**Result:** we still owe the supplier 75,000.
+
+### 3. Discount on an invoice
+
+**Formula:**
+
+$$\text{net} = \sum \text{lineamt} - \text{xdiscamt}, \quad \text{xdiscamt} = \sum \text{lineamt} \times \frac{\text{xdiscf}}{100}$$
+
+**Example:** lines 3,000 + 2,000; discount 10%.
+
+$$5000 \times \frac{10}{100} = 500$$
+
+$$5000 - 500 = 4500$$
+
+**Result:** net receivable 4,500.
+
+### 4. Which document fixes a wrong opening balance?
+
+**Result:** an Adjustment (customer or supplier); it changes the balance without moving stock and leaves an audit trail instead of editing history.
+
+## Recall
+
+Q: What does confirming a sales invoice post?
+A: Stock out in inventory and a customer receivable.
+
+Q: What is a negative customer balance?
+A: An advance: the customer paid more than they owe.
+
+Q: Which document corrects a balance without stock movement?
+A: A customer or supplier Adjustment.","Q: Opening 1,000, invoice 4,000, collection 3,500. Customer balance?
+A) 1,500
+B) 500
+C) 8,500
+D) -500
+Answer: A
+Why: 1000 + 4000 - 3500 = 1500.
+
+Q: GRN 5 units at 2,000, payment 6,000. Supplier payable?
+A) 10,000
+B) 6,000
+C) 4,000
+D) 16,000
+Answer: C
+Why: 5 x 2000 = 10000; 10000 - 6000 = 4000.
+
+Q: Invoice lines total 8,000 with 5% discount. Net amount?
+A) 7,500
+B) 7,960
+C) 8,400
+D) 7,600
+Answer: D
+Why: 8000 x 0.05 = 400; 8000 - 400 = 7600.
+
+Q: Which document reduces stock?
+A) GRN
+B) Sales invoice
+C) Collection
+D) Supplier adjustment
+Answer: B
+Why: a sale posts xsign -1 to inventory."
+,2,TOPIC,"Audit trail: change log, query log and request logging","dblog field-level diffs, QueryLog aspect, logback and SLF4J",MUST,FALSE,1,MARKDOWN,"# Audit trail: change log, query log and request logging
+
+**Analogy:** three cameras. The change log records what changed in each record, the query log records who called what and how long it took, and the request logger is the door camera recording everyone who came in.
+
+## Key facts
+
+| Mechanism | Stores | Switch |
+|---|---|---|
+| `ChangeLogService` -> table `dblog` | user, time, table, trn, row, column, old, new | `save.audit.log` (false by default) |
+| `QueryLoggingAspect` -> `QueryLog` | method signature, params, time ms, endpoint, HTTP method, IP (X-Forwarded-For), user, success, error | same flag, non-GET only |
+| `RequestLoggingFilter` | DEBUG log of method, URI, headers, params | log level |
+| `BaseEntity` | zauserid/ztime, zuuserid/zutime | always |
+
+- Logs to `logs/application.log` with daily gzip rotation (files like `application.log.2025-03-20.0.gz`).
+
+## Exam tips
+
+- Audit (who changed what, kept for business) is different from application logging (debugging, rotated away).
+- Never log passwords or tokens.
+
+## Solved problems
+
+### 1. Security bug: what does RequestLoggingFilter print?
+
+```java
+Map<String, String> headers = Collections.list(request.getHeaderNames())
+    .stream().collect(Collectors.toMap(h -> h, request::getHeader));
+log.debug(""Incoming request: {} {}, headers: {}"", ..., headers);
+```
+
+**Result:** at DEBUG it logs the `Authorization` header, i.e. every user's JWT, into the log file; anyone with log access can replay tokens. Mask `authorization` and `cookie` before logging.
+
+### 2. Which IP does the aspect record?
+
+Header: `X-Forwarded-For: 203.0.113.7, 10.0.0.5`
+
+```java
+ipAddress = ipAddress.split("","")[0].trim();
+```
+
+**Result:** `203.0.113.7`, the original client. Caveat: the header can be spoofed unless only your proxy sets it.
+
+### 3. How many dblog rows for this update?
+
+Old: xwh=Main, xnote=a, xref=R1. New: xwh=Shop, xnote=a, xref=R2.
+
+**Result:** 2 rows (xwh and xref changed; xnote equal).
+
+### 4. Why log only non-GET calls?
+
+**Example:** a list page with auto-refresh calls GET 120 times per hour for 10 users.
+
+$$120 \times 10 = 1200 \text{ rows per hour avoided}$$
+
+**Result:** reads do not change data and would flood the table; writes are what audits need.
+
+### 5. Why does System.out.println hurt?
+
+**Result:** it bypasses log levels, files and rotation, and slows request threads (synchronised stdout). Use the SLF4J logger (`@Slf4j`) with placeholders: `log.info(""Saved {}"", invNo)`.
+
+## Recall
+
+Q: Where are field-level changes stored?
+A: In the dblog table through ChangeLogService, when save.audit.log is true.
+
+Q: What sensitive value can RequestLoggingFilter leak?
+A: The Authorization header containing the JWT.
+
+Q: How does the aspect find the client IP behind nginx?
+A: It takes the first address in X-Forwarded-For, else getRemoteAddr().","Q: X-Forwarded-For is ""198.51.100.2, 172.18.0.3"". Which IP is logged?
+A) 198.51.100.2
+B) 172.18.0.3
+C) Both
+D) 127.0.0.1
+Answer: A
+Why: the code splits on comma and keeps the first entry.
+
+Q: Old {a:1,b:2,c:3}, new {a:1,b:5,c:4}. How many changed columns are logged?
+A) 0
+B) 1
+C) 3
+D) 2
+Answer: D
+Why: b and c changed; a did not.
+
+Q: 15 users each send 40 GET requests per hour. With ""non-GET only"" logging, how many QueryLog rows do these create?
+A) 600
+B) 40
+C) 0
+D) 15
+Answer: C
+Why: GET requests are skipped by the aspect.
+
+Q: Which is the correct SLF4J call?
+A) log.info(""Saved "" + inv)
+B) log.info(""Saved {}"", inv)
+C) System.out.println(""Saved "" + inv)
+D) log.info(""Saved %s"", inv)
+Answer: B
+Why: {} placeholders avoid string building when the level is off."
+,1,MODULE,"File Storage, Caching and Licensing","Strategy-based storage, Caffeine cache and the hardware license",MUST,,1,,,
+,2,TOPIC,File storage with the Strategy pattern (disk and S3),"FileStorage interface, LocalFileStorage, S3FileStorage, path traversal defence",MUST,FALSE,1,MARKDOWN,"# File storage with the Strategy pattern (disk and S3)
+
+**Analogy:** a power socket. The app plugs into one interface (FileStorage); behind the wall it can be the local generator (disk) or the city grid (S3), chosen by configuration.
+
+## Key facts
+
+- `FileStorage` interface: `upload(MultipartFile)`, `download(String key)`, `delete(String key)` (idempotent).
+- `StorageProvider` creates exactly one bean with a switch expression on `file.storage.provider`: `disk`/`local` -> `LocalFileStorage`, `s3` -> `S3FileStorage`.
+- `StorageKeys`: `newKey` = `UUID + ""_"" + sanitized name` (only `[A-Za-z0-9._-]`, max 100 chars, no leading dots); `validate` rejects `/`, `\`, `.`, `..`, control chars.
+- `LocalFileStorage.resolve`: `root.resolve(key).normalize()` and `startsWith(root)` check (defence in depth).
+- `S3FileStorage`: AWS SDK v2 `S3Client`, optional prefix and endpoint override (MinIO/LocalStack), path-style option, `S3Resource` reports Content-Length from S3 metadata; implements `AutoCloseable` so Spring closes the client.
+- `FileStorageTest` covers upload/download, traversal rejection and missing bucket.
+- On EC2, credentials come from the default credential chain (instance profile), not static keys.
+
+## Exam tips
+
+- Name the patterns: Strategy (interchangeable storage), Factory method (`S3FileStorage.create`), and the open/closed principle.
+- This is the best-tested and cleanest module: use it as your ""code I am proud of"" example.
+
+## Solved problems
+
+### 1. What key is generated?
+
+```java
+StorageKeys.newKey(""my photo (1).JPG"");
+```
+
+**Result:** `<uuid>_my_photo__1_.JPG`; spaces and brackets become `_`, the UUID prevents collisions between users uploading the same name.
+
+### 2. Is this download blocked?
+
+```java
+storage.download(""../application.properties"");
+```
+
+**Result:** yes, `StorageKeys.validate` throws `IllegalArgumentException(""Invalid file key"")` because the key contains `/`. The normalize + startsWith check is a second barrier.
+
+### 3. How do you add Azure Blob storage?
+
+**Result:** write `AzureBlobFileStorage implements FileStorage` and add `case ""azure"" -> ...` in StorageProvider; no controller or service changes, which is the open/closed principle in practice.
+
+### 4. Why override contentLength() in S3Resource?
+
+**Result:** Spring calls `contentLength()` to set the header; on a plain `InputStreamResource` that reads the whole stream, consuming it before the body is written. Returning S3's known length lets the file stream straight through.
+
+### 5. Key name length limit
+
+**Example:** a 140-character name ending in `.jpeg`.
+
+$$100 - 5 = 95 \text{ characters kept} + \text{"".jpeg""} = 100$$
+
+**Result:** the base is cut to 95 characters and the extension kept, so the key is UUID + ""_"" + 100 characters.
+
+## Recall
+
+Q: Which pattern lets the app switch between disk and S3 by configuration?
+A: Strategy (FileStorage interface with two implementations chosen by a factory bean).
+
+Q: Name two path-traversal defences.
+A: Rejecting / \ . .. in keys, and checking the normalized path still starts with the storage root.
+
+Q: How should the S3 client get credentials on EC2?
+A: Through the default credential chain from an IAM instance profile, never hardcoded keys.","Q: Which key passes StorageKeys.validate?
+A) ../a.png
+B) img/a.png
+C) 3f2a_a.png
+D) ..
+Answer: C
+Why: it has no slash, backslash or dot-only name.
+
+Q: A 120-character file name ends with "".png"". How many characters remain in the sanitized part?
+A) 100
+B) 120
+C) 96
+D) 104
+Answer: A
+Why: it is cut to 96 base characters + "".png"" = 100.
+
+Q: To add Google Cloud Storage, which file must change besides the new class?
+A) Every controller
+B) StorageProvider only
+C) The database schema
+D) FileStorage interface
+Answer: B
+Why: only the factory switch needs a new case.
+
+Q: Deleting a key that does not exist with LocalFileStorage:
+A) Throws FileNotFoundException
+B) Throws IllegalStateException
+C) Deletes the root folder
+D) Succeeds silently (idempotent)
+Answer: D
+Why: it uses Files.deleteIfExists."
+,2,TOPIC,Caching with Caffeine,"@Cacheable, @CacheEvict, cache warm-up and multi-tenant cache keys",SHOULD,FALSE,1,MARKDOWN,"# Caching with Caffeine
+
+**Analogy:** a cache is the shopkeeper's memory of the price list. Asking them is instant; checking the warehouse book (database) is slow. But if the list changes and nobody tells them, they quote old prices.
+
+## Key facts
+
+- `CacheConfig`: `CaffeineCacheManager(""items"", ""codes"", ""party"")`, initialCapacity 200, maximumSize 500, `expireAfterWrite(2h)`, `expireAfterAccess(30 min)`, `recordStats()`.
+- `@Cacheable(value = ""party"", key = ""'customer'"")` on `PartyService.getAllCustomer`; `'supplier'` for suppliers; `""items""` key `'allitems'`; `""codes""` key `#p0`.
+- `@CacheEvict(allEntries = true)` on product add/update and code/party changes.
+- `CacheWarmup` (ApplicationRunner) pre-fills caches at startup.
+- `@EnableCaching` appears twice (main class and CacheConfig): harmless duplicate.
+
+## Exam tips
+
+- Cache-aside: read cache, on miss load DB and store.
+- Caches are per JVM: two instances means two different caches (needs Redis for shared cache).
+
+## Solved problems
+
+### 1. When does an entry expire?
+
+Written at 09:00, last read at 09:50, no more reads.
+
+$$\text{write expiry} = 09{:}00 + 2\text{h} = 11{:}00$$
+
+$$\text{access expiry} = 09{:}50 + 30\text{min} = 10{:}20$$
+
+**Result:** expires at 10:20, the earlier of the two.
+
+### 2. Why is the warm-up useless?
+
+```java
+warmupCache(""party"", ""Customer"", partyService.getAllCustomer(""Customer""));   // key ""Customer""
+@Cacheable(value = ""party"", key = ""'customer'"")                               // key ""customer""
+warmupCache(""items"", ""all"", productService.getAllItems());                    // key ""all""
+@Cacheable(value = ""items"", key = ""'allitems'"")                               // key ""allitems""
+```
+
+**Result:** keys differ (""Customer"" vs ""customer"", ""all"" vs ""allitems""), so the first real request still misses. Also, calling `partyService.getAllCustomer` through the proxy already caches under ""customer"", so the manual put just adds an unused entry.
+
+### 3. Multi-tenant data leak
+
+**Result:** keys do not include zid, so after business 100 loads its customers, business 200 receives business 100's list from the cache. Fix: `key = ""#zid + ':customer'""`.
+
+### 4. Self-invocation
+
+```java
+public List<Product> a() { return this.getAllItems(); }   // inside ProductService
+```
+
+**Result:** the call skips the proxy, so `@Cacheable` is ignored and the DB is hit every time.
+
+### 5. Hit ratio
+
+**Formula:**
+
+$$\text{hit ratio} = \frac{\text{hits}}{\text{hits} + \text{misses}}$$
+
+**Example:** 900 hits, 100 misses.
+
+$$\frac{900}{900 + 100} = 0.9$$
+
+**Result:** 90% hit ratio, visible because `recordStats()` is on.
+
+## Recall
+
+Q: What does expireAfterAccess(30 min) do?
+A: Removes an entry 30 minutes after its last read or write.
+
+Q: Why must zid be in the cache key?
+A: Otherwise one tenant's cached data is served to another tenant.
+
+Q: What happens to the Caffeine cache with 2 backend instances?
+A: Each has its own cache; evictions on one are not seen by the other.","Q: Entry written 14:00, read at 14:10 and 14:35. With 2h write and 30min access expiry, when does it expire if no more reads?
+A) 15:05
+B) 16:00
+C) 14:40
+D) 14:30
+Answer: A
+Why: last access 14:35 + 30 min = 15:05, before 16:00.
+
+Q: 450 hits and 50 misses. Hit ratio?
+A) 50%
+B) 45%
+C) 90%
+D) 11%
+Answer: C
+Why: 450 / 500 = 0.9.
+
+Q: @Cacheable key ""'customer'"" is shared by all businesses. Business B asks after business A. B gets:
+A) Its own customers
+B) An empty list
+C) An error
+D) Business A's customers
+Answer: D
+Why: the key ignores zid, so the cached list is reused.
+
+Q: Which annotation clears the items cache after a product update?
+A) @Cacheable
+B) @CacheEvict(value = ""items"", allEntries = true)
+C) @CachePut only
+D) @EnableCaching
+Answer: B
+Why: CacheEvict removes entries so the next read reloads fresh data."
+,2,TOPIC,Software licensing with RSA and hardware fingerprint,"OSHI fingerprint, RS256-signed license JWT, validation and cloud issues",SHOULD,FALSE,1,MARKDOWN,"# Software licensing with RSA and hardware fingerprint
+
+**Analogy:** the license is a signed passport issued for one specific machine. The vendor signs it with a private stamp only they hold; every copy of the app carries the public stamp to check the signature and the photo (hardware fingerprint).
+
+## Key facts
+
+1. `HardwareFingerprint.generate()`: OSHI reads CPU id, baseboard serial and hardware UUID, joins with `|`, SHA-256, Base64.
+2. Prod start without `License.key`: writes the fingerprint to `LicenseKey.txt` and `System.exit(0)`; the customer sends that file to the vendor.
+3. Vendor side (dev profile with `LicenseKey.txt` present): `LicenseGenerator.generateLicense(fingerprint, validDays, privateKey)` creates an RS256 JWT with claim `hw` and `exp`, written to `License.key`.
+4. Prod start with `License.key`: `LicenseValidator.validate` verifies the signature with the embedded public key, checks expiry and compares `hw` with the current fingerprint.
+- `TulyDigitalBackend.run()` (CommandLineRunner) triggers the check; `proguard.conf` exists for obfuscation.
+
+## Exam tips
+
+- Asymmetric: private key signs (vendor only), public key verifies (shipped in the app).
+- Be honest about limits: client-side checks can be patched out of the bytecode; obfuscation only slows that down.
+
+## Solved problems
+
+### 1. Why RSA and not HMAC for the license?
+
+| | HMAC (shared secret) | RSA (key pair) |
+|---|---|---|
+| Key in the app | Secret, can sign too | Public, can only verify |
+| Customer can forge a license? | Yes, if they extract the secret | No |
+
+**Result:** RSA, because the app must verify without being able to sign.
+
+### 2. License validity days
+
+**Formula:**
+
+$$\text{exp} = \text{now} + \text{validDays} \times 86400 \text{ s}$$
+
+**Example:** default `license.validity=120` days, issued 1 Jan 2026.
+
+$$120 \times 86400 = 10{,}368{,}000 \text{ s}$$
+
+$$1 \text{ Jan} + 120 \text{ days} = 1 \text{ May } 2026$$
+
+**Result:** valid until 1 May 2026 (Jan 31 + Feb 28 + Mar 31 + Apr 30 = 120).
+
+### 3. Why does licensing break in Docker/cloud?
+
+**Result:** containers and auto-scaled instances get new hardware UUIDs, so the fingerprint changes and validation fails; `System.exit(0)` also stops the container, which the orchestrator restarts in a loop. The readme sets `LICENSE_PROFILE=dev` for cloud; a better design is an account-bound signed token checked against a license server.
+
+### 4. What is wrong with System.exit inside Spring?
+
+**Result:** it bypasses graceful shutdown, gives exit code 0 (looks like success) and makes the code impossible to unit test. Prefer throwing an exception from the runner so Spring fails startup with a clear message and non-zero exit code.
+
+### 5. Deprecated API spot
+
+```java
+Jwts.builder().claim(""hw"", fp).setExpiration(date).signWith(privateKey, SignatureAlgorithm.RS256)
+```
+
+**Result:** in jjwt 0.12, `setExpiration` and `signWith(key, SignatureAlgorithm)` are deprecated; use `.expiration(date).signWith(privateKey, Jwts.SIG.RS256)`, matching the newer style already used in JwtTokenUtil.
+
+## Recall
+
+Q: Which key does the app contain, and which does the vendor keep?
+A: The app contains the public key; the vendor keeps the private key.
+
+Q: What three hardware values form the fingerprint?
+A: CPU processor id, baseboard serial number and system hardware UUID, hashed with SHA-256.
+
+Q: Why is this license weak in containers?
+A: Hardware identity changes on each start, so the fingerprint no longer matches.","Q: A license is issued on 1 March with validity 30 days. Last valid day?
+A) 31 March
+B) 30 March
+C) 1 April
+D) 29 March
+Answer: A
+Why: 1 March + 30 days = 31 March.
+
+Q: Which key verifies the license inside the app?
+A) Private key
+B) HMAC secret
+C) Public key
+D) JWT_SECRET
+Answer: C
+Why: verification needs only the public key.
+
+Q: How many seconds is 2 days?
+A) 86,400
+B) 17,280
+C) 120,000
+D) 172,800
+Answer: D
+Why: 2 x 86400 = 172800.
+
+Q: The app is moved to a new server. What happens at startup in prod profile?
+A) The fingerprint differs, validation fails
+B) The license still works
+C) It downloads a new license
+D) The license is extended
+Answer: A
+Why: the hw claim no longer matches the new hardware."
+,1,MODULE,"Frontend: Next.js, React and MUI","App Router pages, auth context, axios, forms, reports",MUST,,1,,,
+,2,TOPIC,Next.js App Router with static export,"Routing by folders, 'use client', static export limits and nginx try_files",MUST,FALSE,1,MARKDOWN,"# Next.js App Router with static export
+
+**Analogy:** static export prints every page of a magazine in advance. Readers get pages instantly, but nothing on the page can change on the printing press; all live data is fetched by the reader's own browser.
+
+## Key facts
+
+- Next.js 15 App Router: a folder with `page.jsx` is a route, e.g. `src/app/home/Sales/Invoice-Entry/page.jsx` -> `/home/Sales/Invoice-Entry`.
+- `layout.jsx` wraps pages (providers, navbar); `not-found.js` and `error.js` handle 404/errors.
+- Pages start with `""use client""`: they are Client Components (state, effects, browser APIs).
+- `next.config.mjs`: `output: ""export""` -> `npm run build` writes static files to `out/`.
+- `NEXT_PUBLIC_API_BASE_URL` is baked in at build time (Docker build arg, default ""/"").
+- `next-auth` is installed but cannot work with static export (it needs API routes): unused dependency.
+
+## Exam tips
+
+- Server Components vs Client Components: server ones run at build/request time with no state; client ones hydrate in the browser.
+- `NEXT_PUBLIC_*` variables are public: never put secrets in them.
+
+## Solved problems
+
+### 1. Which URL does this file serve?
+
+`src/app/home/report/customerLedger/page.jsx`
+
+**Result:** `/home/report/customerLedger`.
+
+### 2. How does nginx serve /home/Sales/Invoice-Entry?
+
+```nginx
+location / {
+    try_files $uri.html $uri $uri/ /index.html;
+}
+```
+
+**Result:** it tries `/home/Sales/Invoice-Entry.html` first (what static export produces), then the exact file, then a folder index, and finally `/index.html` as SPA fallback.
+
+### 3. Why does changing NEXT_PUBLIC_API_BASE_URL in docker-compose at runtime do nothing?
+
+**Result:** the value is inlined into the JavaScript at `npm run build`; you must rebuild the image (build arg) to change it. Runtime config needs a `/config.json` fetched at startup instead.
+
+### 4. Why ""use client"" on every page?
+
+```jsx
+""use client"";
+import { useState } from ""react"";
+```
+
+**Result:** the pages use hooks (useState, useEffect), localStorage and event handlers, which only Client Components can use.
+
+### 5. Caching problem from the git history
+
+```nginx
+add_header Cache-Control ""no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0"";
+```
+
+**Result:** caching was turned off because users saw old builds. Better: hashed `/_next/static/*` files can be cached forever (`max-age=31536000, immutable`) while HTML is `no-cache`, so new deploys appear instantly without losing caching.
+
+## Recall
+
+Q: What does output: ""export"" produce?
+A: Static HTML/JS/CSS files in out/, served by any web server.
+
+Q: When is a NEXT_PUBLIC_ variable read?
+A: At build time; it is embedded into the client bundle.
+
+Q: Why is next-auth not usable here?
+A: It needs server API routes, which a static export does not have.","Q: Which file defines the route /home/master/item?
+A) src/app/home/master/item/page.jsx
+B) src/pages/item.jsx
+C) src/app/item/home/master.jsx
+D) public/home/master/item.html
+Answer: A
+Why: App Router maps folders under app/ to URL segments with page.jsx.
+
+Q: With try_files $uri.html $uri $uri/ /index.html, a request to /unknown with no files gives:
+A) 404 from nginx
+B) /index.html
+C) A redirect to /api
+D) A 500 error
+Answer: B
+Why: the last fallback is /index.html.
+
+Q: You change NEXT_PUBLIC_API_BASE_URL in docker.env and restart the frontend container without rebuilding. The UI uses:
+A) The new value
+B) No base URL
+C) The value baked in at the last build
+D) The backend URL automatically
+Answer: C
+Why: public env vars are inlined at build time.
+
+Q: Which assets are safe to cache for a year?
+A) index.html
+B) /home/Sales.html
+C) API responses
+D) Content-hashed files under /_next/static/
+Answer: D
+Why: a new build changes the file name, so old cached copies are never used for new code."
+,2,TOPIC,"Auth state: Context, localStorage, axios interceptors and route guard","AuthProvider, withPrivateRoute HOC, token storage risks",MUST,FALSE,1,MARKDOWN,"# Auth state: Context, localStorage, axios interceptors and route guard
+
+**Analogy:** the AuthProvider is the reception desk that remembers who you are; the axios interceptor is the assistant who staples your badge to every letter you send; the route guard is the door that checks you have a badge.
+
+## Key facts
+
+- `AuthProvider` (React Context): on mount reads token, zid, xwh, xname, xroles, zorg, ... from `localStorage` into `authData`; `isLoading` until restored; `useAuth()` hook.
+- Login page: POST `/api/auth/login`, then `login(data)`, `localStorage.setItem('token', ...)` and `document.cookie = ""token=...; secure; samesite=strict""`.
+- `axiosInstance`: `baseURL` from env, request interceptor adds `Authorization: Bearer`, response interceptor has the 401 redirect **commented out**.
+- `withPrivateRoute` HOC: waits for `isLoading`, redirects to `/` if no token.
+- Uses `useMemo`/`useCallback` in the provider to keep the context value stable.
+
+## Exam tips
+
+- localStorage is readable by any script on the page, so XSS = token theft. HttpOnly cookies cannot be read by JS.
+- A client-side route guard is UX only; the API must enforce security.
+
+## Solved problems
+
+### 1. Why is the isLoading flag needed in the guard?
+
+```jsx
+useEffect(() => {
+  if (!isLoading) {
+    if (!authData?.token) router.replace(""/"");
+    else setLoading(false);
+  }
+}, [authData, isLoading, router]);
+```
+
+**Result:** on first render authData is still empty (localStorage is read in an effect), so without waiting the user would be bounced to login on every page refresh.
+
+### 2. localStorage vs HttpOnly cookie
+
+| | localStorage (used) | HttpOnly cookie |
+|---|---|---|
+| Readable by JS | Yes | No |
+| XSS steals token | Yes | No |
+| Sent automatically | No (interceptor) | Yes, needs CSRF protection |
+
+**Result:** HttpOnly + Secure + SameSite cookie is safer; the JS-written cookie in the login page is not HttpOnly, so it adds no protection.
+
+### 3. What happens when the token expires today?
+
+**Result:** API calls return 401, but the interceptor does nothing (redirect commented), so pages show errors while the user still looks logged in. Fix: on 401 clear storage and `window.location.href = ""/""`.
+
+### 4. Why useMemo for the context value?
+
+```jsx
+const value = useMemo(() => ({ authData, login, logout, isLoading }), [authData, isLoading]);
+```
+
+**Result:** without it a new object is created every render, re-rendering every consumer of the context even when nothing changed.
+
+### 5. Data leak in the console
+
+```jsx
+console.log(authData);   // Invoice-Entry page
+```
+
+**Result:** prints the token and user data to the browser console on every render; remove debug logs or strip them in production builds.
+
+## Recall
+
+Q: Where is the JWT stored on the client?
+A: In localStorage (and a non-HttpOnly cookie), read into React Context by AuthProvider.
+
+Q: Is withPrivateRoute a security control?
+A: No; it only improves UX. The backend must check the token on every API call.
+
+Q: What does the axios request interceptor do?
+A: Adds Authorization: Bearer <token> from localStorage to every request.","Q: An XSS bug runs injected JS on the page. Which token storage cannot be read by that script?
+A) localStorage
+B) sessionStorage
+C) HttpOnly cookie
+D) A JS-set cookie
+Answer: C
+Why: HttpOnly cookies are hidden from document.cookie.
+
+Q: A user refreshes /home while logged in. Without the isLoading check, what happens?
+A) Redirect to login because authData is empty on the first render
+B) Page loads normally
+C) Token is refreshed
+D) The app crashes
+Answer: A
+Why: localStorage is read in useEffect after the first render.
+
+Q: The token expired and an API call returns 401. With the current interceptor the user:
+A) Is redirected to login
+B) Gets a new token
+C) Is logged out on the server
+D) Sees errors but stays on the page
+Answer: D
+Why: the redirect line is commented out.
+
+Q: A context provider value is a new object literal each render, consumed by 8 components. On a parent re-render, how many consumers re-render due to context?
+A) 0
+B) 8
+C) 1
+D) 4
+Answer: B
+Why: a new reference makes every consumer update; useMemo prevents it."
+,2,TOPIC,"Forms, data grids and reports in the UI","MUI, entry modals, debounced search, PDF and Excel export",SHOULD,FALSE,1,MARKDOWN,"# Forms, data grids and reports in the UI
+
+**Analogy:** each entry screen is a paper voucher pad: header at the top (customer, date, store), lines in a table below, and buttons to save, confirm and print.
+
+## Key facts
+
+- UI kit: MUI 6 (`@mui/material`, `@mui/x-data-grid`, date pickers) plus Tailwind for layout; SweetAlert2 for dialogs.
+- Entry pages (e.g. `Invoice-Entry/page.jsx` 461 lines, `SalesModal.jsx` 882 lines) with filters, list, modal for header + lines.
+- Shared components: `GenericList`, `SortableList`, `DynamicDropdown`, `XcodesDropdown` (codes table lookups), `TableSkeleton`.
+- Search: `handleSearch` + `use-debounce`; backend returns nothing for less than 3 characters.
+- Reports: `Report.jsx`, `reusable_report.jsx`, `jspdf` + `jspdf-autotable`, `@react-pdf/renderer`, `html2pdf`, `xlsx` for Excel export.
+- Dependencies overlap: formik + react-hook-form, yup + zod, date-fns + dayjs, three PDF libraries.
+
+## Exam tips
+
+- Admit the large components and duplicate libraries; propose splitting into hooks (`useSalesForm`) and smaller components, and picking one library per job.
+- Debounce = wait until typing stops before calling the API.
+
+## Solved problems
+
+### 1. Debounce saving API calls
+
+**Example:** a user types ""camera"" (6 keys) at 100 ms per key, debounce 300 ms.
+
+$$\text{without debounce} = 6 \text{ calls}$$
+
+$$\text{with debounce} = 1 \text{ call, sent } 300 \text{ ms after the last key}$$
+
+**Result:** 1 request instead of 6; and the 3-character minimum means ""ca"" never hits the API.
+
+### 2. Double-submit on Confirm
+
+```jsx
+<Button disabled={isConfirming} onClick={handleConfirm}>Confirm</Button>
+```
+
+**Result:** disabling the button while the request runs stops double clicks (a fix from the git history), but the server must still guard with a row lock, because two tabs or a retry can still send twice.
+
+### 3. Bundle cost of duplicate libraries
+
+| Job | Libraries in package.json | Keep |
+|---|---|---|
+| Forms | formik, react-hook-form | react-hook-form |
+| Validation | yup, zod | zod |
+| Dates | date-fns, dayjs | dayjs (MUI adapter) |
+| PDF | jspdf, @react-pdf/renderer, html2pdf | one |
+
+**Result:** fewer libraries mean a smaller bundle and one way of doing things for the next developer.
+
+### 4. Why use the DataGrid's server-side pagination?
+
+**Result:** with `paginationMode=""server""` the grid asks the API for page n with size s, matching the backend `Page<T>`; loading all invoices into the browser would not scale.
+
+## Recall
+
+Q: What does debouncing a search box do?
+A: It delays the API call until the user stops typing for a set time.
+
+Q: Is disabling the Confirm button enough to prevent double posting?
+A: No; it helps UX, but the server must also lock or check status atomically.
+
+Q: Name one frontend refactor you would do first.
+A: Split SalesModal (882 lines) into smaller components and custom hooks, and remove duplicate form/validation/PDF libraries.","Q: A user types 8 characters quickly with a 300 ms debounce and then stops. How many search calls?
+A) 8
+B) 1
+C) 0
+D) 3
+Answer: B
+Why: only the call after typing stops is sent.
+
+Q: Which pair does the same job in package.json?
+A) axios and dayjs
+B) MUI and xlsx
+C) formik and react-hook-form
+D) react and next
+Answer: C
+Why: both manage form state.
+
+Q: 1,000 invoices, page size 50, server-side pagination. How many rows per request?
+A) 1,000
+B) 20
+C) 500
+D) 50
+Answer: D
+Why: each request fetches one page of 50.
+
+Q: What does the backend return for a search text of ""ab""?
+A) An empty list
+B) All rows
+C) 400 Bad Request
+D) Rows starting with ""ab""
+Answer: A
+Why: fewer than 3 characters short-circuits to an empty list."
+,1,MODULE,"DevOps: Docker, Compose, Nginx and AWS",Containerization and the planned cloud deployment,MUST,,1,,,
+,2,TOPIC,Multi-stage Dockerfile,"Build vs runtime stages, layer caching and image size",MUST,FALSE,1,MARKDOWN,"# Multi-stage Dockerfile
+
+**Analogy:** a bakery: the kitchen (build stage) has flour, mixers and ovens; the shop window (runtime stage) only gets the finished bread. Customers never need the mixers.
+
+## Key facts
+
+| Stage | Base image | Output |
+|---|---|---|
+| backend-build | gradle:8.13-jdk17-alpine | `gradle bootJar -x test` -> TuliDigital.jar |
+| backend | eclipse-temurin:17-jre-alpine | `java -jar app.jar`, port 8080 |
+| frontend-build | node:22-alpine | `npm ci` + `npm run build` -> out/ |
+| frontend | nginx:1.27-alpine | static files + default.conf, port 80 |
+
+- Layer caching: copy `build.gradle`/`settings.gradle`/wrapper first and run `gradle dependencies`, then copy sources; same with `package.json`/`package-lock.json` before `npm ci`.
+- Compose builds targets with `target: backend` / `target: frontend` from one root Dockerfile.
+
+## Exam tips
+
+- JRE image instead of JDK, alpine base, only the jar copied: much smaller and fewer CVEs.
+- `npm ci` installs exactly the lockfile versions (reproducible), unlike `npm install`.
+
+## Solved problems
+
+### 1. Which layers rebuild when only a Java file changes?
+
+```dockerfile
+COPY backend/gradlew backend/settings.gradle backend/build.gradle ./
+COPY backend/gradle ./gradle
+RUN gradle dependencies --no-daemon      # cached
+COPY backend ./
+RUN gradle bootJar --no-daemon -x test   # rebuilds
+```
+
+**Result:** only the last COPY and bootJar run; dependency download stays cached, so builds take seconds instead of minutes.
+
+### 2. Image size saving
+
+**Example:** JDK + Gradle build image about 600 MB; JRE alpine runtime about 200 MB.
+
+$$\frac{600 - 200}{600} \times 100 = 66.7\%$$
+
+**Result:** about two thirds smaller (round numbers for illustration; check with `docker images`).
+
+### 3. Weakness: tests are skipped
+
+**Result:** `-x test` means a broken build can still ship an image. Run tests in CI before building the image, or in a separate stage.
+
+### 4. Running as root
+
+**Result:** the backend image runs as root by default; add `RUN addgroup -S app && adduser -S app -G app` and `USER app` so a compromise does not give root in the container.
+
+## Recall
+
+Q: Why multi-stage builds?
+A: Build tools stay in the build stage; the runtime image contains only what is needed to run, so it is smaller and safer.
+
+Q: Why copy build files before source code?
+A: So the dependency layer is cached and reused when only source changes.
+
+Q: npm ci vs npm install?
+A: npm ci installs exactly from package-lock.json and fails if it does not match package.json.","Q: Only package.json changed. Which step must run again?
+A) Nothing
+B) Only nginx COPY
+C) npm ci and everything after it
+D) Only the backend stage
+Answer: C
+Why: changing a copied file invalidates that layer and all later ones.
+
+Q: Build image 800 MB, runtime 160 MB. Percentage saved?
+A) 80%
+B) 20%
+C) 64%
+D) 50%
+Answer: A
+Why: (800 - 160) / 800 = 0.8.
+
+Q: Which base image runs the backend jar in production?
+A) gradle:8.13-jdk17-alpine
+B) node:22-alpine
+C) nginx:1.27-alpine
+D) eclipse-temurin:17-jre-alpine
+Answer: D
+Why: only a JRE is needed to run the jar.
+
+Q: What does the -x test flag do in gradle bootJar -x test?
+A) Runs tests twice
+B) Excludes the test task
+C) Runs only tests
+D) Enables test coverage
+Answer: B
+Why: -x excludes a task from the build."
+,2,TOPIC,"Docker Compose, networking and volumes","Service dependencies, health checks, DNS names and persistent data",MUST,FALSE,1,MARKDOWN,"# Docker Compose, networking and volumes
+
+**Analogy:** Compose is the building manager: it starts each flat (container) in the right order, gives each a door name everyone can find (DNS), and keeps the storage rooms (volumes) even when tenants move out.
+
+## Key facts
+
+- Services: `postgres` (16-alpine, `pg_isready` health check every 5s, 10 retries), `backend` (depends on postgres `service_healthy`), `frontend` (depends on backend), `pgadmin` (preloaded `servers.json`).
+- Default network: containers reach each other by service name (`postgres:5432`, `backend:8080`).
+- Volumes: `pgdata` (DB files), `uploads` (/app/uploads), `pgadmin-data`.
+- Config via `--env-file docker.env`; `SPRING_DATASOURCE_*` env vars override properties.
+- `docker compose down` keeps volumes; `down -v` deletes them (and init.sql runs again next time).
+
+## Exam tips
+
+- `depends_on` alone only orders start-up; `condition: service_healthy` waits for the health check.
+- Inside a container, `localhost` means that container, not the host.
+
+## Solved problems
+
+### 1. Why does the backend use postgres:5432 and not localhost:5432?
+
+```yaml
+SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+```
+
+**Result:** `localhost` inside the backend container is the backend itself; Compose DNS resolves `postgres` to the database container.
+
+### 2. Maximum wait for postgres health
+
+**Formula:**
+
+$$\text{max wait} \approx \text{retries} \times \text{interval} = 10 \times 5\text{s}$$
+
+$$= 50 \text{ s}$$
+
+**Result:** if postgres is not healthy within about 50 s (plus timeouts), it is marked unhealthy and the backend does not start.
+
+### 3. What survives each command?
+
+| Command | Containers | pgdata | uploads |
+|---|---|---|---|
+| `docker compose restart` | restarted | kept | kept |
+| `docker compose down` | removed | kept | kept |
+| `docker compose down -v` | removed | deleted | deleted |
+
+**Result:** only `-v` loses data.
+
+### 4. Frontend depends_on backend without a health check
+
+**Result:** nginx may start before the backend is ready; requests briefly return 502. And because `proxy_pass http://backend:8080` resolves at nginx start, nginx fails if `backend` cannot be resolved (the reason the readme plans `${BACKEND_URL}` with templates for ECS).
+
+## Recall
+
+Q: How do containers find each other in Compose?
+A: By service name through Compose's internal DNS on the shared network.
+
+Q: What does condition: service_healthy add?
+A: It waits until the dependency's health check passes before starting the dependent service.
+
+Q: Which command deletes the database volume?
+A: docker compose down -v.","Q: Health check interval 3s, retries 20. Rough maximum wait before unhealthy?
+A) 23 s
+B) 60 s
+C) 6 s
+D) 20 s
+Answer: B
+Why: 20 x 3 = 60 s.
+
+Q: Inside the backend container, what does localhost:5432 reach?
+A) The host's PostgreSQL
+B) The postgres container
+C) Nothing, unless something listens inside the backend container itself
+D) pgAdmin
+Answer: C
+Why: localhost is the container's own network namespace.
+
+Q: After docker compose down (no -v) and up, uploaded images are:
+A) Deleted
+B) Moved to S3
+C) Corrupted
+D) Still there
+Answer: D
+Why: the uploads named volume is kept.
+
+Q: depends_on: [backend] without a condition guarantees:
+A) Start order only
+B) Backend is healthy
+C) Backend has finished migrations
+D) Nothing at all
+Answer: A
+Why: plain depends_on only orders container start."
+,2,TOPIC,Nginx reverse proxy and the AWS deployment plan,"Proxy headers, forward headers, S3, RDS, IAM roles and Secrets Manager",MUST,FALSE,1,MARKDOWN,"# Nginx reverse proxy and the AWS deployment plan
+
+**Analogy:** nginx is the front gate of a gated community: one public entrance, it checks where each visitor goes and stamps their pass with where they came from (X-Forwarded-For) before letting them in.
+
+## Key facts
+
+```nginx
+location ^~ /api/ {
+    proxy_pass http://backend:8080;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+- `^~` prefix match: if it matches, regex locations are not checked.
+- AWS plan (readme + AWS-LABS.md): profiles `prod,awscloud`; RDS PostgreSQL with `sslmode=verify-full` and the RDS CA bundle (`global-bundle.pem`); S3 for uploads; IAM instance profile for credentials; JWT and license keys in Secrets Manager/SSM; Actuator `/actuator/health` for ALB/ECS health checks; `server.forward-headers-strategy=framework` behind a load balancer.
+
+## Exam tips
+
+- Without X-Forwarded-Proto the backend thinks requests are HTTP and builds wrong redirect URLs behind an HTTPS load balancer.
+- Least privilege IAM: allow only `s3:GetObject/PutObject/DeleteObject` on the one bucket/prefix.
+
+## Solved problems
+
+### 1. Which nginx location handles /api/sales/1?
+
+| Location | Type |
+|---|---|
+| `location /` | prefix |
+| `location ~* \.(css|js)$` | regex |
+| `location ^~ /api/` | prefix, stops regex search |
+
+**Result:** `^~ /api/`, the longest matching prefix, and `^~` prevents a later regex from taking it.
+
+### 2. Why does sslmode=verify-full need the CA bundle?
+
+**Result:** verify-full checks both that the server certificate is signed by a trusted CA (the RDS bundle) and that the hostname matches; without the bundle the JDBC driver cannot verify it and the connection fails. This prevents man-in-the-middle attacks on the DB connection.
+
+### 3. Least-privilege S3 policy
+
+```json
+{
+  ""Effect"": ""Allow"",
+  ""Action"": [""s3:GetObject"", ""s3:PutObject"", ""s3:DeleteObject""],
+  ""Resource"": ""arn:aws:s3:::tulydigital-uploads-<account>/uploads/*""
+}
+```
+
+**Result:** the instance can only touch objects under the app's prefix; no ListAllMyBuckets, no other buckets, no static keys on the server.
+
+### 4. Health checks behind a load balancer
+
+**Example:** ALB checks every 30 s, unhealthy after 2 failures.
+
+$$2 \times 30 = 60 \text{ s}$$
+
+**Result:** a dead instance is removed from rotation after about 60 s; Actuator's `/actuator/health` must be public (permitAll) for this to work, which is still on the to-do list.
+
+## Recall
+
+Q: What does X-Forwarded-For carry?
+A: The chain of client IPs, so the backend can see the original client behind proxies.
+
+Q: How should the backend get AWS credentials on EC2?
+A: From an IAM instance profile via the SDK default credential chain.
+
+Q: Why use Secrets Manager or SSM for JWT_SECRET?
+A: Secrets stay out of git and images, can be rotated and access is audited by IAM.","Q: An ALB checks every 10 s and needs 3 failures. How long until an instance is marked unhealthy?
+A) 10 s
+B) 13 s
+C) 3 s
+D) 30 s
+Answer: D
+Why: 3 x 10 = 30 s.
+
+Q: Which header tells the backend the original request used HTTPS?
+A) X-Forwarded-Proto
+B) X-Real-IP
+C) Host
+D) Authorization
+Answer: A
+Why: it carries the scheme seen by the proxy.
+
+Q: Which IAM action is NOT needed for upload, download and delete of files?
+A) s3:PutObject
+B) s3:GetObject
+C) s3:DeleteBucket
+D) s3:DeleteObject
+Answer: C
+Why: the app never deletes the bucket itself.
+
+Q: What does location ^~ /api/ mean in nginx?
+A) Case-insensitive regex
+B) Prefix match that stops further regex matching
+C) Exact match only
+D) Deny all /api requests
+Answer: B
+Why: ^~ is a priority prefix match."
+,1,MODULE,"Drawbacks, Lessons Learned and Improvements",Honest weaknesses and how you would fix them,MUST,,1,,,
+,2,TOPIC,Security weaknesses and fixes,The top risks an interviewer may find in the code,MUST,FALSE,1,MARKDOWN,"# Security weaknesses and fixes
+
+**Analogy:** a house with a strong front door (JWT, BCrypt) but a spare key under the mat (hardcoded admin), an open back window (dynamic SQL) and a guest list taped to the door (tokens in logs).
+
+## Key facts
+
+| # | Weakness | Fix |
+|---|---|---|
+| 1 | Hardcoded super admin credentials in AuthController | Remove; bootstrap first admin from a hashed DB record |
+| 2 | SQL built from request columns/sort/table names | Whitelist identifiers; replace generic endpoints |
+| 3 | Generic PATCH /common updates any entity | Delete; specific DTO-based endpoints |
+| 4 | zid taken from the URL (IDOR across tenants) | zid claim in JWT, read server-side |
+| 5 | Security disabled in local/docker/aws profiles | Enable everywhere except tests |
+| 6 | Permission checks only on ProductService; fail-open on null role | @PreAuthorize on all services, fail closed |
+| 7 | Keys and env file committed to git | Rotate, untrack, Secrets Manager |
+| 8 | Token in localStorage; JWT logged by RequestLoggingFilter | HttpOnly cookie; mask headers |
+| 9 | Error handler returns ex.getMessage() to clients | Generic message + correlation id, details only in logs |
+| 10 | SSE subscribe by userId parameter | Use the authenticated principal |
+
+## Exam tips
+
+- Lead with ""I know where the weak spots are"", then give two concrete fixes; this shows maturity.
+- Map items to OWASP Top 10: A01 Broken Access Control (2, 3, 4, 6, 10), A03 Injection (2), A07 Identification and Authentication Failures (1), A02 Cryptographic Failures / secrets (7).
+
+## Solved problems
+
+### 1. Interviewer: ""What is the most serious problem in your code?""
+
+**Result:** ""The hardcoded super admin login and the generic dynamic SQL endpoints. Together they mean anyone who reads the code can log in, and any logged-in user can update arbitrary data. I would remove the backdoor first, then whitelist or remove the generic endpoints.""
+
+### 2. Rank by risk
+
+**Formula:**
+
+$$\text{risk} = \text{likelihood} \times \text{impact}$$
+
+| Issue | Likelihood (1-5) | Impact (1-5) | Risk |
+|---|---|---|---|
+| Hardcoded admin | 4 | 5 | 20 |
+| SQL injection via sortBy | 3 | 5 | 15 |
+| Token in localStorage | 2 | 4 | 8 |
+
+**Result:** fix the hardcoded admin (20) first, then injection (15).
+
+### 3. Fix the IDOR
+
+```java
+Long zid = jwt.getClaim(""zid"");              // from the verified token
+List<SalesHeader> list = salesService.findByZid(zid);
+```
+
+**Result:** the client no longer controls which tenant's data is read.
+
+### 4. Error message leak
+
+```java
+return ""An unexpected error occurred: "" + ex.getMessage();
+```
+
+**Result:** can expose SQL, table names or stack details. Return ""Unexpected error, reference 7f3a"", log the full exception with that reference.
+
+## Recall
+
+Q: Which OWASP category covers tenant data read by changing zid in the URL?
+A: A01 Broken Access Control (IDOR).
+
+Q: What is the first fix you would ship?
+A: Remove the hardcoded super admin credentials and rotate any exposed secrets.
+
+Q: How do you stop SQL injection through ORDER BY?
+A: Validate the sort field against a whitelist of column names.","Q: Likelihood 3 and impact 4 versus likelihood 5 and impact 2. Which is the higher risk?
+A) 3 x 4 = 12
+B) 5 x 2 = 10
+C) Equal
+D) Cannot compare
+Answer: A
+Why: 12 > 10.
+
+Q: Changing /api/sales/100 to /api/sales/200 shows another business's invoices. This is:
+A) CSRF
+B) XSS
+C) IDOR (broken access control)
+D) SQL injection
+Answer: C
+Why: the server trusts a client-supplied object id without an ownership check.
+
+Q: Which fix stops tokens appearing in log files?
+A) Longer JWT expiry
+B) Mask Authorization and Cookie headers before logging
+C) Use HS512
+D) Disable CORS
+Answer: B
+Why: the filter logs all headers, including Authorization.
+
+Q: Which item maps to OWASP A07 Identification and Authentication Failures?
+A) N+1 queries
+B) Duplicate index
+C) Large React components
+D) Hardcoded admin password in code
+Answer: D
+Why: built-in credentials are an authentication failure."
+,2,TOPIC,"Code quality, testing and scalability improvements","Fat controllers, low test coverage, dead code and scaling limits",MUST,FALSE,1,MARKDOWN,"# Code quality, testing and scalability improvements
+
+**Analogy:** the project is a house built room by room while living in it. It works, but some wiring is temporary, there is no inspection report (tests), and only one person knows where the pipes run.
+
+## Key facts
+
+| Area | Current state | Improvement |
+|---|---|---|
+| Tests | 1 test class (FileStorageTest) | Unit tests for services, Testcontainers for procedures, MockMvc for controllers |
+| Layering | Validation and saving logic in controllers | Move to @Transactional services |
+| DTOs | Many overlapping DTOs (TODO item 4) | Fewer, versioned request/response DTOs, MapStruct |
+| Dead code | SQL Server EXEC calls, unused next-auth, SearchUtils | Remove |
+| Logging | System.out.println, printStackTrace | SLF4J everywhere |
+| Validation | Manual checks | Bean Validation (@NotBlank, @PastOrPresent) + @Valid |
+| API docs | none | springdoc-openapi (Swagger UI) |
+| Scaling | In-memory cache and SSE | Redis cache/pub-sub, stateless instances |
+| Migrations | init.sql dump | Flyway |
+| CI/CD | none yet (planned in docs/Plan.md) | GitHub Actions: test, build, scan, push image |
+
+## Exam tips
+
+- Always pair a weakness with ""what I learned"" and ""what I would do next"".
+- Name the test pyramid: many unit tests, fewer integration tests, few end-to-end tests.
+
+## Solved problems
+
+### 1. Write a unit test for the duplicate-item rule
+
+```java
+@Test
+void rejectsDuplicateItems() {
+    var items = List.of(item(""P01""), item(""P01""));
+    var ex = assertThrows(IllegalArgumentException.class,
+        () -> salesService.validateDuplicateItems(items));
+    assertTrue(ex.getMessage().contains(""P01""));
+}
+```
+
+**Result:** possible only after moving the method from the controller to a service; that is a concrete argument for thin controllers.
+
+### 2. Testing a stored procedure
+
+```java
+@Testcontainers
+class SalesConfirmIT {
+    @Container static PostgreSQLContainer<?> db = new PostgreSQLContainer<>(""postgres:16-alpine"")
+        .withInitScript(""init.sql"");
+}
+```
+
+**Result:** a real PostgreSQL in Docker runs init.sql, then the test inserts an invoice, calls `CALL sales_confirm(...)` and asserts inventory rows and status.
+
+### 3. Bean Validation instead of manual checks
+
+```java
+public record SalesHeaderRequest(
+    @NotNull Integer zid,
+    @NotBlank(message = ""Store is mandatory."") String xwh,
+    @PastOrPresent(message = ""Future Date is not allowed!"") LocalDate xdate,
+    @NotEmpty List<@Valid SalesDetailItemRequest> items) {}
+```
+
+**Result:** `@Valid @RequestBody` triggers the checks and GlobalExceptionHandler already converts `MethodArgumentNotValidException` to 400. It also fixes the existing bug `getXwh().isEmpty() || getXwh().isEmpty()` (same check twice, and NPE when xwh is null).
+
+### 4. Test coverage arithmetic
+
+**Example:** 7,267 lines in services/controllers; tests cover the storage module, about 300 lines.
+
+$$\frac{300}{7267} \times 100 \approx 4.1\%$$
+
+**Result:** roughly 4% of service/controller code is tested; a realistic goal is 60-70% on services first.
+
+### 5. Horizontal scaling checklist
+
+**Result:** to run 2+ backend instances: (1) move Caffeine caches to Redis or accept per-node caches with short TTL, (2) move SSE fan-out to Redis pub/sub, (3) store uploads in S3 (done), (4) keep JWT stateless (done), (5) make numbering database-safe (counter row lock).
+
+## Recall
+
+Q: What would you test first?
+A: Service rules (validation, numbering) with unit tests and the confirm procedures with Testcontainers integration tests.
+
+Q: Which bug does the store validation contain?
+A: It checks getXwh().isEmpty() twice and throws NullPointerException when xwh is null.
+
+Q: What blocks running two backend instances today?
+A: In-memory cache and SSE emitters, and number generation without locking.","Q: 1,200 lines of a 6,000-line service layer are covered. Coverage?
+A) 12%
+B) 50%
+C) 20%
+D) 5%
+Answer: C
+Why: 1200 / 6000 = 0.2.
+
+Q: Which annotation rejects a future invoice date?
+A) @Future
+B) @NotBlank
+C) @Past only
+D) @PastOrPresent
+Answer: D
+Why: it allows today and past dates, rejects future ones.
+
+Q: In the test pyramid, which tests should be most numerous?
+A) Unit tests
+B) End-to-end UI tests
+C) Manual tests
+D) Load tests
+Answer: A
+Why: they are fast, cheap and isolate logic.
+
+Q: Which tool runs a real PostgreSQL in Docker for integration tests?
+A) Mockito
+B) Testcontainers
+C) H2 console
+D) JaCoCo
+Answer: B
+Why: Testcontainers starts disposable containers from tests."
+,2,TOPIC,Behavioural questions about the project,"Challenges, decisions, mistakes and what you learned since 2024",MUST,FALSE,1,MARKDOWN,"# Behavioural questions about the project
+
+**Analogy:** your project is your work diary. The interviewer wants the story behind the code: what went wrong, what you decided, and what you would do differently.
+
+## Key facts
+
+- Timeline from git: Dec 2024 start (Next.js + MUI receive page, routing, login); 2025 masters, sales, returns, payments, reports, licensing; 2026 Docker multi-stage, storage abstraction (disk/S3), AWS profile, nginx caching fix, confirm-button fix.
+- Recurring themes: moving from a SQL Server style design to PostgreSQL, generic code to avoid repetition, then pulling back where it became unsafe.
+
+## Exam tips
+
+- Use STAR: Situation, Task, Action, Result. Keep each answer 1-2 minutes.
+- Give numbers where you can (pages, tables, time saved), and own your mistakes.
+
+## Solved problems
+
+### 1. ""Tell me about a bug you fixed.""
+
+| STAR | Answer |
+|---|---|
+| Situation | Users clicked Confirm twice on slow networks; the same invoice could post stock twice. |
+| Task | Make confirmation safe. |
+| Action | Disabled the button while the request runs; the procedure skips already-confirmed invoices; next step is a row lock (SELECT ... FOR UPDATE). |
+| Result | Double posting from double clicks stopped; I learned UI fixes are not enough for concurrency. |
+
+**Result:** a STAR story that ends with a lesson about server-side guarantees.
+
+### 2. ""Tell me about a design decision you would change.""
+
+**Result:** ""The generic BaseController with dynamic SQL saved a lot of code early, but it exposed table and column names to the client. Today I would write explicit endpoints per use case with DTOs and keep generics only for safe, whitelisted reads.""
+
+### 3. ""Why stored procedures instead of Java for posting?""
+
+**Result:** ""Posting touches many rows in several tables and must be atomic. One CALL runs in one transaction close to the data. The trade-off is testability, which I would cover with Testcontainers.""
+
+### 4. ""What did you learn about deployment?""
+
+**Result:** ""Browser caching made users run old builds, so I first disabled caching in nginx. The right solution is cache-busting: cache hashed static assets for a year and keep HTML uncacheable. Also, Docker taught me that hardware-based licensing does not fit containers.""
+
+### 5. ""What would you build next?""
+
+**Result:** CI with GitHub Actions (test, build, scan, push), Flyway migrations, tenant id from the JWT, Redis for cache and notifications, then deployment on AWS (RDS, S3, ECS behind an ALB).
+
+## Recall
+
+Q: What does STAR stand for?
+A: Situation, Task, Action, Result.
+
+Q: One decision you would change?
+A: Replace the generic dynamic-SQL endpoints with explicit, validated endpoints.
+
+Q: What is your next technical step for the project?
+A: CI/CD with tests, Flyway migrations and secure multi-tenant access from JWT claims.","Q: In STAR, what does the ""A"" stand for?
+A) Action
+B) Analysis
+C) Answer
+D) Architecture
+Answer: A
+Why: Situation, Task, Action, Result.
+
+Q: A user double-clicks Confirm. Which server-side measure fully prevents double posting under concurrency?
+A) A spinner
+B) A longer JWT expiry
+C) Disabling the button
+D) Locking the header row before checking status
+Answer: D
+Why: only a database lock (or optimistic version check) serialises concurrent confirms.
+
+Q: Which caching setup gives instant updates after deploy while still caching?
+A) Cache everything for a year
+B) Cache nothing
+C) Cache hashed /_next/static files long, HTML with no-cache
+D) Cache only HTML
+Answer: C
+Why: new HTML points to new hashed file names.
+
+Q: The project started in December 2024. How many full years of work by December 2026?
+A) 1
+B) 2
+C) 3
+D) 4
+Answer: B
+Why: December 2024 to December 2026 is 2 years."

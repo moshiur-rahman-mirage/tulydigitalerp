@@ -1,7 +1,8 @@
 package com.moshiur.tulydigital;
 
 import com.moshiur.tulydigital.license.LicenseManager;
-import com.moshiur.tulydigital.config.properties.LicenseProperties;
+import com.moshiur.tulydigital.license.LicenseProperties;
+
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -12,7 +13,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
 import org.springframework.data.web.config.EnableSpringDataWebSupport;
 
 @SpringBootApplication(scanBasePackages = "com.moshiur.tulydigital")
-@ConfigurationPropertiesScan("com.moshiur.tulydigital.config.properties")
+@ConfigurationPropertiesScan
 @EnableSpringDataWebSupport(pageSerializationMode = EnableSpringDataWebSupport.PageSerializationMode.VIA_DTO)
 @EnableAspectJAutoProxy
 @EnableJpaAuditing

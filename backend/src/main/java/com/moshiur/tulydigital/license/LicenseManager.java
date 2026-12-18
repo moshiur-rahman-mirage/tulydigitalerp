@@ -1,6 +1,5 @@
 package com.moshiur.tulydigital.license;
 
-import com.moshiur.tulydigital.config.properties.LicenseProperties;
 import org.springframework.stereotype.Component;
 
 import java.io.File;

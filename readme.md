@@ -4,7 +4,7 @@ TulyDigital ERP is a full-stack ERP application with a Spring Boot API, a Next.j
 
 ## Project layout
 
-- `backend/`: Spring Boot application and Gradle build
+- `backend/`: Spring Boot application (modular monolith, see `backend/README.md`) and Gradle build
 - `frontend/`: Next.js application exported as static files
 - `postgres/init.sql`: database initialization script
 - `config/`: pgAdmin server configuration
