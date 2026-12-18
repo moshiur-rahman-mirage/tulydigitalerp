@@ -1,5 +1,22 @@
 package com.moshiur.tulydigital.sales.service;
 
+import java.util.Map;
+import java.util.Set;
+import java.util.HashSet;
+
+import com.moshiur.tulydigital.audit.service.ChangeLogService;
+import com.moshiur.tulydigital.masterdata.MasterDataLookup;
+import com.moshiur.tulydigital.masterdata.domain.Product;
+import com.moshiur.tulydigital.shared.security.CurrentUser;
+import com.moshiur.tulydigital.shared.exception.BusinessRuleException;
+import com.moshiur.tulydigital.shared.exception.NotFoundException;
+import com.moshiur.tulydigital.shared.dto.ConfirmTrnDto;
+import com.moshiur.tulydigital.sales.dto.SalesHeaderDto;
+import com.moshiur.tulydigital.sales.dto.SalesHeaderRequest;
+import com.moshiur.tulydigital.sales.dto.SalesDetailItemRequest;
+import org.springframework.transaction.annotation.Transactional;
+import java.math.BigDecimal;
+
 import com.moshiur.tulydigital.shared.exception.DatabaseErrors;
 
 import com.moshiur.tulydigital.shared.service.CommonServiceImpl;
@@ -43,10 +60,17 @@ public class SalesService extends CommonServiceImpl<SalesHeader, SalesHeaderId> 
 
     private final SalesDetailRepository detailRepository;
 
-    public SalesService(SalesRepository headerRepository, SalesDetailRepository detailRepository, JdbcTemplate jdbcTemplate) {
+    private final MasterDataLookup masterData;
+
+    private final ChangeLogService changeLogService;
+
+    public SalesService(SalesRepository headerRepository, SalesDetailRepository detailRepository, JdbcTemplate jdbcTemplate,
+                        MasterDataLookup masterData, ChangeLogService changeLogService) {
         this.headerRepository = headerRepository;
         this.detailRepository = detailRepository;
         this.jdbcTemplate = jdbcTemplate;
+        this.masterData = masterData;
+        this.changeLogService = changeLogService;
     }
 
     @Override
@@ -224,5 +248,195 @@ public class SalesService extends CommonServiceImpl<SalesHeader, SalesHeaderId> 
     }
 
 
+    // ---------------------------------------------------------------- invoice create / update / read / confirm
 
+    /** Creates a sales invoice ("Sales") or sales return; returns the generated INV-/SLR- number. */
+    @Transactional
+    public String createInvoice(SalesHeaderRequest request) {
+        validateHeader(request);
+        validateDuplicateItems(request.getItems());
+        validateItemsExistInProductMaster(request.getItems(), request.getZid());
+
+        String prefix = request.getXtype().equals("Sales") ? "INV-" : "SLR-";
+        String invoiceNumber = generateTransactionNumber("salesheader", "xinvoicenumber", prefix, 6);
+
+        validateCustomerExists(request.getZid(), request.getXcus());
+        SalesHeader header = new SalesHeader();
+        header.setXstatussales("Open");
+        header.setXref(request.getXref());
+        header.setXnote(request.getXnote());
+        header.setXwh(request.getXwh());
+        header.setZid(request.getZid());
+        header.setXinvoicenumber(invoiceNumber);
+        header.setXcus(request.getXcus());
+        header.setXdate(request.getXdate());
+        header.setXtype(request.getXtype());
+        headerRepository.save(header);
+        changeLogService.logChanges(CurrentUser.username(), "salesheader", invoiceNumber, null, null, header);
+
+        int rowNumber = 1;
+        for (SalesDetailItemRequest item : request.getItems()) {
+            SalesDetail detail = new SalesDetail();
+            detail.setXinvoicenumber(invoiceNumber);
+            detail.setZid(header.getZid());
+            detail.setXrow(rowNumber++);
+            detail.setXitem(item.getXitem());
+            detail.setXsize(item.getXsize());
+            detail.setXqty(item.getXqty());
+            detail.setXrate(item.getXrate());
+            detail.setXlineamt(item.getXqty().multiply(item.getXrate()));
+            detailRepository.save(detail);
+            changeLogService.logChanges(CurrentUser.username(), "salesdetail", invoiceNumber, rowNumber + "", null, detail);
+        }
+        return invoiceNumber;
+    }
+
+    /** Updates an invoice's header and lines: changed lines are updated, new ones added, missing ones deleted. */
+    @Transactional
+    public String updateInvoice(SalesHeaderRequest request) {
+        String invoiceNumber = request.getXinvoicenumber();
+        validateHeader(request);
+        if (invoiceNumber == null || invoiceNumber.isEmpty()) {
+            throw new BusinessRuleException("Invoice number is required for update.");
+        }
+        validateDuplicateItems(request.getItems());
+        validateItemsExistInProductMaster(request.getItems(), request.getZid());
+
+        SalesHeader existingHeader = headerRepository.findByZidAndXinvoicenumber(request.getZid(), invoiceNumber);
+        if (existingHeader == null) {
+            throw new BusinessRuleException("Sales invoice not found.");
+        }
+        changeLogService.logChanges(CurrentUser.username(), "salesheader", invoiceNumber, null, existingHeader, request);
+
+        validateCustomerExists(request.getZid(), request.getXcus());
+        existingHeader.setXref(request.getXref());
+        existingHeader.setXnote(request.getXnote());
+        existingHeader.setXwh(request.getXwh());
+        existingHeader.setXcus(request.getXcus());
+        existingHeader.setXdate(request.getXdate());
+        headerRepository.save(existingHeader);
+
+        List<SalesDetail> existingDetails = detailRepository.findByZidAndXinvoicenumber(request.getZid(), invoiceNumber);
+        Map<String, SalesDetail> existingDetailMap = existingDetails.stream()
+                .collect(Collectors.toMap(SalesDetail::getXitem, detail -> detail));
+        int maxRowNumber = existingDetails.stream().mapToInt(SalesDetail::getXrow).max().orElse(0);
+        Set<String> requestItems = request.getItems().stream()
+                .map(SalesDetailItemRequest::getXitem)
+                .collect(Collectors.toSet());
+
+        Integer zid = existingHeader.getZid();
+        for (SalesDetailItemRequest item : request.getItems()) {
+            SalesDetail detail = existingDetailMap.get(item.getXitem());
+            if (detail != null) {
+                detail.setXqty(item.getXqty());
+                detail.setXrate(item.getXrate());
+                detail.setXsize(item.getXsize());
+                detail.setXlineamt(item.getXqty().multiply(item.getXrate()));
+                detailRepository.save(detail);
+                changeLogService.logChanges(CurrentUser.username(), "salesdetail", invoiceNumber, detail.getXrow() + "", detail, item);
+            } else {
+                int rowNumber = ++maxRowNumber;
+                SalesDetail newDetail = new SalesDetail();
+                newDetail.setXinvoicenumber(invoiceNumber);
+                newDetail.setZid(zid);
+                newDetail.setXrow(rowNumber);
+                newDetail.setXitem(item.getXitem());
+                newDetail.setXqty(item.getXqty());
+                newDetail.setXrate(item.getXrate());
+                newDetail.setXlineamt(item.getXqty().multiply(item.getXrate()));
+                detailRepository.save(newDetail);
+                changeLogService.logChanges(CurrentUser.username(), "salesdetail", invoiceNumber, rowNumber + "", null, newDetail);
+            }
+        }
+
+        for (SalesDetail existingDetail : existingDetails) {
+            if (!requestItems.contains(existingDetail.getXitem())) {
+                detailRepository.delete(existingDetail);
+                changeLogService.logChanges(CurrentUser.username(), "salesdetail", existingDetail.getXinvoicenumber(),
+                        existingDetail.getXrow() + "", existingDetail, null);
+            }
+        }
+        return invoiceNumber;
+    }
+
+    /** An invoice with its lines and customer details, for the edit and print screens. */
+    public HeaderResponse getInvoice(int zid, String inv) {
+        SalesHeaderDto dto = headerRepository.findHeaderWithCustomerName(zid, inv);
+        if (dto == null) {
+            throw new NotFoundException("Invoice not found with number: " + inv);
+        }
+        SalesHeader header = dto.getHeader();
+
+        List<DetailResponse> detailResponses = detailRepository.findDetailsWithInvoice(zid, inv).stream()
+                .map(row -> {
+                    SalesDetail detail = (SalesDetail) row[0];
+                    Product item = (Product) row[1];
+                    DetailResponse detailResponse = new DetailResponse();
+                    detailResponse.setXitem(detail.getXitem());
+                    detailResponse.setXqty(detail.getXqty());
+                    detailResponse.setXdesc(item.getXdesc());
+                    detailResponse.setXrate(detail.getXrate());
+                    detailResponse.setXlineamt(detail.getXlineamt());
+                    return detailResponse;
+                })
+                .collect(Collectors.toList());
+
+        HeaderResponse response = new HeaderResponse();
+        response.setXinvoicenumber(header.getXinvoicenumber());
+        response.setXref(header.getXref());
+        response.setXcus(dto.getXcus());
+        response.setXorg(dto.getCustomerName());
+        response.setCusphone(dto.getXphone());
+        response.setAddress(dto.getXmadd());
+        response.setXnote(header.getXnote());
+        response.setXwh(header.getXwh());
+        response.setZid(header.getZid());
+        response.setXcus(header.getXcus());
+        response.setXdate(header.getXdate());
+        response.setDetails(detailResponses);
+        return response;
+    }
+
+    /** Records the confirmation in the change log, then confirms through the {@code sales_confirm} procedure. */
+    public HeaderRequest confirmInvoice(ConfirmTrnDto confirmTrn) {
+        changeLogService.logChanges(CurrentUser.username(), "salesheader", confirmTrn.getXgrnnum(), null, null, confirmTrn);
+        return confirm(confirmTrn.getZid(), confirmTrn.getZemail(), confirmTrn.getXgrnnum(),
+                confirmTrn.getXdate(), confirmTrn.getXwh(), confirmTrn.getLen());
+    }
+
+    private static void validateHeader(SalesHeaderRequest request) {
+        if (request.getXwh().isEmpty()) {
+            throw new BusinessRuleException("Store is mandatory.");
+        } else if (request.getXdate().isAfter(LocalDate.now())) {
+            throw new BusinessRuleException("Future Date is not allowed!");
+        } else if (request.getXcus().isEmpty()) {
+            throw new BusinessRuleException("Please select customer to create invoice.");
+        }
+    }
+
+    private static void validateDuplicateItems(List<SalesDetailItemRequest> items) {
+        Set<String> itemSet = new HashSet<>();
+        for (SalesDetailItemRequest item : items) {
+            if (!itemSet.add(item.getXitem())) {
+                throw new BusinessRuleException("Item " + item.getXitem() + " is duplicated in the sales request.");
+            }
+        }
+    }
+
+    private void validateItemsExistInProductMaster(List<SalesDetailItemRequest> items, Integer zid) {
+        for (SalesDetailItemRequest item : items) {
+            if (!masterData.productExists(zid, item.getXitem())) {
+                throw new BusinessRuleException("Item " + item.getXitem() + " does not exist in the product master.");
+            }
+            if (item.getXqty().compareTo(BigDecimal.ZERO) <= 0) {
+                throw new BusinessRuleException("Item quantity cannot be less than or equal to 0.");
+            }
+        }
+    }
+
+    private void validateCustomerExists(Integer zid, String xcus) {
+        if (!masterData.customerExists(zid, xcus)) {
+            throw new BusinessRuleException("Customer " + xcus + " does not exist in the customer master.");
+        }
+    }
 }

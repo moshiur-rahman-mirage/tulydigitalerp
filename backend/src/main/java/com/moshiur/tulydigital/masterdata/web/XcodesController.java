@@ -1,12 +1,9 @@
 package com.moshiur.tulydigital.masterdata.web;
 
-import com.moshiur.tulydigital.audit.service.ChangeLogService;
 import com.moshiur.tulydigital.masterdata.domain.Codes;
-import com.moshiur.tulydigital.masterdata.domain.CodesId;
 import com.moshiur.tulydigital.masterdata.service.CodesService;
+import com.moshiur.tulydigital.shared.exception.BusinessRuleException;
 
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,89 +15,34 @@ public class XcodesController {
 
     private final CodesService service;
 
-
-    private final ChangeLogService changeLogService;
-
-    public XcodesController(CodesService service, ChangeLogService changeLogService) {
+    public XcodesController(CodesService service) {
         this.service = service;
-        this.changeLogService = changeLogService;
     }
 
+    /** Validation errors are returned as plain text, as this endpoint always has. */
     @PostMapping
-    @CacheEvict(value = "codes", allEntries = true)
     public ResponseEntity<?> createXcodes(@RequestBody Codes codes) {
-        if (service.existsByZidAndXtypeAndXcode(codes.getZid(), codes.getXtype(), codes.getXcode())) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("Validation failed: A code with the same type already exists.");
+        try {
+            return ResponseEntity.ok(service.createCode(codes));
+        } catch (BusinessRuleException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
         }
-
-        if (codes.getXcode()=="") {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("Validation failed: Blank name is not accepted.");
-        }
-        Codes savedCodes = service.save(codes);
-
-        changeLogService.logChanges(
-                "current_user", // Replace with actual user ID
-                "codes",
-                codes.getXtype(),
-                codes.getXcode(), // Row number for detail
-                null, // Old data is null for POST
-                codes
-        );
-
-
-        return ResponseEntity.ok(savedCodes);
     }
 
     @PatchMapping
-    public ResponseEntity<?> updateXcodes(
+    public ResponseEntity<Codes> updateXcodes(
             @RequestParam Integer zid,
             @RequestParam String xtype,
             @RequestParam String xcode,
             @RequestBody Codes updatedCodes) {
-
-        CodesId id = new CodesId(zid, xtype, xcode);
-        return service.findById(id)
-                .map(existingCodes -> {
-                    // Ensure zid, xtype, and xcode remain unchanged
-                    updatedCodes.setZid(zid);
-                    updatedCodes.setXtype(xtype);
-                    updatedCodes.setXcode(xcode);
-
-
-                    changeLogService.logChanges(
-                            "current_user", // Replace with actual user ID
-                            "xcodes",
-                            updatedCodes.getXtype(),
-                            updatedCodes.getXcode(), // Row number for detail
-                            null, // Old data is null for POST
-                            updatedCodes
-                    );
-
-                    // Update the entity
-                    return ResponseEntity.ok(service.save(updatedCodes));
-                })
+        return service.updateCode(zid, xtype, xcode, updatedCodes)
+                .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
-
     @DeleteMapping
-    @CacheEvict(value = "codes", allEntries = true)
-    public ResponseEntity<Void> deleteXcodes(
-            @RequestBody Codes codes) {
-            int zid= codes.getZid();
-            String xtype= codes.getXtype();
-            String xcode= codes.getXcode();
-
-        CodesId id = new CodesId(zid, xtype, xcode);
-
-        if (service.findById(id).isPresent()) {
-            service.deleteById(id);
-            return ResponseEntity.noContent().build();
-        } else {
-            return ResponseEntity.notFound().build();
-        }
+    public ResponseEntity<Void> deleteXcodes(@RequestBody Codes codes) {
+        return service.deleteCode(codes) ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
     }
 
     @GetMapping("/search")
@@ -115,29 +57,17 @@ public class XcodesController {
     public List<Codes> search(
             @RequestParam("zid") int zid,
             @RequestParam("xtype") String xtype,
-            @RequestParam("searchText") String searchText
-    ) {
-        return service.searchByText(zid,xtype, searchText);
-
+            @RequestParam("searchText") String searchText) {
+        return service.searchByText(zid, xtype, searchText);
     }
-
 
     @GetMapping("/dropdownlist")
-    public List<Codes> findByXtype(
-            @RequestParam("xtype") String xtype
-    ) {
+    public List<Codes> findByXtype(@RequestParam("xtype") String xtype) {
         return service.findByXtype(xtype);
-
     }
-
 
     @GetMapping("/active")
-    public List<Codes> findActiveXcodesByZidAndXtype(
-            @RequestParam("zid") int zid,
-            @RequestParam("xtype") String xtype
-    ) {
-        return service.findActiveXcodesByZidAndXtype(zid,xtype);
-
+    public List<Codes> findActiveXcodesByZidAndXtype(@RequestParam("zid") int zid, @RequestParam("xtype") String xtype) {
+        return service.findActiveXcodesByZidAndXtype(zid, xtype);
     }
 }
-

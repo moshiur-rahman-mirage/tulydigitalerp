@@ -27,6 +27,11 @@ Rules:
   `audit` exposes `ChangeLogService`. `shared` is an open module.
 - Modules must not form dependency cycles, and `shared` depends on no other module.
 - Use constructor injection, so dependencies between modules are visible.
+- Controllers (`web`) only translate HTTP: read parameters, call one service
+  method, wrap the result. Validation, persistence, number generation and
+  change logging live in services; a rule failure is a `BusinessRuleException`
+  (HTTP 400). `LayeringTests` enforces that `web` code never touches
+  repositories, `JdbcTemplate`/`EntityManager` or `ChangeLogService.logChanges`.
 
 `ModularityTests` checks these rules with Spring Modulith and fails the build
 on a violation. It also writes module diagrams to `build/spring-modulith-docs`:

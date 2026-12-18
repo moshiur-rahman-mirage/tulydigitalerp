@@ -1,5 +1,11 @@
 package com.moshiur.tulydigital.identity.service;
 
+import com.moshiur.tulydigital.audit.service.ChangeLogService;
+import com.moshiur.tulydigital.shared.exception.BusinessRuleException;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.HashMap;
+import java.util.Map;
+
 import com.moshiur.tulydigital.shared.service.CommonServiceImpl;
 import com.moshiur.tulydigital.identity.domain.User;
 import com.moshiur.tulydigital.identity.repository.UserRepository;
@@ -9,7 +15,6 @@ import com.moshiur.tulydigital.identity.dto.XusersDTO;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -29,14 +34,16 @@ public class UsersService extends CommonServiceImpl<User, UsersId>{
 
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
-    @Autowired
     private final UserRepository repository;
     @PersistenceContext
     private EntityManager entityManager;
 
-    public UsersService(NamedParameterJdbcTemplate jdbcTemplate,
-                        UserRepository repository) { super(jdbcTemplate);
+    private final ChangeLogService changeLogService;
+
+    public UsersService(NamedParameterJdbcTemplate jdbcTemplate, UserRepository repository, ChangeLogService changeLogService) {
+        super(jdbcTemplate);
         this.repository = repository;
+        this.changeLogService = changeLogService;
     }
 
     public boolean existsByZidAndZemailAndXstaff(Integer zid, String zemail, String xstaff) {
@@ -160,5 +167,105 @@ public class UsersService extends CommonServiceImpl<User, UsersId>{
     }
 
 
+    // ---------------------------------------------------------------- account management
 
+    /**
+     * Creates the user, or updates the active user with the same email. A plain-text password is
+     * BCrypt-encoded; an already encoded one is kept.
+     */
+    @Transactional
+    public User upsertUser(User user) {
+        if (user.getXpassword() == null || user.getXpassword().isBlank()) {
+            throw new BusinessRuleException("Validation failed: Password cannot be blank.");
+        } else if (user.getXpassword().length() < 4) {
+            throw new BusinessRuleException("Validation failed: Password must be at least 4 characters long.");
+        } else if (user.getZemail() == null || user.getZemail().isBlank()) {
+            throw new BusinessRuleException("Validation failed: Email cannot be blank.");
+        }
+
+        if (!isBcryptEncoded(user.getXpassword())) {
+            user.setXpassword(passwordEncoder.encode(user.getXpassword()));
+        }
+
+        User existingUser = repository.findByZemailAndZactive(user.getZemail(), "1");
+        if (existingUser != null) {
+            changeLogService.logChanges("current_user", "users", user.getZemail(), null, existingUser, user);
+            user.setZid(existingUser.getZid());
+            user.setZemail(existingUser.getZemail());
+            return repository.save(user);
+        }
+        User savedUser = repository.save(user);
+        changeLogService.logChanges("current_user", "users", savedUser.getZemail(), null, null, savedUser);
+        return savedUser;
+    }
+
+    /** Replaces a user's details; the key (zid, email) cannot change. Empty when the user does not exist. */
+    @Transactional
+    public Optional<User> updateUser(int zid, String zemail, User updatedUser) {
+        if (updatedUser.getXstaff() == null || updatedUser.getXstaff().isBlank()) {
+            throw new BusinessRuleException("Validation failed: 'User Position' field is required.");
+        }
+        return repository.findById(new UsersId(zid, zemail)).map(existing -> {
+            changeLogService.logChanges("current_user", "users", zemail, null, existing, updatedUser);
+            updatedUser.setZid(existing.getZid());
+            updatedUser.setZemail(existing.getZemail());
+            return repository.save(updatedUser);
+        });
+    }
+
+    /** Changes a password after checking the old one. Empty when the user does not exist. */
+    @Transactional
+    public Optional<User> changePassword(XusersDTO request) {
+        if (request.getXpasswordold() == null || request.getXpasswordold().isBlank()) {
+            throw new BusinessRuleException("Old password is required.");
+        }
+        if (request.getXpasswordnew() == null || request.getXpasswordnew().isBlank()) {
+            throw new BusinessRuleException("New password is required.");
+        }
+        if (request.getXpasswordconfirm() == null || request.getXpasswordconfirm().isBlank()) {
+            throw new BusinessRuleException("Password confirmation is required.");
+        }
+        if (!request.getXpasswordnew().equals(request.getXpasswordconfirm())) {
+            throw new BusinessRuleException("New password and confirmation do not match.");
+        }
+        Optional<User> user = repository.findById(new UsersId(request.getZid(), request.getZemail()));
+        if (user.isPresent() && !passwordEncoder.matches(request.getXpasswordold(), user.get().getXpassword())) {
+            throw new BusinessRuleException("Wrong Old Password.");
+        }
+        return user.map(existing -> {
+            existing.setXpassword(passwordEncoder.encode(request.getXpasswordnew()));
+            return repository.save(existing);
+        });
+    }
+
+    /** Deletes a user; false when it does not exist. */
+    @Transactional
+    public boolean deleteUser(int zid, String zemail) {
+        UsersId id = new UsersId(zid, zemail);
+        Optional<User> existing = repository.findById(id);
+        if (existing.isEmpty()) {
+            return false;
+        }
+        changeLogService.logChanges("current_user", "xusers", zemail, null, existing.get(), null);
+        repository.deleteById(id);
+        return true;
+    }
+
+    /** Login details for the legacy {@code /api/users/login} endpoint, or empty when the credentials are wrong. */
+    public Optional<Map<String, Object>> legacyLogin(String zemail, String xpassword) {
+        if (!validateUser(zemail, xpassword)) {
+            return Optional.empty();
+        }
+        User user = findByZemail(zemail);
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", "Login successful!");
+        response.put("zid", user.getZid());
+        response.put("xwh", user.getXwh());
+        response.put("xroles", user.getRoleid());
+        return Optional.of(response);
+    }
+
+    private static boolean isBcryptEncoded(String password) {
+        return password != null && (password.startsWith("$2a$") || password.startsWith("$2b$") || password.startsWith("$2y$"));
+    }
 }

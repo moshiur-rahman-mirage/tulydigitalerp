@@ -1,17 +1,17 @@
 package com.moshiur.tulydigital.finance.service;
 
+import com.moshiur.tulydigital.shared.exception.BusinessRuleException;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.moshiur.tulydigital.shared.exception.NotFoundException;
 import com.moshiur.tulydigital.shared.exception.DatabaseErrors;
 import com.moshiur.tulydigital.shared.exception.ReturnConfirmationException;
 import org.springframework.dao.DataAccessException;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import com.moshiur.tulydigital.finance.domain.Adjustment;
 import com.moshiur.tulydigital.finance.domain.AdjustmentId;
 import com.moshiur.tulydigital.finance.repository.AdjustmentRepository;
-import com.moshiur.tulydigital.shared.web.ApiResponse;
 import com.moshiur.tulydigital.audit.service.ChangeLogService;
 import com.moshiur.tulydigital.shared.service.CommonServiceImpl;
 import com.moshiur.tulydigital.shared.dto.HeaderRequest;
@@ -26,14 +26,11 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.BeanPropertyRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.RequestBody;
 
 import java.math.BigDecimal;
 
@@ -44,7 +41,6 @@ import java.util.stream.Collectors;
 @Service
 public class AdjustmentService extends CommonServiceImpl<Adjustment, AdjustmentId> {
 
-    private static final Logger log = LoggerFactory.getLogger(AdjustmentService.class);
 
     private final AdjustmentRepository repository;
 
@@ -164,32 +160,18 @@ public class AdjustmentService extends CommonServiceImpl<Adjustment, AdjustmentI
         }
     }
 
-    public ResponseEntity<?> createAdjustment(PayAndReceieveBalanceDto dto){
-        ResponseEntity<?> validationResponse = validateAdjustmentRequest(dto);
-        if (validationResponse != null) {
-            return validationResponse;
-        }
+    /** Creates a supplier (SADJ) or customer (CADJ) adjustment; returns the generated number. */
+    @Transactional
+    public String createAdjustment(PayAndReceieveBalanceDto dto) {
+        validateAdjustmentRequest(dto);
 
-        // Generate a unique transaction number
         String prefix = dto.getXtype().equals("Supplier") ? "SADJ" : "CADJ";
         String generatedKey = generateTransactionNumberWithYear("adjustment", "xtrnnumber", prefix, 6, true);
 
-        // Create and save the Adjustment
         Adjustment adjustment = createAdjustmentFromDto(dto, generatedKey);
         repository.save(adjustment);
-
-        // Log the creation of the Adjustment
-        changeLogService.logChanges(
-                "current_user", // Replace with actual user ID
-                "adjustment",
-                generatedKey,
-                null, // No row for header
-                null, // Old data is null for POST
-                adjustment
-        );
-
-        ApiResponse response = new ApiResponse(generatedKey, "Adjustment created successfully!");
-        return new ResponseEntity<>(response, HttpStatus.CREATED);
+        changeLogService.logChanges("current_user", "adjustment", generatedKey, null, null, adjustment);
+        return generatedKey;
     }
 
 
@@ -212,59 +194,30 @@ public class AdjustmentService extends CommonServiceImpl<Adjustment, AdjustmentI
     }
 
 
-    /**
-     * Validates the Adjustment request.
-     *
-     * @param dto The request containing Adjustment details.
-     * @return ResponseEntity with an error message if validation fails, otherwise null.
-     */
-    private ResponseEntity<?> validateAdjustmentRequest(PayAndReceieveBalanceDto dto) {
+    private static void validateAdjustmentRequest(PayAndReceieveBalanceDto dto) {
         if (dto.getXlineamt() == null || dto.getXlineamt().compareTo(BigDecimal.ZERO) < 0) {
-            return ResponseEntity.badRequest().body(new ApiResponse(dto.getXtrnnumber(), "Please enter a valid amount!"));
+            throw new BusinessRuleException("Please enter a valid amount!", dto.getXtrnnumber());
         }
         if (dto.getXcus() == null || dto.getXcus().isEmpty()) {
-            return ResponseEntity.badRequest().body(new ApiResponse(dto.getXtrnnumber(),"Please select a party!"));
+            throw new BusinessRuleException("Please select a party!", dto.getXtrnnumber());
         }
-        return null;
     }
 
-    public ResponseEntity<?> updateAdjustment(@RequestBody PayAndReceieveBalanceDto dto) {
+    /** Updates an adjustment; returns its number. */
+    @Transactional
+    public String updateAdjustment(PayAndReceieveBalanceDto dto) {
         String xtrnnumber = dto.getXtrnnumber();
-        try {
-            // Validate the request
-            ResponseEntity<?> validationResponse = validateAdjustmentRequest(dto);
-            if (validationResponse != null) {
-                return validationResponse;
-            }
+        validateAdjustmentRequest(dto);
 
-            // Retrieve the existing Adjustment
-
-            Adjustment existingAdjustment = repository.findByZidAndXtrnnumber(dto.getZid(), xtrnnumber);
-            if (existingAdjustment == null) {
-                return ResponseEntity.badRequest().body(new ApiResponse(dto.getXtrnnumber(),"Transaction number: " + xtrnnumber + " Not found!"));
-            }
-
-            // Log the old data before updating
-            changeLogService.logChanges(
-                    "current_user", // Replace with actual user ID
-                    "adjustment",
-                    xtrnnumber,
-                    null, // No row for header
-                    existingAdjustment, // Old data
-                    dto // New data
-            );
-
-            // Update the Adjustment fields
-            updateAdjustmentFromDto(existingAdjustment, dto);
-            repository.save(existingAdjustment);
-
-            // Return success response
-           ApiResponse response = new ApiResponse(xtrnnumber, "Adjustment updated successfully!");
-            return ResponseEntity.ok(response);
-        } catch (Exception e) {
-            log.error("Failed to update adjustment {}", xtrnnumber, e);
-            return ResponseEntity.internalServerError().body(new ApiResponse(xtrnnumber,"An error occurred while updating Adjustment."));
+        Adjustment existingAdjustment = repository.findByZidAndXtrnnumber(dto.getZid(), xtrnnumber);
+        if (existingAdjustment == null) {
+            throw new BusinessRuleException("Transaction number: " + xtrnnumber + " Not found!", xtrnnumber);
         }
+        changeLogService.logChanges("current_user", "adjustment", xtrnnumber, null, existingAdjustment, dto);
+
+        updateAdjustmentFromDto(existingAdjustment, dto);
+        repository.save(existingAdjustment);
+        return xtrnnumber;
     }
 
     /**
@@ -331,5 +284,23 @@ public class AdjustmentService extends CommonServiceImpl<Adjustment, AdjustmentI
         return response;
     }
 
-}
 
+    public HeaderResponse getAdjustment(int zid, String xtrnnumber) {
+        Adjustment adjustment = repository.findByZidAndXtrnnumber(zid, xtrnnumber);
+        if (adjustment == null) {
+            throw new NotFoundException("No record found for zid: " + zid + " and adjustment: " + xtrnnumber);
+        }
+        HeaderResponse response = new HeaderResponse();
+        response.setXinvoicenumber(adjustment.getXtrnnumber());
+        response.setXref(adjustment.getXref());
+        response.setXcus(adjustment.getXcus());
+        response.setXlineamt(adjustment.getXlineamt());
+        response.setXorg(adjustment.getXcus());
+        response.setXadjtype(adjustment.getXadjtype());
+        response.setXnote(adjustment.getXnote());
+        response.setXwh(adjustment.getXwh());
+        response.setZid(adjustment.getZid());
+        response.setXdate(adjustment.getXdate());
+        return response;
+    }
+}

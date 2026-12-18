@@ -1,5 +1,11 @@
 package com.moshiur.tulydigital.finance.service;
 
+import com.moshiur.tulydigital.audit.service.ChangeLogService;
+import com.moshiur.tulydigital.shared.exception.BusinessRuleException;
+import com.moshiur.tulydigital.shared.dto.ConfirmTrnDto;
+import org.springframework.transaction.annotation.Transactional;
+import java.math.BigDecimal;
+
 import com.moshiur.tulydigital.shared.exception.NotFoundException;
 import com.moshiur.tulydigital.shared.exception.DatabaseErrors;
 
@@ -47,8 +53,11 @@ public class PaymentAndCollectionService extends CommonServiceImpl<PaymentAndCol
 
     private final JdbcTemplate jdbcTemplate;
 
-    public PaymentAndCollectionService(JdbcTemplate jdbcTemplate) {
+    private final ChangeLogService changeLogService;
+
+    public PaymentAndCollectionService(JdbcTemplate jdbcTemplate, ChangeLogService changeLogService) {
         this.jdbcTemplate = jdbcTemplate;
+        this.changeLogService = changeLogService;
     }
 
     @Override
@@ -227,4 +236,98 @@ public class PaymentAndCollectionService extends CommonServiceImpl<PaymentAndCol
         return response;
     }
 
+
+    // ---------------------------------------------------------------- payment / collection create / update / read / confirm
+
+    /** Creates a supplier payment (PM--) or customer collection (COL-); returns the generated number. */
+    @Transactional
+    public String createPaymentOrCollection(PayAndReceieveBalanceDto dto) {
+        String prefix = "";
+        if (dto.getXtype().equals("Payment")) {
+            prefix = "PM--";
+        } else if (dto.getXtype().equals("Collection")) {
+            prefix = "COL-";
+        }
+        requireValidAmount(dto);
+
+        String generatedKey = generateTransactionNumberWithYear("paymentandcollection", "xtrnnumber", prefix, 6, true);
+
+        PaymentAndCollection collection = new PaymentAndCollection();
+        collection.setZid(dto.getZid());
+        collection.setXtrnnumber(generatedKey);
+        collection.setXcus(dto.getXcus());
+        collection.setXwh(dto.getXwh());
+        collection.setXlineamt(dto.getXlineamt());
+        collection.setXdate(dto.getXdate());
+        collection.setXstatus("Open");
+        collection.setXstatusap("Open");
+        collection.setXnote(dto.getXnote());
+        collection.setXref(dto.getXref());
+        collection.setXtype(dto.getXtype());
+        repository.save(collection);
+        changeLogService.logChanges("current_user", "paymentandcollection", generatedKey, null, null, collection);
+        return generatedKey;
+    }
+
+    /** Updates a payment or collection, keeping its current statuses; returns its number. */
+    @Transactional
+    public String updatePaymentOrCollection(PayAndReceieveBalanceDto dto) {
+        String xtrnnumber = dto.getXtrnnumber();
+        if (xtrnnumber == null || xtrnnumber.isEmpty()) {
+            throw new BusinessRuleException("Transaction number is required for update.", xtrnnumber);
+        }
+        PaymentAndCollection existingPayment = repository.findByZidAndXtrnnumber(dto.getZid(), xtrnnumber);
+        if (existingPayment == null) {
+            throw new BusinessRuleException("Transaction number: " + xtrnnumber + " Not found!", xtrnnumber);
+        }
+        requireValidAmount(dto);
+
+        PaymentAndCollection updatedPayment = new PaymentAndCollection();
+        updatedPayment.setZid(dto.getZid());
+        updatedPayment.setXtrnnumber(dto.getXtrnnumber());
+        updatedPayment.setXcus(dto.getXcus());
+        updatedPayment.setXwh(dto.getXwh());
+        updatedPayment.setXlineamt(dto.getXlineamt());
+        updatedPayment.setXdate(dto.getXdate());
+        updatedPayment.setXstatus(existingPayment.getXstatus());
+        updatedPayment.setXstatusap(existingPayment.getXstatusap());
+        updatedPayment.setXnote(dto.getXnote());
+        updatedPayment.setXref(dto.getXref());
+        updatedPayment.setXtype(dto.getXtype());
+
+        changeLogService.logChanges("current_user", "paymentandcollection", xtrnnumber, null, existingPayment, updatedPayment);
+        repository.save(updatedPayment);
+        return xtrnnumber;
+    }
+
+    public HeaderResponse getPaymentOrCollection(int zid, String xtrnnumber) {
+        PaymentAndCollection paymentAndCollection = repository.findByZidAndXtrnnumber(zid, xtrnnumber);
+        if (paymentAndCollection == null) {
+            throw new NotFoundException("No record found for zid: " + zid + " and collection: " + xtrnnumber);
+        }
+        HeaderResponse response = new HeaderResponse();
+        response.setXinvoicenumber(paymentAndCollection.getXtrnnumber());
+        response.setXref(paymentAndCollection.getXref());
+        response.setXcus(paymentAndCollection.getXcus());
+        response.setXlineamt(paymentAndCollection.getXlineamt());
+        response.setXorg(paymentAndCollection.getXcus());
+        response.setXnote(paymentAndCollection.getXnote());
+        response.setXwh(paymentAndCollection.getXwh());
+        response.setZid(paymentAndCollection.getZid());
+        response.setXdate(paymentAndCollection.getXdate());
+        return response;
+    }
+
+    /** Records the confirmation in the change log, then confirms through the {@code payment_collection_confirm} procedure. */
+    public HeaderRequest confirm(ConfirmTrnDto confirmTrn) {
+        changeLogService.logChanges("current_user", "paymentandcollection", confirmTrn.getXtrnxnum(), null, null, confirmTrn);
+        return confirm(confirmTrn.getZid(), confirmTrn.getZemail(), confirmTrn.getXtrnxnum(),
+                confirmTrn.getXdate(), confirmTrn.getXwh(), confirmTrn.getLen());
+    }
+
+    private static void requireValidAmount(PayAndReceieveBalanceDto dto) {
+        if (dto.getXlineamt() == null || dto.getXlineamt().compareTo(BigDecimal.ZERO) < 0) {
+            throw new BusinessRuleException("Please enter a valid amount!", dto.getXtrnnumber());
+        }
+    }
 }

@@ -1,5 +1,10 @@
 package com.moshiur.tulydigital.masterdata.service;
 
+import com.moshiur.tulydigital.audit.service.ChangeLogService;
+import com.moshiur.tulydigital.shared.exception.BusinessRuleException;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.moshiur.tulydigital.shared.service.CommonServiceImpl;
 import com.moshiur.tulydigital.masterdata.domain.Party;
 import com.moshiur.tulydigital.masterdata.dto.PartyDTO;
@@ -9,7 +14,6 @@ import com.moshiur.tulydigital.masterdata.repository.PartyRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -28,10 +32,12 @@ public class PartyService extends CommonServiceImpl<Party, PartyId> {
     private final PartyRepository partyRepository;
     @PersistenceContext
     private EntityManager entityManager;
-    @Autowired
-    public PartyService(NamedParameterJdbcTemplate jdbcTemplate, PartyRepository partyRepository) {
+    private final ChangeLogService changeLogService;
+
+    public PartyService(NamedParameterJdbcTemplate jdbcTemplate, PartyRepository partyRepository, ChangeLogService changeLogService) {
         super(jdbcTemplate);
         this.partyRepository = partyRepository;
+        this.changeLogService = changeLogService;
     }
 
     @Override
@@ -124,5 +130,59 @@ public class PartyService extends CommonServiceImpl<Party, PartyId> {
     @Cacheable(value = "party", key = "'supplier'")
     public List<Party> getAllSupplier(String type) {
         return partyRepository.findByXtype(type);
+    }
+
+
+    // ---------------------------------------------------------------- create / update
+
+    /** Creates a supplier (SUP-) or customer (CUS-); returns the generated party code. */
+    @Transactional
+    @CacheEvict(value = "party", allEntries = true)
+    public String createParty(PartyDTO partyDTO) {
+        if (partyDTO.getXtype() == null || (!partyDTO.getXtype().equals("Supplier") && !partyDTO.getXtype().equals("Customer"))) {
+            throw new BusinessRuleException("Invalid Party type. Must be 'Supplier' or 'Customer'.", partyDTO.getXcus());
+        }
+        String prefix = partyDTO.getXtype().equals("Supplier") ? "SUP-" : "CUS-";
+        String generatedKey = generateTransactionNumber("party", "xcus", prefix, 6);
+
+        Party party = new Party();
+        party.setZid(partyDTO.getZid());
+        party.setXcus(generatedKey);
+        applyDto(party, partyDTO);
+        partyRepository.save(party);
+        changeLogService.logChanges("current_user", "party", generatedKey, null, null, party);
+        return generatedKey;
+    }
+
+    /** Updates a party; its organisation name must be unique among parties of the same type. Returns the party code. */
+    @Transactional
+    @CacheEvict(value = "party", allEntries = true)
+    public String updateParty(PartyDTO partyDTO) {
+        String xcus = partyDTO.getXcus();
+        if (xcus == null || xcus.isEmpty()) {
+            throw new BusinessRuleException("Party Code is required for update.", xcus);
+        }
+        Party existingParty = partyRepository.findByZidAndXcus(partyDTO.getZid(), xcus);
+        if (existingParty == null) {
+            throw new BusinessRuleException("Party not found.", xcus);
+        }
+        if (partyRepository.existsByXorgAndXtypeAndZidAndXcusNot(partyDTO.getXorg(), partyDTO.getXtype(), partyDTO.getZid(), xcus)) {
+            throw new BusinessRuleException("The provided organization name is already in use by another party.", xcus);
+        }
+        changeLogService.logChanges("current_user", "party", xcus, null, existingParty, partyDTO);
+        applyDto(existingParty, partyDTO);
+        partyRepository.save(existingParty);
+        return xcus;
+    }
+
+    private static void applyDto(Party party, PartyDTO partyDTO) {
+        party.setXorg(partyDTO.getXorg());
+        party.setXmadd(partyDTO.getXmadd());
+        party.setXphone(partyDTO.getXphone());
+        party.setXtype(partyDTO.getXtype());
+        party.setXgtype(partyDTO.getXgtype());
+        party.setXemail(partyDTO.getXemail());
+        party.setXcontact(partyDTO.getXcontact());
+        party.setXcontactmobile(partyDTO.getXcontactmobile());
     }
 }

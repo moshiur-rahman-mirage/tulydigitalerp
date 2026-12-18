@@ -1,5 +1,11 @@
 package com.moshiur.tulydigital.masterdata.service;
 
+import com.moshiur.tulydigital.audit.service.ChangeLogService;
+import com.moshiur.tulydigital.shared.exception.BusinessRuleException;
+import com.moshiur.tulydigital.masterdata.dto.EmployeeResponseDto;
+import org.springframework.transaction.annotation.Transactional;
+import java.nio.file.Paths;
+
 import com.moshiur.tulydigital.shared.exception.NotFoundException;
 
 import com.moshiur.tulydigital.shared.service.CommonServiceImpl;
@@ -35,9 +41,12 @@ public class EmpService extends CommonServiceImpl<Employee, EmpId> {
     @PersistenceContext
     private EntityManager entityManager;
 
-    public EmpService(EmployeeRepository repository, FileStorage fileStorage) {
+    private final ChangeLogService changeLogService;
+
+    public EmpService(EmployeeRepository repository, FileStorage fileStorage, ChangeLogService changeLogService) {
         this.repository = repository;
         this.fileStorage = fileStorage;
+        this.changeLogService = changeLogService;
     }
 
     @Override
@@ -167,5 +176,69 @@ public class EmpService extends CommonServiceImpl<Employee, EmpId> {
         List<EmployeeDTO> results = dataQuery.getResultList();
 
         return new PageImpl<>(results, PageRequest.of(page, size), totalRecords);
+    }
+
+
+    // ---------------------------------------------------------------- read / create / update
+
+    /** The employee with the URL of their profile image, if any. */
+    public Optional<EmployeeResponseDto> getEmployee(int zid, String staff) {
+        return repository.findById(new EmpId(zid, staff)).map(employee -> {
+            String imageUrl = employee.getXfile() != null
+                    ? "/api/images/" + Paths.get(employee.getXfile()).getFileName().toString()
+                    : null;
+            return new EmployeeResponseDto(employee, imageUrl);
+        });
+    }
+
+    /** Creates an employee with a generated staff ID; returns the ID. */
+    @Transactional
+    public String createEmployee(EmployeeDTO employeeDTO) {
+        String generatedKey = generateTransactionNumber("employee", "xstaff", "1", 3);
+        Employee employee = new Employee();
+        employee.setZid(employeeDTO.getZid());
+        employee.setXstaff(generatedKey);
+        applyDto(employee, employeeDTO);
+        repository.save(employee);
+        changeLogService.logChanges("current_user", "employee", generatedKey, null, null, employee);
+        return generatedKey;
+    }
+
+    /** Updates an employee; the NID and mobile number must not belong to another employee. Returns the staff ID. */
+    @Transactional
+    public String updateEmployee(EmployeeDTO employeeDTO) {
+        String xstaff = employeeDTO.getXstaff();
+        boolean isMobileUsed = repository.existsByZidAndXmobileAndNotThisStaff(employeeDTO.getZid(), employeeDTO.getXmobile(), xstaff);
+        boolean isNidUsed = repository.existsByZidAndXnidAndNotThisStaff(employeeDTO.getZid(), employeeDTO.getXnid(), xstaff);
+
+        if (xstaff == null || xstaff.isEmpty()) {
+            throw new BusinessRuleException("Employee ID is required for update.", xstaff);
+        }
+        Employee existing = repository.findByZidAndXstaff(employeeDTO.getZid(), xstaff);
+        if (existing == null) {
+            throw new BusinessRuleException("Employee not found.", xstaff);
+        } else if (isNidUsed) {
+            throw new BusinessRuleException("The provided NID is already in use by another Employee.", xstaff);
+        } else if (isMobileUsed) {
+            throw new BusinessRuleException("The provided Mobile Number is already in use by another Employee.", xstaff);
+        }
+
+        changeLogService.logChanges("current_user", "employee", xstaff, null, existing, employeeDTO);
+        applyDto(existing, employeeDTO);
+        repository.save(existing);
+        return xstaff;
+    }
+
+    private static void applyDto(Employee employee, EmployeeDTO employeeDTO) {
+        employee.setXname(employeeDTO.getXname());
+        employee.setXmobile(employeeDTO.getXmobile());
+        employee.setXmadd(employeeDTO.getXmadd());
+        employee.setXhomephone(employeeDTO.getXhomephone());
+        employee.setXpadd(employeeDTO.getXpadd());
+        employee.setXdeptname(employeeDTO.getXdeptname());
+        employee.setXdesignation(employeeDTO.getXdesignation());
+        employee.setXbirthdate(employeeDTO.getXbirthdate());
+        employee.setIs_active(employeeDTO.getIs_active());
+        employee.setXnid(employeeDTO.getXnid());
     }
 }

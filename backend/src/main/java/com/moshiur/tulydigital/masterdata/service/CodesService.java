@@ -1,5 +1,10 @@
 package com.moshiur.tulydigital.masterdata.service;
 
+import com.moshiur.tulydigital.audit.service.ChangeLogService;
+import com.moshiur.tulydigital.shared.exception.BusinessRuleException;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.moshiur.tulydigital.masterdata.domain.Codes;
 import com.moshiur.tulydigital.masterdata.domain.CodesId;
 import com.moshiur.tulydigital.masterdata.repository.CodesRepository;
@@ -15,9 +20,50 @@ import java.util.Optional;
 public class CodesService {
 
     private final CodesRepository repository;
+    private final ChangeLogService changeLogService;
 
-    public CodesService(CodesRepository repository) {
+    public CodesService(CodesRepository repository, ChangeLogService changeLogService) {
         this.repository = repository;
+        this.changeLogService = changeLogService;
+    }
+
+    /** Adds a reference code; the code must be unique within its type and not blank. */
+    @Transactional
+    @CacheEvict(value = "codes", allEntries = true)
+    public Codes createCode(Codes codes) {
+        if (existsByZidAndXtypeAndXcode(codes.getZid(), codes.getXtype(), codes.getXcode())) {
+            throw new BusinessRuleException("Validation failed: A code with the same type already exists.");
+        }
+        if ("".equals(codes.getXcode())) {
+            throw new BusinessRuleException("Validation failed: Blank name is not accepted.");
+        }
+        Codes savedCodes = repository.save(codes);
+        changeLogService.logChanges("current_user", "codes", codes.getXtype(), codes.getXcode(), null, codes);
+        return savedCodes;
+    }
+
+    /** Replaces a code's attributes; its key (zid, type, code) cannot change. Empty when the code does not exist. */
+    @Transactional
+    public Optional<Codes> updateCode(Integer zid, String xtype, String xcode, Codes updatedCodes) {
+        return repository.findById(new CodesId(zid, xtype, xcode)).map(existing -> {
+            updatedCodes.setZid(zid);
+            updatedCodes.setXtype(xtype);
+            updatedCodes.setXcode(xcode);
+            changeLogService.logChanges("current_user", "xcodes", updatedCodes.getXtype(), updatedCodes.getXcode(), null, updatedCodes);
+            return repository.save(updatedCodes);
+        });
+    }
+
+    /** Deletes a code; false when it does not exist. */
+    @Transactional
+    @CacheEvict(value = "codes", allEntries = true)
+    public boolean deleteCode(Codes codes) {
+        CodesId id = new CodesId(codes.getZid(), codes.getXtype(), codes.getXcode());
+        if (repository.findById(id).isEmpty()) {
+            return false;
+        }
+        repository.deleteById(id);
+        return true;
     }
 
     public Codes save(Codes codes) {

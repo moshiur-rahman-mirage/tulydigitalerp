@@ -1,5 +1,15 @@
 package com.moshiur.tulydigital.inventory.service;
 
+import com.moshiur.tulydigital.audit.service.ChangeLogService;
+import com.moshiur.tulydigital.masterdata.MasterDataLookup;
+import com.moshiur.tulydigital.masterdata.domain.Product;
+import com.moshiur.tulydigital.shared.security.CurrentUser;
+import com.moshiur.tulydigital.shared.exception.BusinessRuleException;
+import com.moshiur.tulydigital.shared.dto.DetailItemRequest;
+import com.moshiur.tulydigital.inventory.dto.HeaderCusDTO;
+import org.springframework.transaction.annotation.Transactional;
+import java.math.BigDecimal;
+
 import com.moshiur.tulydigital.shared.exception.DatabaseErrors;
 
 import com.moshiur.tulydigital.shared.service.CommonServiceImpl;
@@ -54,12 +64,16 @@ import java.util.stream.Collectors;
 
         private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
 
+        private final ChangeLogService changeLogService;
 
+        private final MasterDataLookup masterData;
 
-
-    public ReceiveService(JdbcTemplate jdbcTemplate, NamedParameterJdbcTemplate namedParameterJdbcTemplate,  DataSource dataSource) {
+    public ReceiveService(JdbcTemplate jdbcTemplate, NamedParameterJdbcTemplate namedParameterJdbcTemplate, DataSource dataSource,
+                          ChangeLogService changeLogService, MasterDataLookup masterData) {
         this.jdbcTemplate = jdbcTemplate;
         this.namedParameterJdbcTemplate = namedParameterJdbcTemplate;
+        this.changeLogService = changeLogService;
+        this.masterData = masterData;
         this.simpleJdbcCall = new SimpleJdbcCall(dataSource)
                 .withProcedureName("receive_confirm")
                 .declareParameters(
@@ -296,6 +310,184 @@ import java.util.stream.Collectors;
     }
 
 
+    // ---------------------------------------------------------------- GRN create / update / read
 
+    /** Creates a GRN when the request has no GRN number, otherwise updates it. Returns the GRN number. */
+    @Transactional
+    public String createOrUpdateGrn(HeaderRequest headerRequest) {
+        String grnNumber = headerRequest.getXgrnnum();
+        return grnNumber == null || grnNumber.isEmpty() ? createGrn(headerRequest) : updateGrn(headerRequest);
+    }
 
+    private String createGrn(HeaderRequest headerRequest) {
+        if (headerRequest.getXwh() == null || headerRequest.getXwh().isEmpty()) {
+            throw new BusinessRuleException("Please select store!", headerRequest.getXgrnnum());
+        }
+        if (hasDuplicateItems(headerRequest.getItems())) {
+            throw new BusinessRuleException("Duplicate items found in the GRN request.", headerRequest.getXgrnnum());
+        }
+        validateGrnItems(headerRequest.getItems(), headerRequest.getZid());
+
+        String generatedKey = generateTransactionNumber("receiveheader", "xgrnnum", "GRN-", 6);
+
+        Receiveheader header = new Receiveheader();
+        header.setXstatusgrn("Open");
+        header.setXref(headerRequest.getXref());
+        header.setXnote(headerRequest.getXnote());
+        header.setXwh(headerRequest.getXwh());
+        header.setZid(headerRequest.getZid());
+        header.setXgrnnum(generatedKey);
+        header.setXcus(headerRequest.getXcus());
+        header.setXdate(headerRequest.getXdate());
+        repository.save(header);
+        changeLogService.logChanges(CurrentUser.username(), "receiveheader", generatedKey, null, null, header);
+
+        int rowNumber = 1;
+        for (DetailItemRequest item : headerRequest.getItems()) {
+            Receivedetail detail = newDetail(item, header, rowNumber++, generatedKey);
+            detailRepository.save(detail);
+            changeLogService.logChanges(CurrentUser.username(), "receivedetail", generatedKey, detail.getXrow() + " ", null, detail);
+        }
+        return generatedKey;
+    }
+
+    private String updateGrn(HeaderRequest headerRequest) {
+        String grnNumber = headerRequest.getXgrnnum();
+        if (headerRequest.getXwh() == null || headerRequest.getXwh().isEmpty()) {
+            throw new BusinessRuleException("Please select store!", grnNumber);
+        }
+        if (hasDuplicateItems(headerRequest.getItems())) {
+            throw new BusinessRuleException("Duplicate items found in the GRN request.", grnNumber);
+        }
+        validateGrnItems(headerRequest.getItems(), headerRequest.getZid());
+
+        Receiveheader existingHeader = repository.findHeaderByZidAndXgrnnum(headerRequest.getZid(), grnNumber);
+        if (existingHeader == null) {
+            throw new BusinessRuleException("GRN not found.", grnNumber);
+        }
+
+        existingHeader.setXref(headerRequest.getXref());
+        existingHeader.setXnote(headerRequest.getXnote());
+        existingHeader.setXwh(headerRequest.getXwh());
+        existingHeader.setXcus(headerRequest.getXcus());
+        existingHeader.setXdate(headerRequest.getXdate());
+        repository.save(existingHeader);
+        changeLogService.logChanges(CurrentUser.username(), "receiveheader", grnNumber, null, existingHeader, headerRequest);
+
+        List<Receivedetail> existingDetails = detailRepository.findByZidAndXgrnnum(headerRequest.getZid(), grnNumber);
+        Map<String, Receivedetail> existingDetailMap = existingDetails.stream()
+                .collect(Collectors.toMap(Receivedetail::getXitem, detail -> detail));
+        int maxRowNumber = existingDetails.stream().mapToInt(Receivedetail::getXrow).max().orElse(0);
+        Set<String> requestItems = headerRequest.getItems().stream()
+                .map(DetailItemRequest::getXitem)
+                .collect(Collectors.toSet());
+
+        for (DetailItemRequest item : headerRequest.getItems()) {
+            Receivedetail detail = existingDetailMap.get(item.getXitem());
+            if (detail != null) {
+                detail.setXqtygrn(item.getXqtygrn());
+                detail.setXrate(item.getXrate());
+                detail.setXrategrn(item.getXrate());
+                detail.setXlineamt(item.getXqtygrn().multiply(item.getXrate()));
+                detailRepository.save(detail);
+                changeLogService.logChanges(CurrentUser.username(), "receivedetail", grnNumber, detail.getXrow() + " ", detail, item);
+            } else {
+                Receivedetail added = newDetail(item, existingHeader, ++maxRowNumber, grnNumber);
+                detailRepository.save(added);
+                changeLogService.logChanges(CurrentUser.username(), "receivedetail", grnNumber, added.getXrow() + " ", null, added);
+            }
+        }
+
+        for (Receivedetail existingDetail : existingDetails) {
+            if (!requestItems.contains(existingDetail.getXitem())) {
+                detailRepository.delete(existingDetail);
+            }
+        }
+        return grnNumber;
+    }
+
+    /** A GRN with its lines and supplier name, for the edit screen. */
+    public HeaderResponse getGrn(int zid, String grnNumber) {
+        HeaderCusDTO dto = repository.findHeaderWithCustomerName(zid, grnNumber);
+        if (dto == null) {
+            throw new BusinessRuleException("GRN not found with number: " + grnNumber, grnNumber);
+        }
+        Receiveheader header = dto.getHeader();
+        String supName = dto.getSupplierName();
+
+        List<DetailResponse> detailResponses = detailRepository.findDetailsWithItem(zid, grnNumber).stream()
+                .map(row -> {
+                    Receivedetail detail = (Receivedetail) row[0];
+                    Product item = (Product) row[1];
+                    DetailResponse detailResponse = new DetailResponse();
+                    detailResponse.setXitem(detail.getXitem());
+                    detailResponse.setXdesc(item.getXdesc());
+                    detailResponse.setXqtygrn(detail.getXqtygrn());
+                    detailResponse.setXrate(detail.getXrate());
+                    detailResponse.setXlineamt(detail.getXlineamt());
+                    return detailResponse;
+                })
+                .collect(Collectors.toList());
+
+        HeaderResponse response = new HeaderResponse();
+        response.setXgrnnum(header.getXgrnnum());
+        response.setXref(header.getXref());
+        response.setXorg(supName);
+        response.setXcusdesc(supName);
+        response.setXnote(header.getXnote());
+        response.setXwh(header.getXwh());
+        response.setZid(header.getZid());
+        response.setXcus(header.getXcus());
+        response.setXdate(header.getXdate());
+        response.setDetails(detailResponses);
+        return response;
+    }
+
+    private static boolean hasDuplicateItems(List<DetailItemRequest> items) {
+        if (items == null) {
+            return false; // reported as "No items provided" by validateGrnItems
+        }
+        Set<String> itemSet = new HashSet<>();
+        for (DetailItemRequest item : items) {
+            if (!itemSet.add(item.getXitem())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void validateGrnItems(List<DetailItemRequest> items, int zid) {
+        if (items == null || items.isEmpty()) {
+            throw new BusinessRuleException("No items provided in the GRN request.");
+        }
+        Set<String> itemSet = new HashSet<>();
+        for (DetailItemRequest item : items) {
+            if (!masterData.productExists(zid, item.getXitem())) {
+                throw new BusinessRuleException("Item " + item.getXitem() + " does not exist in the product master.");
+            }
+            String productName = masterData.findProduct(zid, item.getXitem()).getXdesc();
+            if (!itemSet.add(item.getXitem())) {
+                throw new BusinessRuleException("Item " + productName + " is duplicated in the GRN request.");
+            }
+            if (item.getXqtygrn() == null || item.getXqtygrn().compareTo(BigDecimal.ZERO) <= 0) {
+                throw new BusinessRuleException("Item quantity for " + productName + " cannot be less than or equal to 0.");
+            }
+            if (item.getXrate() == null || item.getXrate().compareTo(BigDecimal.ZERO) < 0) {
+                throw new BusinessRuleException("Item rate for " + productName + " cannot be less than or equal to 0.");
+            }
+        }
+    }
+
+    private static Receivedetail newDetail(DetailItemRequest item, Receiveheader header, int rowNumber, String grnNumber) {
+        Receivedetail detail = new Receivedetail();
+        detail.setXgrnnum(grnNumber);
+        detail.setZid(header.getZid());
+        detail.setXrow(rowNumber);
+        detail.setXitem(item.getXitem());
+        detail.setXqtygrn(item.getXqtygrn());
+        detail.setXrate(item.getXrate());
+        detail.setXrategrn(item.getXrate());
+        detail.setXlineamt(item.getXqtygrn().multiply(item.getXrate()));
+        return detail;
+    }
 }

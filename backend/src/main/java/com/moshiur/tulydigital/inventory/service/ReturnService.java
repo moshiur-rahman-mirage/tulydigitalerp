@@ -1,5 +1,16 @@
 package com.moshiur.tulydigital.inventory.service;
 
+import com.moshiur.tulydigital.audit.service.ChangeLogService;
+import com.moshiur.tulydigital.masterdata.domain.Product;
+import com.moshiur.tulydigital.shared.security.CurrentUser;
+import com.moshiur.tulydigital.shared.exception.BusinessRuleException;
+import com.moshiur.tulydigital.shared.exception.NotFoundException;
+import com.moshiur.tulydigital.shared.dto.DetailItemRequest;
+import com.moshiur.tulydigital.shared.dto.ConfirmTrnDto;
+import com.moshiur.tulydigital.shared.dto.HeaderRequest;
+import com.moshiur.tulydigital.inventory.dto.HeaderCusDTO;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.moshiur.tulydigital.shared.exception.DatabaseErrors;
 
 import com.moshiur.tulydigital.shared.service.CommonServiceImpl;
@@ -53,11 +64,12 @@ public class ReturnService extends CommonServiceImpl<Returnheader, ReturnHeaderI
 
     private final NamedParameterJdbcTemplate namedParameterJdbcTemplate;
 
+    private final ChangeLogService changeLogService;
 
-
-
-    public ReturnService(JdbcTemplate jdbcTemplate, NamedParameterJdbcTemplate namedParameterJdbcTemplate,  DataSource dataSource) {
+    public ReturnService(JdbcTemplate jdbcTemplate, NamedParameterJdbcTemplate namedParameterJdbcTemplate, DataSource dataSource,
+                         ChangeLogService changeLogService) {
         this.jdbcTemplate = jdbcTemplate;
+        this.changeLogService = changeLogService;
         this.namedParameterJdbcTemplate = namedParameterJdbcTemplate;
         this.simpleJdbcCall = new SimpleJdbcCall(dataSource)
                 .withProcedureName("return_confirm")
@@ -254,6 +266,176 @@ public class ReturnService extends CommonServiceImpl<Returnheader, ReturnHeaderI
     }
 
 
+    // ---------------------------------------------------------------- purchase return create / update / read / confirm
 
+    /** Creates a return when the request has no return number, otherwise updates it. Returns the return number. */
+    @Transactional
+    public String createOrUpdateReturn(HeaderRequest headerRequest) {
+        String returnNumber = headerRequest.getXtrnxnum();
+        return returnNumber == null || returnNumber.isEmpty() ? createReturn(headerRequest) : updateReturn(headerRequest);
+    }
 
+    private String createReturn(HeaderRequest headerRequest) {
+        rejectDuplicateItems(headerRequest.getItems());
+
+        String generatedKey = generateTransactionNumber("returnheader", "xtrnxnum", "RTN-", 6);
+
+        Returnheader header = new Returnheader();
+        header.setXstatus("Open");
+        header.setXref(headerRequest.getXref());
+        header.setXnote(headerRequest.getXnote());
+        header.setXwh(headerRequest.getXwh());
+        header.setZid(headerRequest.getZid());
+        header.setXtrnxnum(generatedKey);
+        header.setXcus(headerRequest.getXcus());
+        header.setXdate(headerRequest.getXdate());
+        header.setZauserid(headerRequest.getZauserid());
+        returnHeaderRepository.save(header);
+        changeLogService.logChanges(CurrentUser.username(), "returnheader", generatedKey, null, null, header);
+
+        int rowNumber = 1;
+        for (DetailItemRequest item : headerRequest.getItems()) {
+            ReturnDetail detail = newDetail(item, generatedKey, header.getZid(), rowNumber++);
+            returnDetailRepository.save(detail);
+            changeLogService.logChanges(CurrentUser.username(), "returndetail", generatedKey, rowNumber + "", null, detail);
+        }
+        return generatedKey;
+    }
+
+    private String updateReturn(HeaderRequest headerRequest) {
+        String rtnNumber = headerRequest.getXtrnxnum();
+        rejectDuplicateItems(headerRequest.getItems());
+
+        Returnheader existingHeader = returnHeaderRepository.findHeaderByZidAndXtrnxnum(headerRequest.getZid(), rtnNumber);
+        if (existingHeader == null) {
+            throw new BusinessRuleException("Return not found.");
+        }
+        changeLogService.logChanges(CurrentUser.username(), "returnheader", rtnNumber, null, existingHeader, headerRequest);
+
+        existingHeader.setXref(headerRequest.getXref());
+        existingHeader.setXnote(headerRequest.getXnote());
+        existingHeader.setXwh(headerRequest.getXwh());
+        existingHeader.setXcus(headerRequest.getXcus());
+        existingHeader.setXdate(headerRequest.getXdate());
+        returnHeaderRepository.save(existingHeader);
+
+        List<ReturnDetail> existingDetails = returnDetailRepository.findByZidAndXtrnxnum(headerRequest.getZid(), rtnNumber);
+        Map<String, ReturnDetail> existingDetailMap = existingDetails.stream()
+                .collect(Collectors.toMap(ReturnDetail::getXitem, detail -> detail));
+        int maxRowNumber = existingDetails.stream().mapToInt(ReturnDetail::getXrow).max().orElse(0);
+        Set<String> requestItems = headerRequest.getItems().stream()
+                .map(DetailItemRequest::getXitem)
+                .collect(Collectors.toSet());
+
+        for (DetailItemRequest item : headerRequest.getItems()) {
+            ReturnDetail detail = existingDetailMap.get(item.getXitem());
+            if (detail != null) {
+                detail.setXqty(item.getXqty());
+                detail.setXrate(item.getXrate());
+                detail.setXlineamt(item.getXqty().multiply(item.getXrate()));
+                returnDetailRepository.save(detail);
+                changeLogService.logChanges(CurrentUser.username(), "returndetail", rtnNumber, detail.getXrow() + "", detail, item);
+            } else {
+                ReturnDetail added = newDetail(item, rtnNumber, existingHeader.getZid(), ++maxRowNumber);
+                returnDetailRepository.save(added);
+                changeLogService.logChanges(CurrentUser.username(), "returndetail", rtnNumber, added.getXrow() + "", null, added);
+            }
+        }
+
+        for (ReturnDetail existingDetail : existingDetails) {
+            if (!requestItems.contains(existingDetail.getXitem())) {
+                returnDetailRepository.delete(existingDetail);
+                changeLogService.logChanges(CurrentUser.username(), "returndetail", rtnNumber, existingDetail.getXrow() + "", existingDetail, null);
+            }
+        }
+        return rtnNumber;
+    }
+
+    /** A return with its lines and supplier name, for the edit screen. */
+    public HeaderResponse getReturn(int zid, String rtnNumber) {
+        HeaderCusDTO dto = returnHeaderRepository.findHeaderWithCustomerName(zid, rtnNumber);
+        if (dto == null) {
+            throw new NotFoundException("Return not found with number: " + rtnNumber);
+        }
+        Returnheader header = dto.getReturnHeader();
+        String supName = dto.getSupplierName();
+
+        List<DetailResponse> detailResponses = returnDetailRepository.findDetailsWithItem(zid, rtnNumber).stream()
+                .map(row -> {
+                    ReturnDetail detail = (ReturnDetail) row[0];
+                    Product item = (Product) row[1];
+                    DetailResponse detailResponse = new DetailResponse();
+                    detailResponse.setXitem(detail.getXitem());
+                    detailResponse.setXdesc(item.getXdesc());
+                    detailResponse.setXqty(detail.getXqty());
+                    detailResponse.setXrate(detail.getXrate());
+                    detailResponse.setXlineamt(detail.getXlineamt());
+                    return detailResponse;
+                })
+                .collect(Collectors.toList());
+
+        HeaderResponse response = new HeaderResponse();
+        response.setXtrnxnum(header.getXtrnxnum());
+        response.setXref(header.getXref());
+        response.setXorg(supName);
+        response.setXcusdesc(supName);
+        response.setXnote(header.getXnote());
+        response.setXwh(header.getXwh());
+        response.setZid(header.getZid());
+        response.setXcus(header.getXcus());
+        response.setXdate(header.getXdate());
+        response.setZauserid(header.getZauserid());
+        response.setDetails(detailResponses);
+        return response;
+    }
+
+    /**
+     * Confirms a return through the {@code return_confirm} procedure and records it in the change log.
+     * A rule failure raised by the procedure is reported with its message (format "Raised Exception: ... END_ERROR").
+     */
+    public Returnheader confirm(ConfirmTrnDto confirmTrn) {
+        String trnnum = confirmTrn.getXtrnxnum();
+        Returnheader returnHeader;
+        try {
+            returnHeader = confirmReturn(confirmTrn.getZid(), confirmTrn.getZemail(), trnnum,
+                    confirmTrn.getXdate(), confirmTrn.getXwh(), confirmTrn.getLen());
+        } catch (ReturnConfirmationException e) {
+            if (DatabaseErrors.isDatabaseError(e) && DatabaseErrors.classify(e).isEmpty()) {
+                throw e; // not a business-rule failure: reported as a server error
+            }
+            throw new BusinessRuleException(procedureMessage(e.getMessage()), trnnum, e);
+        }
+        changeLogService.logChanges(CurrentUser.username(), "returnheader", trnnum, null, null, returnHeader);
+        return returnHeader;
+    }
+
+    private static String procedureMessage(String fullErrorMessage) {
+        String prefix = "Raised Exception: ";
+        String delimiter = "END_ERROR";
+        if (fullErrorMessage != null && fullErrorMessage.contains(delimiter)) {
+            return fullErrorMessage.substring(fullErrorMessage.indexOf(prefix) + prefix.length(), fullErrorMessage.indexOf(delimiter)).trim();
+        }
+        return fullErrorMessage;
+    }
+
+    private static void rejectDuplicateItems(List<DetailItemRequest> items) {
+        Set<String> itemSet = new HashSet<>();
+        for (DetailItemRequest item : items) {
+            if (!itemSet.add(item.getXitem())) {
+                throw new BusinessRuleException("Item " + item.getXitem() + " is duplicated in the Return request.");
+            }
+        }
+    }
+
+    private static ReturnDetail newDetail(DetailItemRequest item, String rtnNumber, Integer zid, int rowNumber) {
+        ReturnDetail detail = new ReturnDetail();
+        detail.setXtrnxnum(rtnNumber);
+        detail.setZid(zid);
+        detail.setXrow(rowNumber);
+        detail.setXitem(item.getXitem());
+        detail.setXqty(item.getXqty());
+        detail.setXrate(item.getXrate());
+        detail.setXlineamt(item.getXqty().multiply(item.getXrate()));
+        return detail;
+    }
 }

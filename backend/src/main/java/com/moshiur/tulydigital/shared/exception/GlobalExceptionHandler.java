@@ -65,6 +65,12 @@ public class GlobalExceptionHandler {
         return clientError(HttpStatus.BAD_REQUEST, ex.getMessage(), ex, request);
     }
 
+    @ExceptionHandler(BusinessRuleException.class)
+    public ResponseEntity<ApiResponse> handleBusinessRule(BusinessRuleException ex, HttpServletRequest request) {
+        log.warn("{} {} -> 400 BusinessRuleException: {}", request.getMethod(), request.getRequestURI(), ex.getMessage());
+        return ResponseEntity.badRequest().body(new ApiResponse(ex.getTransactionKey(), ex.getMessage()));
+    }
+
     @ExceptionHandler(NotFoundException.class)
     public ResponseEntity<ApiResponse> handleNotFound(NotFoundException ex, HttpServletRequest request) {
         return clientError(HttpStatus.NOT_FOUND, ex.getMessage(), ex, request);
