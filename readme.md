@@ -12,6 +12,84 @@ TulyDigital ERP is a full-stack ERP application with a Spring Boot API, a Next.j
 - `docker-compose.yml`: local development stack
 - `docker.env`: local Compose environment values
 
+## Quick start (single command)
+
+```bash
+cp docker.env.example docker.env   # first time only, then edit the values
+docker compose --env-file docker.env up --build -d
+```
+
+This builds the backend and frontend images and starts PostgreSQL, the backend, the frontend, and pgAdmin together. Open http://localhost:3000.
+
+## Architecture
+
+```
+                         Host machine
+ ┌──────────────────────────────────────────────────────────────────────┐
+ │  Browser                                                             │
+ │     │ http://localhost:${FRONTEND_PORT}                              │
+ │     ▼                                                                │
+ │ ┌──────────────────────┐  /api/*   ┌──────────────────────┐          │
+ │ │ frontend             │ ────────▶ │ backend              │          │
+ │ │ nginx:1.27-alpine    │  proxy    │ Spring Boot 3 (JRE17)│          │
+ │ │ static Next.js export│           │ :8080                │          │
+ │ │ :80                  │           │ volume: uploads      │          │
+ │ └──────────────────────┘           └──────────┬───────────┘          │
+ │                                               │ JDBC                 │
+ │ ┌──────────────────────┐           ┌──────────▼───────────┐          │
+ │ │ pgadmin              │ ────────▶ │ postgres             │          │
+ │ │ dpage/pgadmin4       │           │ postgres:16-alpine   │          │
+ │ │ :80                  │           │ :5432                │          │
+ │ │ volume: pgadmin-data │           │ volume: pgdata       │          │
+ │ └──────────────────────┘           │ init: init.sql       │          │
+ │                                    └──────────────────────┘          │
+ │            all containers share the default Compose network          │
+ └──────────────────────────────────────────────────────────────────────┘
+```
+
+### Containers
+
+| Service | Image / build target | Role | Depends on |
+| --- | --- | --- | --- |
+| `postgres` | `postgres:16-alpine` | Application database. Runs `postgres/init.sql` on first start of an empty volume. Has a `pg_isready` health check. | — |
+| `backend` | `Dockerfile`, target `backend` | Spring Boot REST API under `/api/*`, with JWT auth, JPA, and file uploads stored on disk. Runs with the `docker` Spring profile. | `postgres` (healthy) |
+| `frontend` | `Dockerfile`, target `frontend` | Nginx serves the statically exported Next.js app and reverse-proxies `/api/` to `http://backend:8080`. | `backend` |
+| `pgadmin` | `dpage/pgadmin4` | Database admin UI. Server `tulydb` is preconfigured from `config/servers.json`. | `postgres` (healthy) |
+
+### Build (multi-stage `Dockerfile`)
+
+One root `Dockerfile` holds four stages. Compose builds the two runtime targets:
+
+1. `backend-build` (`gradle:8.13-jdk17-alpine`): resolves dependencies, then runs `gradle bootJar` (tests skipped) to produce `TuliDigital.jar`.
+2. `backend` (`eclipse-temurin:17-jre-alpine`): copies only the JAR and runs `java -jar app.jar`.
+3. `frontend-build` (`node:22-alpine`): runs `npm ci` and `npm run build`. `next.config.mjs` uses `output: "export"`, so the result is static files in `out/`. `NEXT_PUBLIC_API_BASE_URL` (default `/`) is baked in at build time.
+4. `frontend` (`nginx:1.27-alpine`): copies `out/` and `frontend/nginx/default.conf`.
+
+No Node.js or Java runtime is needed on the host.
+
+### Request flow
+
+1. The browser loads the UI from the `frontend` container (`localhost:${FRONTEND_PORT}`).
+2. The UI calls the API on the same origin (`/api/...`), so no CORS setup or separate API hostname is needed.
+3. Nginx forwards `/api/` to `backend:8080` over the Compose network. The Docker DNS name `backend` resolves to the backend container.
+4. The backend reads and writes PostgreSQL at `jdbc:postgresql://postgres:5432/${POSTGRES_DB}`, and stores uploaded files in the `uploads` volume (`/app/uploads`).
+
+The backend port (`${BACKEND_PORT}`) and database port (`${POSTGRES_PORT}`) are also published to the host for direct API testing and database clients. The UI does not need them.
+
+### Persistent data
+
+| Volume | Mounted at | Contents |
+| --- | --- | --- |
+| `pgdata` | `/var/lib/postgresql/data` | Database files |
+| `uploads` | `/app/uploads` (backend) | Uploaded images and files |
+| `pgadmin-data` | `/var/lib/pgadmin` | pgAdmin settings |
+
+`docker compose down` keeps these volumes. `docker compose down -v` deletes them, so the next start re-runs `init.sql` against a fresh database.
+
+### Configuration
+
+All values come from `docker.env` through `--env-file`: database credentials, host ports, `JWT_SECRET`, pgAdmin login, and `NEXT_PUBLIC_API_BASE_URL`. Compose passes the datasource settings to the backend as `SPRING_DATASOURCE_*` environment variables, which override the Spring properties files.
+
 ## Database migrations
 
 Flyway is enabled in the backend. The existing `postgres/init.sql` is a legacy

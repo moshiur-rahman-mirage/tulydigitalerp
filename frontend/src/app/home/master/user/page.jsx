@@ -120,7 +120,9 @@ useEffect(() => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      await axiosInstance.post("/api/users", formData, { headers: { "Content-Type": "application/json" } });
+      // Backend login only accepts zactive "1"; the checkbox state may be a boolean or a number.
+      const zactive = formData.zactive === true || String(formData.zactive) === "1" ? "1" : "0";
+      await axiosInstance.post("/api/users", { ...formData, zactive }, { headers: { "Content-Type": "application/json" } });
       setUpdateCount((prev) => prev + 1);
       Swal.fire({ title: "Success", text: "User saved successfully!", icon: "success" });
     } catch (error) {
